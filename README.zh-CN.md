@@ -37,8 +37,10 @@
 
 TheoremOS 致力于与数学研究者协同构造严谨的形式化证明：由研究者提出数学问题、核对生成的 Lean 4 形式化陈述并把控引理拆解与研究路线，系统承担 Mathlib 检索、并行候选探索，并交由独立的 Lean 4 内核完成最终验收。
 
-> [!TIP]
-> **觉得项目有帮助？** 欢迎点击右上角给 [**HuggingMath/TheoremOS**](https://github.com/HuggingMath/TheoremOS)（以及开源工作台与 CLI 仓库 [**HuggingMath/theorem-os**](https://github.com/HuggingMath/theorem-os)）点亮 **⭐ Star**！你的支持能帮助更多数学与 AI4Science 研究者发现我们的公开证明档案、独立复核包与 [WestlakeNLP](https://westlakenlp.com/) 后续更新。
+> [!IMPORTANT]
+> **寻找开源代码、网页工作台、CLI、1 分钟演示视频或 IMO 2026（`6/6`）公开对比记录？**
+> 本仓库用于托管产品官网（`theoremos.top`）与 29 条公开证明档案。
+> 👉 **请前往并 ⭐ Star 开源代码主仓库（`AGPL-3.0-only`）：[`HuggingMath/theorem-os`](https://github.com/HuggingMath/theorem-os)** —— 包含完整开源工作台、5 条命令免 API Key 本地验收回放、M1–M5 可替换研究模块与 1080p 官方演示视频。
 
 ### 核心亮点
 
