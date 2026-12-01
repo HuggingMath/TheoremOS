@@ -38,8 +38,10 @@
 
 TheoremOS pairs mathematicians with AI research agents for formal proof construction: researchers define the problem, inspect generated Lean 4 statements, and steer lemma decomposition while the system handles Mathlib retrieval, parallel exploration, and independent Lean 4 kernel verification.
 
-> [!TIP]
-> **Enjoying TheoremOS?** If our verified Lean 4 proof archives, standalone verification kits, or open-source workbench are useful to your research, please give [**HuggingMath/TheoremOS**](https://github.com/HuggingMath/TheoremOS) (and our runtime repo [**HuggingMath/theorem-os**](https://github.com/HuggingMath/theorem-os)) a **⭐ Star** to help more researchers discover the project and follow upcoming releases from [WestlakeNLP](https://westlakenlp.com/).
+> [!IMPORTANT]
+> **Looking for the open-source code, Web Workbench, CLI, 1-min overview film, or IMO 2026 (`6/6`) results?**
+> This repository hosts the product website (`theoremos.top`) and 29 archived proof records.
+> 👉 **Visit and ⭐ Star our main open-source codebase (`AGPL-3.0-only`) at [`HuggingMath/theorem-os`](https://github.com/HuggingMath/theorem-os)** — includes the full web workbench, 5-command zero-API-key local replay, swappable M1–M5 agent modules, and 1:07 1080p demo film.
 
 ### Why TheoremOS?
 
