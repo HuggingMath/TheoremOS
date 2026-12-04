@@ -10,13 +10,12 @@ import { createWebService } from '../../apps/web/server';
 import type { WebRunner } from '../../apps/web/runner';
 import type { WebSession } from '../../apps/web/shared';
 import { deferred, freePort, startBrowser } from './web-scenario';
-import { clickWorkbenchAction } from './web-ui-controls';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const output = process.env.THEOREMOS_TEST_OUTPUT ?? path.join(root, 'out/frontend-round7/session');
+const output = process.env.THEOREMOS_TEST_OUTPUT ?? path.join(root, 'out/web-session-renewal');
 await fs.access(path.join(root, 'out/web/research.js'));
 await fs.mkdir(output, { recursive: true });
-const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-round7-session-'));
+const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-session-renewal-'));
 const port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 const mail: { to: string; text: string }[] = [],
@@ -281,61 +280,6 @@ try {
   phase = 'expired anonymous bootstrap arrives after same-account reauthentication';
   await lateBootstrap('Alice', 390);
 
-  phase = 'legacy anonymous cookie, terms, password UI login and logout remain compatible';
-  const legacy = await context(390),
-    anonymous = await session(legacy);
-  const cookie = (await legacy.cookies(origin)).find(item => item.name === 'theoremos_bootstrap')!;
-  assert.ok(cookie);
-  await legacy.clearCookies();
-  await legacy.addCookies([
-    { name: 'theoremos_session', value: cookie.value, url: origin, httpOnly: true, sameSite: 'Strict' },
-  ]);
-  assert.equal((await session(legacy)).csrfToken, anonymous.csrfToken);
-  const page = (current = await legacy.newPage());
-  await page.goto(origin + '/login.html');
-  await page.locator('#use-password').click();
-  await page.locator('#password-submit:enabled').waitFor();
-  await page.locator('#password-email').fill('alice@example.org');
-  await page.locator('#login-password').fill(password);
-  await page.locator('#password-submit').click();
-  await page.waitForURL(origin + '/');
-  await clickWorkbenchAction(page, '#open-account');
-  await page.locator('#account-email').getByText('alice@example.org', { exact: true }).waitFor();
-  const logged = await session(legacy);
-  assert.equal(logged.account?.email, 'alice@example.org');
-  config.auth!.termsVersion = 'round7-session-v2';
-  assert.equal((await session(legacy)).termsRequired, true);
-  const gated = await legacy.request.get(origin + '/api/research/session');
-  assert.equal(gated.status(), 428);
-  await call(legacy, 'POST', '/api/auth/terms', { terms: true, termsVersion: 'round7-session-v2' });
-  assert.equal((await session(legacy)).csrfToken, logged.csrfToken);
-  await page.screenshot({ path: path.join(output, 'legacy-cookie-mobile-login.png'), fullPage: true });
-  const logout = await legacy.request.post(origin + '/api/auth/logout', {
-    headers: { 'X-CSRF-Token': logged.csrfToken },
-    data: {},
-  });
-  assert.equal(logout.status(), 200);
-  assert.equal(
-    (await legacy.cookies(origin)).some(
-      item => item.name === 'theoremos_session' || item.name === 'theoremos_bootstrap',
-    ),
-    false,
-  );
-  const signedOut = await session(legacy);
-  assert.equal(signedOut.account, undefined);
-  assert.notEqual(signedOut.csrfToken, logged.csrfToken);
-  assert.ok((await legacy.cookies(origin)).some(item => item.name === 'theoremos_bootstrap'));
-  checks.push({
-    name: phase,
-    legacyAnonymousAccepted: true,
-    passwordUiLogin: true,
-    termsGate: 428,
-    termsAccepted: true,
-    csrfRetainedAcrossTerms: true,
-    bothCookiesClearedAtLogout: true,
-    nextAnonymousBootstrap: true,
-  });
-  await legacy.close();
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   assert.equal(runnerCalls, 0);

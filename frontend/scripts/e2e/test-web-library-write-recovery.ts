@@ -11,7 +11,7 @@ import type { ResearchAsset, ResearchPublication, ResearchSkillDraft } from '../
 import { deferred, freePort, preferFullCollaboration, startBrowser } from './web-scenario';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const output = process.env.THEOREMOS_ROUND5_LIBRARY_OUTPUT ?? path.join(root, 'out/web-round5-library');
+const output = process.env.THEOREMOS_ROUND5_LIBRARY_OUTPUT ?? path.join(root, 'out/web-library-write-recovery');
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-round5-library-'));
 let runnerCalls = 0;
