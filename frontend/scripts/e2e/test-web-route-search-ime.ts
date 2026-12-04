@@ -12,7 +12,7 @@ import { loadWebSample } from '../../apps/web/sample';
 import { freePort, startBrowser, settled } from './web-scenario';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const output = process.env.THEOREMOS_ROUND9_ROUTES_OUTPUT ?? path.join(root, 'out/frontend-round9/routes');
+const output = process.env.THEOREMOS_ROUTE_SEARCH_OUTPUT ?? path.join(root, 'out/web-route-search-ime');
 await fs.mkdir(output, { recursive: true });
 const fixtureOnly = process.argv.includes('--fixture-only');
 const bundle = await build({
@@ -48,7 +48,7 @@ const fixtureJs = bundle.outputFiles[0]!.text;
 const fixtureCss = await fs.readFile(path.join(root, 'apps/web/solutionRoute.css'), 'utf8');
 const fixtureHtml =
   '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/__route-fixture.css"></head><body><div id="route"></div><script src="/__route-fixture.js"></script></body></html>';
-const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-round9-routes-'));
+const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-route-search-ime-'));
 const port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 let runnerCalls = 0;

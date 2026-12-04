@@ -15,10 +15,10 @@ import { freePort, preferFullCollaboration, settled, startBrowser } from './web-
 import { mathDigest } from '../../src/math/mathRuntimeIo';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const output = process.env.THEOREMOS_TEST_OUTPUT ?? path.join(root, 'out/frontend-round8/approval');
+const output = process.env.THEOREMOS_TEST_OUTPUT ?? path.join(root, 'out/web-project-route-approval');
 await fs.access(path.join(root, 'out/web/research.js'));
 await fs.mkdir(output, { recursive: true });
-const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-round8-approval-'));
+const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-project-route-approval-'));
 const source = 'theorem approval_fixture : True := by sorry\n',
   now = () => new Date().toISOString();
 type Control = { observation: WebObservation; mode: 'approved' | 'unknown'; emit(): void; finish(): void };

@@ -17,7 +17,7 @@ import type { WebRunner } from '../../apps/web/runner';
 import { deferred, freePort, startBrowser } from './web-scenario';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const output = process.env.THEOREMOS_ROUND7_LIBRARY_OUTPUT ?? path.join(root, 'out/web-round7-library');
+const output = process.env.THEOREMOS_ROUND7_LIBRARY_OUTPUT ?? path.join(root, 'out/web-library-draft-reload');
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-round7-library-'));
 let runnerCalls = 0;

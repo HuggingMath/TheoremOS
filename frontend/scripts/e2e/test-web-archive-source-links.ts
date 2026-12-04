@@ -11,9 +11,9 @@ import { loadWebSample } from '../../apps/web/sample';
 import { freePort, startBrowser, settled } from './web-scenario';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const output = process.env.THEOREMOS_ROUND10_ROUTES_OUTPUT ?? path.join(root, 'out/frontend-round10/routes');
+const output = process.env.THEOREMOS_ARCHIVE_SOURCE_OUTPUT ?? path.join(root, 'out/web-archive-source-links');
 await fs.mkdir(output, { recursive: true });
-const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-round10-routes-'));
+const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-archive-source-links-'));
 const port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 let runnerCalls = 0;
