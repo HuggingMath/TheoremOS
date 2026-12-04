@@ -20,9 +20,11 @@ icons, assets/fonts/Inter-LICENSE.txt applies to Inter, and
 assets/licenses/gsap-NOTICE.txt identifies GSAP's applicable terms.
 Those third-party licenses do not license the repository as a whole.
 
-The TheoremOS runtime remains proprietary; its source code is not
-distributed in this repository. Publication of the website and proof
-archive does not grant rights to redistribute the runtime.
+The project-owned frontend source under frontend/ is distributed under
+the GNU Affero General Public License, version 3 only. See
+frontend/LICENSE and frontend/NOTICE for code, attribution, and separate
+third-party terms. The harness is maintained under AGPL-3.0-only at
+https://github.com/HuggingMath/theorem-os.
 
 For permission to reuse project-owned materials, contact
 liuzhenhao@westlake.edu.cn. See docs/PUBLIC-MATERIALS.md for source and

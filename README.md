@@ -204,11 +204,14 @@ Model and provenance metadata are recorded in [`accepted.json`](accepted/accepte
 
 | Path | Contents |
 | --- | --- |
+| [frontend/](./frontend/) | Workbench browser source and website build source |
 | [accepted/](./accepted/) · [submitted/](./submitted/) | Lean-Eval proof packages and official submission provenance |
 | [data/proofs/](./data/proofs/) | OpenAI Math problem statements, proof files, local checks, and saved trajectories |
 | [in-progress/](./in-progress/) | Earlier drafts, some with unclosed `sorry` placeholders |
 | [proof-kits/](./proof-kits/) · [examples/](./examples/) | Standalone Dimitrov benchmark verification kit and short Lean reuse examples |
 | [docs/](./docs/) · [CHANGELOG.md](./CHANGELOG.md) | Access, verification, reuse, capability, evaluation, and release documentation |
+
+Build the workbench and preview the proof archive using the matching harness checkout. [Frontend build instructions](./frontend/README.md)
 
 ---
 
@@ -233,7 +236,7 @@ Model and provenance metadata are recorded in [`accepted.json`](accepted/accepte
 
 ## License & Citation
 
-[LICENSE](./LICENSE) reserves rights to project-authored public site and documentation materials in this repository, while [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os) is licensed under `AGPL-3.0-only`. Archived proofs and third-party materials retain their original terms — see [Public materials, reuse, and citation](./docs/PUBLIC-MATERIALS.md). Please cite TheoremOS via [CITATION.cff](./CITATION.cff) alongside the original problem/proof authors.
+The frontend source and the harness use `AGPL-3.0-only`. The repository's published site and documentation are covered by the root notice. Archived proofs and third-party materials retain their original terms. Please cite TheoremOS alongside the original problem and proof authors. [Frontend license](./frontend/LICENSE) · [Root notice](./LICENSE) · [Public materials, reuse, and citation](./docs/PUBLIC-MATERIALS.md) · [Citation](./CITATION.cff)
 
 <details>
 <summary><b>Cite TheoremOS (BibTeX)</b></summary>
