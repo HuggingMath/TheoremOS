@@ -2,7 +2,7 @@
 
 This directory contains the workbench browser source, website build source, and frontend tests. Use the matching harness checkout for shared types, public proof records, and Bun dependencies.
 
-From the product checkout, with the two repositories checked out as siblings, run:
+Use Bun and the Rust toolchain supported by the harness. With the two repositories checked out as siblings, run the following from the product checkout.
 
 ```sh
 bun install --cwd ../theorem-os-harness --frozen-lockfile
