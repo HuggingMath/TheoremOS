@@ -1,0 +1,14 @@
+TheoremOS frontend
+
+Copyright 2026 Zhenhao Liu and the respective contributors.
+Project-owned source code under frontend/ uses GNU AGPL-3.0-only.
+Authorship and earlier file history remain in the source repository:
+https://github.com/HuggingMath/theorem-os/tree/aa028d2ed76014082022d7385acb9d9b03be8cd6
+
+Original notice and licensing scope:
+https://github.com/HuggingMath/theorem-os/blob/aa028d2ed76014082022d7385acb9d9b03be8cd6/NOTICE
+https://github.com/HuggingMath/theorem-os/blob/aa028d2ed76014082022d7385acb9d9b03be8cd6/LICENSES/project-scope.md
+
+Proof records, mathematical source material and third-party software retain
+their own terms. Font and GSAP notices are under docs/assets/. The build
+retains applicable package license notices with distributed browser assets.

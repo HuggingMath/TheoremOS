@@ -30,7 +30,7 @@ For work that goes beyond single-file web tasks or requires source-level policy 
 | :--- | :--- | :--- |
 | Policy replacement and ablations | Algorithmic research collaboration | Source-level replacement of M1–M5 decision policies via our CLI research collaboration interface, controlled budget ablations, and bulk lemma catalog pipelines. |
 | Multi-file projects and custom toolchains | Joint mathematical research | For projects requiring custom packages, private dependencies, multi-file Lake repositories, or custom Mathlib/Lean toolchains, please contact us to discuss adaptation and collaboration scope. |
-| Repository and distribution scope | Public site vs. workbench source | This repository publishes web documentation, public proof archives, and standalone verification materials ([`LICENSE`](../LICENSE)). The workbench and CLI source are maintained separately at [`HuggingMath/theorem-os`](https://github.com/HuggingMath/theorem-os) (`AGPL-3.0-only`). |
+| Repository and distribution scope | Website and workbench frontend | This repository keeps the published website and proof archives alongside the [workbench browser source](../frontend/), which uses `AGPL-3.0-only`. The web server, CLI and solver live in the [harness repository](https://github.com/HuggingMath/theorem-os). |
 
 ## Architecture status: implemented vs. planned
 

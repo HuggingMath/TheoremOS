@@ -203,11 +203,14 @@ lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
 
 | 路径 | 内容说明 |
 | --- | --- |
+| [frontend/](./frontend/) | 工作台浏览器源码和官网构建源码 |
 | [accepted/](./accepted/) · [submitted/](./submitted/) | Lean-Eval 证明包及官方结果来源记录 |
 | [data/proofs/](./data/proofs/) | OpenAI Math 题面、证明源码、本地核验报告与完整研究轨迹 |
 | [in-progress/](./in-progress/) | 早期研究草稿，部分含未闭合的 `sorry` |
 | [proof-kits/](./proof-kits/) · [examples/](./examples/) | Dimitrov 独立复核包与简短的 Lean 引理复用示例 |
 | [docs/](./docs/) · [CHANGELOG.md](./CHANGELOG.md) | 访问、复核、复用、能力边界、评测口径与版本说明 |
+
+使用配套的 harness 检出目录构建工作台并预览证明档案。[前端构建说明](./frontend/README.md)
 
 ---
 
@@ -232,7 +235,7 @@ lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
 
 ## 许可与引用
 
-本仓库自有公开网站与文档材料按 [LICENSE](./LICENSE) 保留权利；开源工作台与 CLI（[HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os)）采用 `AGPL-3.0-only`；归档证明与第三方材料沿用原许可，详见[公开材料、复用与引用](./docs/PUBLIC-MATERIALS.md)。学术或演示引用请参照 [CITATION.cff](./CITATION.cff)，并同时署名相应题面与证明原作者。
+前端源码与 harness 采用 `AGPL-3.0-only`。根目录的许可说明适用于已发布官网和文档。归档证明和第三方材料沿用原许可。引用 TheoremOS 时，请同时注明相应题面和证明作者。[前端许可](./frontend/LICENSE) · [根目录许可说明](./LICENSE) · [公开材料、复用与引用](./docs/PUBLIC-MATERIALS.md) · [引用](./CITATION.cff)
 
 <details>
 <summary><b>引用 TheoremOS（BibTeX）</b></summary>
