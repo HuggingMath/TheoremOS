@@ -16,7 +16,7 @@
     <a href="https://github.com/HuggingMath/TheoremOS"><strong>⭐ 点赞收藏</strong></a> ·
     <a href="https://theoremos.top/">产品官网</a> ·
     <a href="https://theoremos.top/archive.html">证明档案</a> ·
-    <a href="https://github.com/HuggingMath/theorem-os">工作台与 CLI 源码</a> ·
+    <a href="https://github.com/HuggingMath/theorem-os-harness">工作台与 CLI 源码</a> ·
     <a href="./docs/ACCESS.md">访问说明</a> ·
     <a href="./docs/VERIFY.zh-CN.md">本地复核</a> ·
     <a href="./CITATION.cff">引用本项目</a>
@@ -26,7 +26,7 @@
     <a href="https://westlakenlp.com/"><img alt="WestlakeNLP Lab" src="https://img.shields.io/badge/Lab-WestlakeNLP-1e3a5f?style=flat&amp;labelColor=292524"></a>
     <a href="./CHANGELOG.md"><img alt="Research preview v0.1.0-preview.1" src="https://img.shields.io/badge/preview-v0.1.0--preview.1-57534e?style=flat&amp;labelColor=292524"></a>
     <a href="./docs/VERIFY.zh-CN.md"><img alt="Lean 4.33.0" src="https://img.shields.io/badge/Lean-4.33.0-2f6f56?style=flat&amp;labelColor=292524"></a>
-    <a href="https://github.com/HuggingMath/theorem-os"><img alt="工作台与 CLI：AGPL-3.0-only" src="https://img.shields.io/badge/workbench%20%26%20CLI-AGPL--3.0--only-c95633?style=flat&amp;labelColor=292524"></a>
+    <a href="https://github.com/HuggingMath/theorem-os-harness"><img alt="工作台与 CLI：AGPL-3.0-only" src="https://img.shields.io/badge/workbench%20%26%20CLI-AGPL--3.0--only-c95633?style=flat&amp;labelColor=292524"></a>
     <a href="./LICENSE"><img alt="官网与档案许可" src="https://img.shields.io/badge/site%20%26%20archive-rights%20reserved-44403c?style=flat&amp;labelColor=292524"></a>
   </p>
   <br>
@@ -40,18 +40,18 @@ TheoremOS 致力于与数学研究者协同构造严谨的形式化证明：由�
 > [!IMPORTANT]
 > **寻找开源代码、网页工作台、CLI、1 分钟演示视频或 IMO 2026（`6/6`）公开对比记录？**
 > 本仓库用于托管产品官网（`theoremos.top`）与 29 条公开证明档案。
-> 👉 **请前往并 ⭐ Star 开源代码主仓库（`AGPL-3.0-only`）：[`HuggingMath/theorem-os`](https://github.com/HuggingMath/theorem-os)** —— 包含完整开源工作台、5 条命令免 API Key 本地验收回放、M1–M5 可替换研究模块与 1080p 官方演示视频。
+> 👉 **请前往并 ⭐ Star 开源代码主仓库（`AGPL-3.0-only`）：[`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)** —— 包含完整开源工作台、预编译 Linux Rust CLI（`rust-cli-v0.1.0`）、5 条命令免 API Key 本地验收回放、M1–M5 可替换研究模块与 1080p 官方演示视频。
 
 ### 核心亮点
 
 | 高难度公开证明档案 | 人机协同与过程可控 | 完整开源与零密钥本地复现 |
 | :--- | :--- | :--- |
-| 收录 **10 份 Lean-Eval 官方通过证明**（含*单位猜想*、*Hopf–Rinow 定理*、*Dimitrov 下界*、*向日葵引理改进界*、*Lorentzian 多项式*等）与 **18 条本地核验的 OpenAI Math 记录**及完整研究轨迹（[来源口径](#公开证明证据)）。 | 在启动大规模探索前通过**独立盲回译**把关形式化陈述，支持先验路线再补引理、实时干预计划与已验证引理跨任务复用。 | 无需模型 API Key 即可通过 [Dimitrov 复核包](./proof-kits/dimitrov/README.zh-CN.md)在本地独立核验，完整网页工作台、CLI 与 M1–M5 组件已在 [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os) 以 `AGPL-3.0-only` 开源。 |
+| 收录 **10 份 Lean-Eval 官方通过证明**（含*单位猜想*、*Hopf–Rinow 定理*、*Dimitrov 下界*、*向日葵引理改进界*、*Lorentzian 多项式*等）与 **18 条本地核验的 OpenAI Math 记录**及完整研究轨迹（[来源口径](#公开证明证据)）。 | 在启动大规模探索前通过**独立盲回译**把关形式化陈述，支持先验路线再补引理、实时干预计划与已验证引理跨任务复用。 | 无需模型 API Key 即可通过 [Dimitrov 复核包](./proof-kits/dimitrov/README.zh-CN.md)在本地独立核验，完整网页工作台、CLI 与 M1–M5 组件已在 [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) 以 `AGPL-3.0-only` 开源。 |
 
 | 仓库 | 定位与内容 | 许可证 |
 | --- | --- | --- |
 | [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) | [项目官网](https://theoremos.top/)、29 条公开证明档案、Dimitrov 独立复核包与双语文档 | [保留权利](./LICENSE) |
-| [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os) | 开源网页工作台、命令行工具（`bun run math`）与 M1–M5 可替换组件 | [AGPL-3.0-only](https://github.com/HuggingMath/theorem-os/blob/main/LICENSE) |
+| [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) | 开源网页工作台、命令行工具（`bun run math`）与 M1–M5 可替换组件 | [AGPL-3.0-only](https://github.com/HuggingMath/theorem-os-harness/blob/main/LICENSE) |
 
 ---
 
@@ -62,7 +62,7 @@ TheoremOS 致力于与数学研究者协同构造严谨的形式化证明：由�
 | **免账号浏览已验证证明与过程** | [中文证明档案](https://theoremos.top/archive.html) · [English](https://theoremos.top/en/archive.html) · [案例研究](./docs/CASE-STUDY.zh-CN.md) | 浏览器即可（无需账号） |
 | **在本地独立复核证明** | [Lean 复核指引](./docs/VERIFY.zh-CN.md) · [Dimitrov 复核包](./proof-kits/dimitrov/README.zh-CN.md) | 本地 Lean / Python / Git（无需模型 Key） |
 | **在云端工作台发起研究任务** | [申请内测](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) · [登录工作台](https://app.theoremos.top/) · [首次使用教程](./docs/GETTING-STARTED.zh-CN.md) | 白名单邮箱与支持 Responses API 的模型 Key |
-| **本地部署或替换 M1–M5 策略** | [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os) · [能力与开放范围](./docs/CAPABILITIES.zh-CN.md) | 本地 TypeScript / Lean 运行环境（`AGPL-3.0-only`） |
+| **本地部署或替换 M1–M5 策略** | [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) · [能力与开放范围](./docs/CAPABILITIES.zh-CN.md) | 本地 TypeScript / Lean 运行环境（`AGPL-3.0-only`） |
 | **将归档引理复用到新题目** | [复用归档证明指南](./docs/PROOF-REUSE.zh-CN.md) | 本地 Lean 4 工作区 |
 
 <details>
@@ -109,7 +109,7 @@ lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
 1. **题意核对与形式化** — 提交自然语言、TeX 或单个未完成 Lean 文件，系统生成可编译的 Lean 陈述并提供对照回译审查，确保语义准确后再启动探索。
 2. **路线检验与引理拆解** — 先暂时假设候选引理验证其能否推出主定理，再分头补全引理证明并汇总检查，去掉所有临时 `sorry` 假设。
 3. **尝试追溯与引理复用** — 完整记录每次证明尝试与 Lean 诊断信息，方便研究者随时介入调整；已验证引理可在新题目的 Lean 环境中重新核验后复用。
-4. **开源 CLI 与研究策略消融** — 工作台、CLI 与可替换的 M1–M5 研究组件（构造、反馈、搜索、上下文、协作）已在 [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os) 以 `AGPL-3.0-only` 开源。自定义 Lake 工程或联合评测详见[能力与开放范围（中文）](./docs/CAPABILITIES.zh-CN.md)（[EN](./docs/CAPABILITIES.md)）。
+4. **开源 CLI 与研究策略消融** — 工作台、CLI 与可替换的 M1–M5 研究组件（构造、反馈、搜索、上下文、协作）已在 [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) 以 `AGPL-3.0-only` 开源。自定义 Lake 工程或联合评测详见[能力与开放范围（中文）](./docs/CAPABILITIES.zh-CN.md)（[EN](./docs/CAPABILITIES.md)）。
 
 <details>
 <summary><b>查看完整协同流程图与五模块研究架构图</b></summary>
@@ -258,13 +258,13 @@ lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
 
 ## 支持与社区参与
 
-- **⭐ Star 支持两个仓库** — 点亮 [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) 收藏公开证明档案与独立复核资料，同时关注开源运行仓库 [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os)（`AGPL-3.0-only`）获取工作台、CLI 与求解策略更新。
+- **⭐ Star 支持两个仓库** — 点亮 [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) 收藏公开证明档案与独立复核资料，同时关注开源运行仓库 [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness)（`AGPL-3.0-only`）获取工作台、CLI 与求解策略更新。
 - **💬 反馈与共建引理** — 欢迎[提交 Issue](https://github.com/HuggingMath/TheoremOS/issues/new/choose)分享你的本地复核结果、可复用 Lean 引理或工具改进建议。
 - **🤝 关注与研究合作** — 关注 [WestlakeNLP](https://westlakenlp.com/) 官方 X（[@NlpWestlake](https://x.com/NlpWestlake)）获取最新研究动态，或致信 [liuzhenhao@westlake.edu.cn](mailto:liuzhenhao@westlake.edu.cn) 探讨多文件 Lake 工程适配与联合研究。
 
 <p align="center">
   <a href="https://github.com/HuggingMath/TheoremOS"><b>⭐ Star TheoremOS</b></a> ·
-  <a href="https://github.com/HuggingMath/theorem-os"><b>⭐ Star theorem-os</b></a> ·
+  <a href="https://github.com/HuggingMath/theorem-os-harness"><b>⭐ Star theorem-os</b></a> ·
   <a href="https://github.com/HuggingMath/TheoremOS/issues/new/choose"><b>提交 Issue</b></a> ·
   <a href="./docs/ACCESS.md"><b>内测申请与合作</b></a>
 </p>

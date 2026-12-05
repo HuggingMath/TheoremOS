@@ -17,7 +17,7 @@
     <a href="https://github.com/HuggingMath/TheoremOS"><strong>⭐ Star</strong></a> ·
     <a href="https://theoremos.top/en/">Website</a> ·
     <a href="https://theoremos.top/en/archive.html">Proof Archive</a> ·
-    <a href="https://github.com/HuggingMath/theorem-os">Workbench &amp; CLI Source</a> ·
+    <a href="https://github.com/HuggingMath/theorem-os-harness">Workbench &amp; CLI Source</a> ·
     <a href="./docs/ACCESS.md">Access Guide</a> ·
     <a href="./docs/VERIFY.md">Verify Locally</a> ·
     <a href="./CITATION.cff">Cite</a>
@@ -27,7 +27,7 @@
     <a href="https://westlakenlp.com/"><img alt="WestlakeNLP Lab" src="https://img.shields.io/badge/Lab-WestlakeNLP-1e3a5f?style=flat&amp;labelColor=292524"></a>
     <a href="./CHANGELOG.md"><img alt="Research preview v0.1.0-preview.1" src="https://img.shields.io/badge/preview-v0.1.0--preview.1-57534e?style=flat&amp;labelColor=292524"></a>
     <a href="./docs/VERIFY.md"><img alt="Lean 4.33.0" src="https://img.shields.io/badge/Lean-4.33.0-2f6f56?style=flat&amp;labelColor=292524"></a>
-    <a href="https://github.com/HuggingMath/theorem-os"><img alt="Workbench & CLI: AGPL-3.0-only" src="https://img.shields.io/badge/workbench%20%26%20CLI-AGPL--3.0--only-c95633?style=flat&amp;labelColor=292524"></a>
+    <a href="https://github.com/HuggingMath/theorem-os-harness"><img alt="Workbench & CLI: AGPL-3.0-only" src="https://img.shields.io/badge/workbench%20%26%20CLI-AGPL--3.0--only-c95633?style=flat&amp;labelColor=292524"></a>
     <a href="./LICENSE"><img alt="Site & Archive License" src="https://img.shields.io/badge/site%20%26%20archive-rights%20reserved-44403c?style=flat&amp;labelColor=292524"></a>
   </p>
   <br>
@@ -41,18 +41,18 @@ TheoremOS pairs mathematicians with AI research agents for formal proof construc
 > [!IMPORTANT]
 > **Looking for the open-source code, Web Workbench, CLI, 1-min overview film, or IMO 2026 (`6/6`) results?**
 > This repository hosts the product website (`theoremos.top`) and 29 archived proof records.
-> 👉 **Visit and ⭐ Star our main open-source codebase (`AGPL-3.0-only`) at [`HuggingMath/theorem-os`](https://github.com/HuggingMath/theorem-os)** — includes the full web workbench, 5-command zero-API-key local replay, swappable M1–M5 agent modules, and 1:07 1080p demo film.
+> 👉 **Visit and ⭐ Star our main open-source codebase (`AGPL-3.0-only`) at [`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)** — includes the full web workbench, prebuilt Linux Rust CLI (`rust-cli-v0.1.0`), 5-command zero-API-key local replay, swappable M1–M5 agent modules, and 1:07 1080p demo film.
 
 ### Why TheoremOS?
 
 | Frontier Proof Archives | Human-in-the-Loop Control | Open Code &amp; Local Reproduction |
 | :--- | :--- | :--- |
-| **10 official Lean-Eval passes** (incl. *Unit Conjecture*, *Hopf–Rinow*, *Dimitrov*, *Sunflower bounds*, *Lorentzian polynomials*) &amp; **18 locally verified OpenAI Math** records with full research trajectories ([provenance](#proof-evidence)). | Review formal Lean 4 statements via **blind back-translation** before spending search budget, test candidate lemma routes early, and reuse verified lemmas across tasks. | Reproduce proofs locally with **zero API key** via the [Dimitrov Proof Kit](./proof-kits/dimitrov/README.md), or run and customize the full M1–M5 workbench &amp; CLI (`AGPL-3.0-only`) at [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os). |
+| **10 official Lean-Eval passes** (incl. *Unit Conjecture*, *Hopf–Rinow*, *Dimitrov*, *Sunflower bounds*, *Lorentzian polynomials*) &amp; **18 locally verified OpenAI Math** records with full research trajectories ([provenance](#proof-evidence)). | Review formal Lean 4 statements via **blind back-translation** before spending search budget, test candidate lemma routes early, and reuse verified lemmas across tasks. | Reproduce proofs locally with **zero API key** via the [Dimitrov Proof Kit](./proof-kits/dimitrov/README.md), or run and customize the full M1–M5 workbench &amp; CLI (`AGPL-3.0-only`) at [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness). |
 
 | Repository | Scope | License |
 | --- | --- | --- |
 | [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) | Product site ([theoremos.top](https://theoremos.top/en/)), 29 archived proof records, Dimitrov proof kit &amp; docs | [Rights reserved](./LICENSE) |
-| [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os) | Open-source web workbench, CLI runner (`bun run math`), and M1–M5 modules | [AGPL-3.0-only](https://github.com/HuggingMath/theorem-os/blob/main/LICENSE) |
+| [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) | Open-source web workbench, CLI runner (`bun run math`), and M1–M5 modules | [AGPL-3.0-only](https://github.com/HuggingMath/theorem-os-harness/blob/main/LICENSE) |
 
 ---
 
@@ -63,7 +63,7 @@ TheoremOS pairs mathematicians with AI research agents for formal proof construc
 | **Browse verified proofs & trajectories** | [Proof Archive (EN)](https://theoremos.top/en/archive.html) · [中文档案](https://theoremos.top/archive.html) · [Case Study](./docs/CASE-STUDY.md) | Browser only (no account required) |
 | **Verify a proof locally** | [Verification Guide](./docs/VERIFY.md) · [Dimitrov Proof Kit](./proof-kits/dimitrov/README.md) | Local Lean / Python / Git (no API key) |
 | **Start an online research task** | [Request Access](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) · [Workbench](https://app.theoremos.top/) · [First-Task Guide](./docs/GETTING-STARTED.md) | Allowlisted email &amp; BYOK Responses API key |
-| **Run locally or replace M1–M5 policies** | [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os) · [Capabilities](./docs/CAPABILITIES.md) | Local TypeScript / Lean runtime (`AGPL-3.0-only`) |
+| **Run locally or replace M1–M5 policies** | [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) · [Capabilities](./docs/CAPABILITIES.md) | Local TypeScript / Lean runtime (`AGPL-3.0-only`) |
 | **Reuse an archived lemma** | [Proof Reuse Guide](./docs/PROOF-REUSE.md) | Local Lean 4 workspace |
 
 <details>
@@ -110,7 +110,7 @@ lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
 1. **Statement Review** — Submit natural language, TeX, or an incomplete Lean file. Formalization generates a type-checked Lean statement alongside a semantic review comparison; the researcher confirms mathematical intent before proof search begins.
 2. **Route & Lemma Decomposition** — Test whether candidate helper lemmas imply the main theorem before filling in all sub-proofs, then prove lemmas separately and assemble a `sorry`-free final proof.
 3. **Trace Inspection & Lemma Reuse** — Inspect recorded proof attempts and compiler diagnostics, steer the plan interactively, and reuse verified lemmas (always re-checked in the target Lean environment).
-4. **Open-Source CLI & Policy Experiments** — The workbench, CLI, and replaceable M1–M5 modules (construction, feedback, search, context, collaboration) are open source at [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os). For custom Lake toolchains or joint evaluations, see [Capabilities & Collaboration (EN)](./docs/CAPABILITIES.md) ([中文](./docs/CAPABILITIES.zh-CN.md)).
+4. **Open-Source CLI & Policy Experiments** — The workbench, CLI, and replaceable M1–M5 modules (construction, feedback, search, context, collaboration) are open source at [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness). For custom Lake toolchains or joint evaluations, see [Capabilities & Collaboration (EN)](./docs/CAPABILITIES.md) ([中文](./docs/CAPABILITIES.zh-CN.md)).
 
 <details>
 <summary><b>View architecture diagram and end-to-end illustrated workflow</b></summary>
@@ -259,13 +259,13 @@ The frontend source and the harness use `AGPL-3.0-only`. The repository's publis
 
 ## Support &amp; Community
 
-- **⭐ Star both repositories** — Bookmark [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) for verified proof archives and verification kits, and [HuggingMath/theorem-os](https://github.com/HuggingMath/theorem-os) (`AGPL-3.0-only`) for the open-source workbench, CLI, and solver updates.
+- **⭐ Star both repositories** — Bookmark [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) for verified proof archives and verification kits, and [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) (`AGPL-3.0-only`) for the open-source workbench, CLI, and solver updates.
 - **💬 Contribute &amp; report checks** — [Open an issue](https://github.com/HuggingMath/TheoremOS/issues/new/choose) to share local verification reports, reusable Lean lemmas, or feature requests.
 - **🤝 Follow &amp; collaborate** — Follow [@NlpWestlake](https://x.com/NlpWestlake) for research releases from [WestlakeNLP](https://westlakenlp.com/), or reach out at [liuzhenhao@westlake.edu.cn](mailto:liuzhenhao@westlake.edu.cn) for multi-file Lake projects and joint evaluations.
 
 <p align="center">
   <a href="https://github.com/HuggingMath/TheoremOS"><b>⭐ Star TheoremOS</b></a> ·
-  <a href="https://github.com/HuggingMath/theorem-os"><b>⭐ Star theorem-os</b></a> ·
+  <a href="https://github.com/HuggingMath/theorem-os-harness"><b>⭐ Star theorem-os</b></a> ·
   <a href="https://github.com/HuggingMath/TheoremOS/issues/new/choose"><b>Open an Issue</b></a> ·
   <a href="./docs/ACCESS.md"><b>Request Access / Collaborate</b></a>
 </p>
