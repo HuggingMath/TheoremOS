@@ -1,0 +1,5 @@
+# The catalog, proof evidence, and evaluation tables are verified byte for byte.
+/catalog.json -text
+/proofs/** -text
+/evaluation/** -text
+/.gitattributes export-ignore

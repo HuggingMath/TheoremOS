@@ -1,0 +1,3 @@
+# Preserve the archived evidence bytes across checkouts.
+** -text
+/.gitattributes export-ignore
