@@ -2,7 +2,7 @@
 
 [English](./EVALUATION.md) | [返回首页](../README.zh-CN.md) | [能力与范围](./CAPABILITIES.zh-CN.md) | [访问申请](./ACCESS.md) | [快速上手](./GETTING-STARTED.zh-CN.md) | [案例研究](./CASE-STUDY.zh-CN.md) | [独立复核指南](./VERIFY.zh-CN.md)
 
-本页整理了 TheoremOS 公开目录中的证明档案与历史运行记录（整理日期：`2026-11-08`，公开档案快照时间：`2026-11-07T16:32:08.577Z`）。读者可通过本页了解哪些形式化目标已通过 Lean 检查、公开验证报告如何对应到具体运行，以及这些历史记录的统计边界。
+本页整理了 TheoremOS 公开目录中的证明档案与历史运行记录（公开档案快照时间为 `2026-11-09T17:33:43.001Z`）。读者可通过本页了解哪些形式化目标已通过 Lean 检查、公开验证报告如何对应到具体运行，以及这些历史记录的统计边界。
 
 本页是对已归档公开成果与历史运行记录的整理，不是在预先固定的题集分母和统一预算协议下运行的基准评测（Benchmark）。
 
@@ -15,23 +15,25 @@
 
 | 统计项 | 数量 | 来源与说明 |
 | :--- | :--- | :--- |
-| 公开目录总记录 | 27 | 包含 26 条已验证证明档案与 1 条进行中的研究快照。 |
+| 公开目录总记录 | 29 | 包含 28 条已验证证明档案与 1 条进行中的研究快照。 |
 | Lean-Eval 官方通过记录 | 10 | 6 条取自 `accepted/accepted.json`；4 条由 `submitted/official-results.json` 覆盖 `submitted/submitted.json` 的历史状态并通过 manifest 哈希校验。 |
-| OpenAI Math 来源形式化档案 | 16 | 共包含 23 个形式化目标，已通过本项目的 Lean 编译与原题比较器检查（未经 OpenAI 官方评测确认）。 |
+| OpenAI Math 来源形式化档案 | 18 | 共包含 30 个形式化目标，已通过本项目的 Lean 编译与原题比较器检查（未经 OpenAI 官方评测确认）。 |
 | 进行中的 Szemerédi 研究快照 | 1 | 公开目录状态为 `in_progress_not_officially_accepted`。 |
-| OpenAI Math 档案去重运行数（`runId`） | 45 | 来自 16 个档案的 `process.json`：`evaluated_passed`（19）、`limit_reached`（17）、`prepared`（4）、`runtime_error`（3）、`incomplete`（1）、`evaluated_failed`（1）；其中 38 次运行记有起止时间戳。 |
+| OpenAI Math 档案去重运行数（`runId`） | 61 | 来自 18 个档案的 `process.json`。其中 49 次运行记有起止时间戳。 |
 
 **关于计数与验证绑定的说明**：
 
-- 公开目录是在研究取得成果后筛选归档的，因此 `26/27` 和 16 个公开题目下的 `19/45` 都不能用来计算证明成功率。部分档案为辅助引理（`support`）、条件性命题或包含多个目标，单个档案通过验证不一定代表完整解决了原非形式化问题。
-- 每个 OpenAI Math 档案的选中运行（Selected Run）由公开 `verification.json.runId` 指定，并通过 `runId`、solution commit 与证明文件 SHA256 对应到保存的原始运行结果。
+- 公开目录是在研究取得成果后筛选归档的，这些计数只描述已选入公开目录的结果和历史运行。部分档案为辅助引理（`support`）、条件性命题或包含多个目标，单个档案通过验证不一定代表完整解决了原非形式化问题。
+- 每个 OpenAI Math 档案的选中运行（Selected Run）由公开 `verification.json.runId` 指定，并与对应的 `process.json`、证明提交及证明文件的 SHA256 交叉核对。其中 16 条另有公开用量观测，另外 2 条的 Token 和启动预算字段为 `null`。
 
-## 16 个 OpenAI Math 档案的选中运行主表
+## 18 个 OpenAI Math 档案的选中运行
 
-下表列出 16 个 OpenAI Math 档案中由 `verification.json.runId` 绑定的那次运行的参数与耗时：
+下表列出 18 个 OpenAI Math 档案中由 `verification.json.runId` 绑定的那次运行的参数与耗时：
 
 | 档案 / 验证报告 | 历史模型标签 | 本次运行时长（秒） | 轮数 | Agent 数 |
 | --- | --- | --- | --- | --- |
+| [曲面全部接缝上的标记迹值](../data/proofs/openai_character_varieties_all_seams_support/verification.json) | TheoremOS · deepseek-flash | 10,261.015 | 4 | 4 |
+| [三状态树信道的超临界重构](../data/proofs/openai_three_state_tree_clauses/verification.json) | TheoremOS · deepseek-flash | 3,482.308 | 20 | 4 |
 | [Koebe 映射的锐端点发散](../data/proofs/openai_brennan_sharp/verification.json) | TheoremOS · deepseek-flash | 2,278.193 | 48 | 4 |
 | [归一化 Cartier 坐标回缩的紧致性](../data/proofs/openai_cartier_chart_compactness_support/verification.json) | TheoremOS · deepseek-flash | 1,144.551 | 6 | 4 |
 | [有限同余格的彩色图判据](../data/proofs/openai_finite_congruence_graph/verification.json) | TheoremOS · deepseek-flash | 1,721.562 | 26 | 4 |
@@ -49,7 +51,7 @@
 | [三角展开下匹配多面体的面对应](../data/proofs/openai_triangle_face/verification.json) | TheoremOS · deepseek-flash | 2,843.712 | 18 | 4 |
 | [Truffet 优化程序的有限反例](../data/proofs/openai_truffet_counterexample/verification.json) | TheoremOS · deepseek-flash | 839.532 | 1 | 4 |
 
-表中时长仅计算该次选中运行的 `finishedAt - startedAt`，不包含此前的失败尝试、继承自早期草稿的证明片段或外部人工分析时间，因此不是从零解出该题的总耗时。模型标签直接引用自公开 catalog 字段，并非对底层每次 API 调用逐一核对后的清单。这 16 次选中运行均使用 4 个 Agent。
+表中时长仅计算该次选中运行的 `finishedAt - startedAt`，不包含此前的失败尝试、继承自早期草稿的证明片段或外部人工分析时间，因此不是从零解出该题的总耗时。模型标签直接引用自公开 catalog 字段，并非对底层每次 API 调用逐一核对后的清单。这 18 次选中运行均使用 4 个 Agent。
 
 ## 选中运行的资源报告与历史启动预算
 
@@ -86,7 +88,7 @@
 
 - **整体基准成功率**：`null`（无预先锁定的固定题集分母）。
 - **从零求解端到端总时长**：`null`（历史档案包含多轮迭代与草稿继承）。
-- **单题全周期 Token 与总费用**：`null`（无统一实验协议，且 15/16 次选中运行 `usageComplete=false`）。
+- **单题全周期 Token 与总费用**：`null`（缺少统一实验协议，16 次有用量观测的运行中有 15 次标为不完整，另有 2 次没有公开观测）。
 
 ## 本地核对与复算命令
 

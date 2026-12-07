@@ -1,26 +1,27 @@
 {
   "schema": "theoremos.evaluation-snapshot.v1",
   "scope": "Published archive inventory and selected-run observations; not a fixed-cohort benchmark.",
-  "archiveSnapshotAt": "2026-11-07T16:32:08.577Z",
-  "archiveRevision": "99af0a7d2cdffdb8673cb3920b0b5f0616552f26",
+  "archiveSnapshotAt": "2026-11-09T17:33:43.001Z",
+  "archiveRevision": "1253696829109e4c6d2cdba0fad578182ed4961d",
   "counts": {
-    "archiveRecords": 27,
-    "passingRecords": 26,
+    "archiveRecords": 29,
+    "passingRecords": 28,
     "officialLeanEvalPasses": 10,
-    "projectLeanComparatorPasses": 16,
+    "projectLeanComparatorPasses": 18,
     "unfinishedResearchSnapshots": 1,
-    "openAiRecordTargetDeclarations": 23,
-    "publicProcessRuns": 45,
-    "publicRunsWithTimestampPairs": 38,
+    "openAiRecordTargetDeclarations": 30,
+    "publicProcessRuns": 61,
+    "publicRunsWithTimestampPairs": 49,
     "publicRunStatusCounts": {
       "evaluated_failed": 1,
-      "evaluated_passed": 19,
-      "incomplete": 1,
-      "limit_reached": 17,
+      "evaluated_passed": 21,
+      "incomplete": 3,
+      "limit_reached": 24,
       "prepared": 4,
-      "runtime_error": 3
+      "runtime_error": 8
     },
     "selectedRunMeteringObservations": 16,
+    "selectedRunsWithoutMeteringObservation": 2,
     "selectedRunUsageMarkedComplete": 1,
     "selectedRunUsageMarkedIncomplete": 15
   },
@@ -33,11 +34,11 @@
   },
   "definitions": {
     "archiveRecord": "One catalog entry with its own statement and provenance. Entries may contain several targets or support/conditional results.",
-    "selection": "The 16 project-verified records were selected for publication after passing. Their 45 saved runs are histories of those selected problems, not an evaluation denominator.",
+    "selection": "Project-verified records were selected for publication after passing. The saved runs describe those selected problems.",
     "projectVerification": "The recorded Lean kernel and original comparator passed; OpenAI-hosted evaluation remains unconfirmed.",
     "modelLabel": "The original catalog label, not an independently reconstructed per-call model history.",
     "selectedRunDurationSeconds": "finishedAt minus startedAt for verification.runId. This is a saved interval for that run, not from-scratch or total proof-production time.",
-    "reportedUsage": "The exact counters stored on the selected result, supplied by the source observations. These are not complete proof-production totals. usageComplete describes this run's recorded metering only.",
+    "reportedUsage": "Counters from a published observation for the selected run. usageComplete describes that run only. Both fields are null when the selected run has no published observation.",
     "recordedLaunchBudget": "The saved launch limits for the selected result. A value of zero means unlimited. These are not common limits across all attempts or continuations.",
     "sourceHashes": "Public source-file hashes are recomputed here. Original result/launch hashes identify privately retained source artifacts inspected for the observations; this script does not independently reproduce their counters.",
     "unfinishedSnapshot": "A historical saved research state. Its phase and turn count do not describe a currently live run.",
@@ -57,7 +58,7 @@
       "titleZh": "代数整数：λ_SSS 的上界",
       "status": "official_accepted",
       "modelLabel": "DeepScientist Math + GPT-6.1 (gpt-6.1-sol)",
-      "modelLabelSource": "data/catalog.json#/records/19/model",
+      "modelLabelSource": "data/catalog.json#/records/21/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -82,7 +83,7 @@
       "titleZh": "固定夹角等角线",
       "status": "official_accepted",
       "modelLabel": "DeepScientist Math + GPT-6.1 (gpt-6.1-sol)",
-      "modelLabelSource": "data/catalog.json#/records/24/model",
+      "modelLabelSource": "data/catalog.json#/records/26/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -107,7 +108,7 @@
       "titleZh": "分数期望阈值",
       "status": "official_accepted",
       "modelLabel": "DeepScientist Math + GPT-6.1 (gpt-6.1-sol)",
-      "modelLabelSource": "data/catalog.json#/records/23/model",
+      "modelLabelSource": "data/catalog.json#/records/25/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -132,7 +133,7 @@
       "titleZh": "向日葵引理的改进界",
       "status": "official_accepted",
       "modelLabel": "DeepScientist Math + GPT-6.1 (gpt-6.1-sol)",
-      "modelLabelSource": "data/catalog.json#/records/16/model",
+      "modelLabelSource": "data/catalog.json#/records/18/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -157,7 +158,7 @@
       "titleZh": "Lorentzian 多项式",
       "status": "official_accepted",
       "modelLabel": "DeepScientist Math + GPT-6.1 (gpt-6.1-sol)",
-      "modelLabelSource": "data/catalog.json#/records/17/model",
+      "modelLabelSource": "data/catalog.json#/records/19/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -182,7 +183,7 @@
       "titleZh": "纸带 Möbius 环的长宽比下界",
       "status": "official_accepted",
       "modelLabel": "DeepScientist Math + GPT-6.1 (gpt-6.1-sol)",
-      "modelLabelSource": "data/catalog.json#/records/18/model",
+      "modelLabelSource": "data/catalog.json#/records/20/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -207,7 +208,7 @@
       "titleZh": "Rademacher 型与 Enflo 型的一致性",
       "status": "official_accepted",
       "modelLabel": "DeepScientist Math + GPT-6.1 (gpt-6.1-sol)",
-      "modelLabelSource": "data/catalog.json#/records/25/model",
+      "modelLabelSource": "data/catalog.json#/records/27/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -232,7 +233,7 @@
       "titleZh": "群环单位猜想",
       "status": "official_accepted",
       "modelLabel": "DeepScientist + GPT-5.6",
-      "modelLabelSource": "data/catalog.json#/records/26/model",
+      "modelLabelSource": "data/catalog.json#/records/28/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -257,7 +258,7 @@
       "titleZh": "代数整数的 house 下界",
       "status": "official_accepted",
       "modelLabel": "DeepScientist Math + GPT-6.1 (gpt-6.1-sol)",
-      "modelLabelSource": "data/catalog.json#/records/20/model",
+      "modelLabelSource": "data/catalog.json#/records/22/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -282,7 +283,7 @@
       "titleZh": "测地完备与度量完备",
       "status": "official_accepted",
       "modelLabel": "DeepScientist Math + GPT-6.1 (gpt-6.1-sol)",
-      "modelLabelSource": "data/catalog.json#/records/21/model",
+      "modelLabelSource": "data/catalog.json#/records/23/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -307,7 +308,7 @@
       "titleZh": "Koebe 映射的锐端点发散",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/5/model",
+      "modelLabelSource": "data/catalog.json#/records/6/model",
       "selectedRunId": "885e367e-04a9-49ca-b82f-d7367b12c10b",
       "selectedRunDurationSeconds": 2278.193,
       "selectedRunTurns": 48,
@@ -344,9 +345,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/0",
       "selectedRunStartedAt": "2026-11-04T19:05:06.486Z",
       "selectedRunFinishedAt": "2026-11-04T19:43:04.679Z",
-      "reportedSolveWallMs": 2278193,
-      "rawResultSha256": "64b7be23097344ee7521b189fb676c788f91575d52d8f361a703d1587516bdd2",
-      "rawLaunchSha256": "40cdc6053cc86b6ecf3aefcc534ab8e81184aa35713c1b8c2b72e29c505faf00",
       "recordedRunStatusCounts": {
         "evaluated_passed": 2,
         "limit_reached": 1,
@@ -361,7 +359,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "fbe330ab1781c05df68ccbb6e3914db1b584b913",
         "proofSha256": "63bc780a8b0092517aba26c608eb9c58dc1033600a800a35fb1d5693b8c86e4d"
-      }
+      },
+      "reportedSolveWallMs": 2278193,
+      "rawResultSha256": "64b7be23097344ee7521b189fb676c788f91575d52d8f361a703d1587516bdd2",
+      "rawLaunchSha256": "40cdc6053cc86b6ecf3aefcc534ab8e81184aa35713c1b8c2b72e29c505faf00"
     },
     {
       "id": "openai_cartier_chart_compactness_support",
@@ -369,7 +370,7 @@
       "titleZh": "归一化 Cartier 坐标回缩的紧致性",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/7/model",
+      "modelLabelSource": "data/catalog.json#/records/8/model",
       "selectedRunId": "25c5cc6c-ec05-439c-bb42-7dd1ebeea45f",
       "selectedRunDurationSeconds": 1144.551,
       "selectedRunTurns": 6,
@@ -406,9 +407,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/1",
       "selectedRunStartedAt": "2026-11-02T07:04:50.184Z",
       "selectedRunFinishedAt": "2026-11-02T07:23:54.735Z",
-      "reportedSolveWallMs": 1144551,
-      "rawResultSha256": "605083e6b3bd0538814df769b37b94af777b9ecc713620879896c5153451b2b7",
-      "rawLaunchSha256": "a20a7e22195fa15cad9d54b82532efd67f0d88fc43eaea8f18e3f2f19189f0eb",
       "recordedRunStatusCounts": {
         "evaluated_passed": 2
       },
@@ -421,6 +419,52 @@
         "reviewStatus": "accepted",
         "proofCommit": "5e16b35636c3fbb0aa5cdf79434569e21d87253a",
         "proofSha256": "3f4987016064040ed126b75de0aea0dfa6b2bf74b7dd22dfa1722b7fcc525963"
+      },
+      "reportedSolveWallMs": 1144551,
+      "rawResultSha256": "605083e6b3bd0538814df769b37b94af777b9ecc713620879896c5153451b2b7",
+      "rawLaunchSha256": "a20a7e22195fa15cad9d54b82532efd67f0d88fc43eaea8f18e3f2f19189f0eb"
+    },
+    {
+      "id": "openai_character_varieties_all_seams_support",
+      "title": "Marked trace values across all surface seams",
+      "titleZh": "曲面全部接缝上的标记迹值",
+      "status": "locally_verified",
+      "modelLabel": "TheoremOS · deepseek-flash",
+      "modelLabelSource": "data/catalog.json#/records/13/model",
+      "selectedRunId": "1f3bb9c1-c99f-4fad-b656-8010a82c265b",
+      "selectedRunDurationSeconds": 10261.015,
+      "selectedRunTurns": 4,
+      "selectedRunWorkers": 4,
+      "reportedUsage": null,
+      "usageComplete": null,
+      "recordedLaunchBudget": null,
+      "tokenBudget": null,
+      "costUsd": null,
+      "recordedRunCount": 12,
+      "targetNames": [
+        "OAI.IntegralCharacterVarieties.SurfacePresentation.Diagram.producedMarkedValues_allSeams"
+      ],
+      "officialResultUrl": null,
+      "verificationSource": "data/proofs/openai_character_varieties_all_seams_support/verification.json",
+      "processSource": "data/proofs/openai_character_varieties_all_seams_support/process.json",
+      "observationSource": null,
+      "selectedRunStartedAt": "2026-10-24T08:18:52.583Z",
+      "selectedRunFinishedAt": "2026-10-24T11:09:53.598Z",
+      "recordedRunStatusCounts": {
+        "evaluated_passed": 1,
+        "incomplete": 1,
+        "limit_reached": 5,
+        "runtime_error": 5
+      },
+      "selectedRunSource": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/6",
+      "attribution": "Historical TheoremOS native run with saved-candidate continuation and recorded mathematical edits.",
+      "verification": {
+        "status": "evaluated_passed",
+        "kernelStatus": "kernel_verified",
+        "comparatorExitCode": 0,
+        "reviewStatus": "accepted",
+        "proofCommit": "df8db6c4f2f872ff9c5d4a79a5c874d4707b48c0",
+        "proofSha256": "5c0cbc35bd6335ab7c6d8d57bdece22a3065c6fdc7dee871d2577826b50396d3"
       }
     },
     {
@@ -429,7 +473,7 @@
       "titleZh": "有限同余格的彩色图判据",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/8/model",
+      "modelLabelSource": "data/catalog.json#/records/9/model",
       "selectedRunId": "24910705-72c7-4d57-9d54-d8c3d6cb4e2e",
       "selectedRunDurationSeconds": 1721.562,
       "selectedRunTurns": 26,
@@ -466,9 +510,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/2",
       "selectedRunStartedAt": "2026-10-28T15:23:41.533Z",
       "selectedRunFinishedAt": "2026-10-28T15:52:23.095Z",
-      "reportedSolveWallMs": 1721562,
-      "rawResultSha256": "8456b966231d8ce9ac3a76588b408644a8c26c6b25b73936b218908834f3cba1",
-      "rawLaunchSha256": "c37f5d0175e5c76c7babab47155f4d029ad705d19a898ff4b23d0c159868119a",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1,
         "limit_reached": 1,
@@ -483,7 +524,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "01ed741391d019c9dc0029aecb7caa618152a0e8",
         "proofSha256": "6b32441db35b95aed73a9f7acdb44c57bc0f5c3e1556113478e96f921b022a3f"
-      }
+      },
+      "reportedSolveWallMs": 1721562,
+      "rawResultSha256": "8456b966231d8ce9ac3a76588b408644a8c26c6b25b73936b218908834f3cba1",
+      "rawLaunchSha256": "c37f5d0175e5c76c7babab47155f4d029ad705d19a898ff4b23d0c159868119a"
     },
     {
       "id": "openai_hadamard_cube_fiber",
@@ -491,7 +535,7 @@
       "titleZh": "六阶 Hadamard 行比值的立方纤维消去",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/13/model",
+      "modelLabelSource": "data/catalog.json#/records/15/model",
       "selectedRunId": "3f2c13eb-fbf3-47d4-bff5-aed2489d23aa",
       "selectedRunDurationSeconds": 966.516,
       "selectedRunTurns": 4,
@@ -528,9 +572,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/3",
       "selectedRunStartedAt": "2026-10-22T19:21:36.545Z",
       "selectedRunFinishedAt": "2026-10-22T19:37:43.061Z",
-      "reportedSolveWallMs": 966516,
-      "rawResultSha256": "d1fa77b46bfb98cd1aa4ec7d34d436714e05e48cf92414fb5acf7d75429b3d88",
-      "rawLaunchSha256": "3122f1bfcf5aad9efe22fccd5c07483988028dde47d93f1b40cff16a7a83b471",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1
       },
@@ -543,7 +584,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "be3ac1e85859e7f88229dd3eab02a492b9ca2d5a",
         "proofSha256": "d818e4c8217e53057b254f92285bb22930f2b47504ed68d7e8def9d2547fa3a1"
-      }
+      },
+      "reportedSolveWallMs": 966516,
+      "rawResultSha256": "d1fa77b46bfb98cd1aa4ec7d34d436714e05e48cf92414fb5acf7d75429b3d88",
+      "rawLaunchSha256": "3122f1bfcf5aad9efe22fccd5c07483988028dde47d93f1b40cff16a7a83b471"
     },
     {
       "id": "openai_hilbert_crouzeix",
@@ -551,7 +595,7 @@
       "titleZh": "数值域几何与有限压缩辅助结果",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/2/model",
+      "modelLabelSource": "data/catalog.json#/records/3/model",
       "selectedRunId": "12ec8cde-d66b-40bb-84c7-a558d1af9cb6",
       "selectedRunDurationSeconds": 15498.495,
       "selectedRunTurns": 55,
@@ -591,9 +635,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/4",
       "selectedRunStartedAt": "2026-11-05T06:56:37.536Z",
       "selectedRunFinishedAt": "2026-11-05T11:14:56.031Z",
-      "reportedSolveWallMs": 15498495,
-      "rawResultSha256": "fd65845ae77fda144606c495ca02a866a31d2d7a9c781813530af42fa3e31ef5",
-      "rawLaunchSha256": "1e3a310eaff6acc189f39367c4830cef7ed43a23940480be1e0ba5808a92c97c",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1,
         "limit_reached": 2
@@ -607,7 +648,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "2fb1e27563523481d03350b786b7e9562ad61005",
         "proofSha256": "fc4c35ba96e2fef31d57635d0cd237498eaacf87bdeba7510a0daac5d6d663af"
-      }
+      },
+      "reportedSolveWallMs": 15498495,
+      "rawResultSha256": "fd65845ae77fda144606c495ca02a866a31d2d7a9c781813530af42fa3e31ef5",
+      "rawLaunchSha256": "1e3a310eaff6acc189f39367c4830cef7ed43a23940480be1e0ba5808a92c97c"
     },
     {
       "id": "openai_honeycomb_free_energy",
@@ -615,7 +659,7 @@
       "titleZh": "蜂窝格自由能极限的存在性",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/9/model",
+      "modelLabelSource": "data/catalog.json#/records/10/model",
       "selectedRunId": "42061240-6393-47da-b4bf-a58bef9080ea",
       "selectedRunDurationSeconds": 3985.297,
       "selectedRunTurns": 31,
@@ -652,9 +696,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/5",
       "selectedRunStartedAt": "2026-10-28T13:39:23.262Z",
       "selectedRunFinishedAt": "2026-10-28T14:45:48.559Z",
-      "reportedSolveWallMs": 3985297,
-      "rawResultSha256": "7e9ce76d3ece766f28c0c5415d6e9c8cb8aecd4a38fffca338caebe390394c7d",
-      "rawLaunchSha256": "d18f8ef3f87638fa2ca8d6560c3d03b2cd8191989992cfbf6bdacd45f29d4e10",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1,
         "incomplete": 1,
@@ -669,7 +710,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "7d45dd3e782398f02a4f953671e055f2e7ff54db",
         "proofSha256": "1472d78c68ac552b7ec3ff4c3d307035cb30aa08c734c95eae7f66e6b4b3601c"
-      }
+      },
+      "reportedSolveWallMs": 3985297,
+      "rawResultSha256": "7e9ce76d3ece766f28c0c5415d6e9c8cb8aecd4a38fffca338caebe390394c7d",
+      "rawLaunchSha256": "d18f8ef3f87638fa2ca8d6560c3d03b2cd8191989992cfbf6bdacd45f29d4e10"
     },
     {
       "id": "openai_ising_finiteness",
@@ -677,7 +721,7 @@
       "titleZh": "Ising 感知器变分值的有限性",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/4/model",
+      "modelLabelSource": "data/catalog.json#/records/5/model",
       "selectedRunId": "f5737ab7-9d8d-4789-a18d-10cc5e6f7c6b",
       "selectedRunDurationSeconds": 9367.002,
       "selectedRunTurns": 54,
@@ -714,9 +758,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/6",
       "selectedRunStartedAt": "2026-11-04T17:10:00.238Z",
       "selectedRunFinishedAt": "2026-11-04T19:46:07.240Z",
-      "reportedSolveWallMs": 9367002,
-      "rawResultSha256": "c41248acbb012cded9fa2b53d2d885adb9e078c4d07bf6274572ee82b15468f0",
-      "rawLaunchSha256": "4499a7f7fbbe6e76119dc02229e092325971e20f61f66bcd337210d6e2f3ce3b",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1,
         "limit_reached": 1,
@@ -732,7 +773,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "833f10564c8bc1acd816da3226c6b207556bb4be",
         "proofSha256": "9ae908672b96f937d19b4b2f6b74aa1952a57184e264e1a08c9a0bc847c2775a"
-      }
+      },
+      "reportedSolveWallMs": 9367002,
+      "rawResultSha256": "c41248acbb012cded9fa2b53d2d885adb9e078c4d07bf6274572ee82b15468f0",
+      "rawLaunchSha256": "4499a7f7fbbe6e76119dc02229e092325971e20f61f66bcd337210d6e2f3ce3b"
     },
     {
       "id": "openai_planar_anderson_spectrum",
@@ -740,7 +784,7 @@
       "titleZh": "平面 Anderson 算子的几乎必然谱",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/3/model",
+      "modelLabelSource": "data/catalog.json#/records/4/model",
       "selectedRunId": "818b8243-22b1-4315-954c-d5610eff1e44",
       "selectedRunDurationSeconds": 14032.263,
       "selectedRunTurns": 107,
@@ -777,9 +821,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/7",
       "selectedRunStartedAt": "2026-11-04T16:37:40.923Z",
       "selectedRunFinishedAt": "2026-11-04T20:31:33.186Z",
-      "reportedSolveWallMs": 14032263,
-      "rawResultSha256": "eaea522529d6356ad65b9f361f13a579ad6e5fcfbc426178781e3a3219ab56b1",
-      "rawLaunchSha256": "c712d5cddf25b9dd1db547b414e380b1b7a9621c68d21b6dea424861f66b2002",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1
       },
@@ -792,7 +833,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "9ffa70556f49392868ad54c5cb5982eabcf5bcf9",
         "proofSha256": "2fd7e2d1c71eff673ce58cd82f694526f9d6ed0a4ace42f800b159b26482cfc7"
-      }
+      },
+      "reportedSolveWallMs": 14032263,
+      "rawResultSha256": "eaea522529d6356ad65b9f361f13a579ad6e5fcfbc426178781e3a3219ab56b1",
+      "rawLaunchSha256": "c712d5cddf25b9dd1db547b414e380b1b7a9621c68d21b6dea424861f66b2002"
     },
     {
       "id": "openai_plane_coloring",
@@ -800,7 +844,7 @@
       "titleZh": "欧氏平面的七色着色",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/10/model",
+      "modelLabelSource": "data/catalog.json#/records/11/model",
       "selectedRunId": "58e5a793-5940-4b38-aa6a-2a71ae0cac3f",
       "selectedRunDurationSeconds": 8166.647,
       "selectedRunTurns": 13,
@@ -837,9 +881,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/8",
       "selectedRunStartedAt": "2026-10-28T11:10:12.218Z",
       "selectedRunFinishedAt": "2026-10-28T13:26:18.865Z",
-      "reportedSolveWallMs": 8166647,
-      "rawResultSha256": "eaf602341044faad1aefd61b81cdc974795acc6636baf7a458424b0f2b7d1c4b",
-      "rawLaunchSha256": "38fa7b919643274039fa98dd8f9696beab4663b570723b2ebf8a312e0d049c78",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1,
         "limit_reached": 1,
@@ -854,7 +895,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "0571db4c10de8a17ba937c853f480284cbbb9642",
         "proofSha256": "3e842122e50547b602873e71db599cc6782414fec9c60a08c664d43586341d12"
-      }
+      },
+      "reportedSolveWallMs": 8166647,
+      "rawResultSha256": "eaf602341044faad1aefd61b81cdc974795acc6636baf7a458424b0f2b7d1c4b",
+      "rawLaunchSha256": "38fa7b919643274039fa98dd8f9696beab4663b570723b2ebf8a312e0d049c78"
     },
     {
       "id": "openai_snaky_certificate",
@@ -862,7 +906,7 @@
       "titleZh": "Snaky 的 35 步证书核验",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/12/model",
+      "modelLabelSource": "data/catalog.json#/records/14/model",
       "selectedRunId": "6d22ec7c-5c2b-41a4-911d-dcf3f0b7ddf0",
       "selectedRunDurationSeconds": 13754.834,
       "selectedRunTurns": 27,
@@ -899,9 +943,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/9",
       "selectedRunStartedAt": "2026-10-23T16:15:46.458Z",
       "selectedRunFinishedAt": "2026-10-23T20:05:01.292Z",
-      "reportedSolveWallMs": 13754834,
-      "rawResultSha256": "c2fdb0c304217b1aadf10d1655849a1c25fdd5c5965e01b1be1a42ae18ad6eff",
-      "rawLaunchSha256": "13330bca9185db6799656f4e0b75648a1b133abb87301f6116a125923b204890",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1
       },
@@ -914,7 +955,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "ed230f9c5d4458f2e4fb5c4f27a04614d62fbb49",
         "proofSha256": "b7dc0b2898b8d4ee8ed4a3b10394429f939ff9e4d73761dcd6968e46a4579751"
-      }
+      },
+      "reportedSolveWallMs": 13754834,
+      "rawResultSha256": "c2fdb0c304217b1aadf10d1655849a1c25fdd5c5965e01b1be1a42ae18ad6eff",
+      "rawLaunchSha256": "13330bca9185db6799656f4e0b75648a1b133abb87301f6116a125923b204890"
     },
     {
       "id": "openai_snaky_conditional",
@@ -922,7 +966,7 @@
       "titleZh": "Snaky 的 35 步获胜策略",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/11/model",
+      "modelLabelSource": "data/catalog.json#/records/12/model",
       "selectedRunId": "e2b78e94-e26d-4b02-a8e5-53375547ef4d",
       "selectedRunDurationSeconds": 33443.284,
       "selectedRunTurns": 7,
@@ -959,9 +1003,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/10",
       "selectedRunStartedAt": "2026-10-24T04:33:06.039Z",
       "selectedRunFinishedAt": "2026-10-24T13:50:29.323Z",
-      "reportedSolveWallMs": 33443284,
-      "rawResultSha256": "7c7ac917b28831d350503d1bbe4650c11564509a551e1659235ed3e0bf3b89c8",
-      "rawLaunchSha256": "7ece53853e37a39f69a41a4814c60041c16c65c1c285495f7661592a4e6180c1",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1,
         "limit_reached": 1
@@ -975,7 +1016,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "14d49c0f2bb94a8973471120f675554798126117",
         "proofSha256": "dc40df160330f9058ff0af4e85adac6ed1be8be0b2d54c7fba5f10f71450eaae"
-      }
+      },
+      "reportedSolveWallMs": 33443284,
+      "rawResultSha256": "7c7ac917b28831d350503d1bbe4650c11564509a551e1659235ed3e0bf3b89c8",
+      "rawLaunchSha256": "7ece53853e37a39f69a41a4814c60041c16c65c1c285495f7661592a4e6180c1"
     },
     {
       "id": "openai_surface_cone_candidate_support",
@@ -983,7 +1027,7 @@
       "titleZh": "三维完备局部候选环",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/14/model",
+      "modelLabelSource": "data/catalog.json#/records/16/model",
       "selectedRunId": "cbfa1f3c-2760-4d7e-987a-97b48698fd49",
       "selectedRunDurationSeconds": 2073.492,
       "selectedRunTurns": 10,
@@ -1020,9 +1064,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/11",
       "selectedRunStartedAt": "2026-10-22T18:44:51.457Z",
       "selectedRunFinishedAt": "2026-10-22T19:19:24.949Z",
-      "reportedSolveWallMs": 2073492,
-      "rawResultSha256": "3466c7230d7880f744800f5fbbfb96d27dee3dc2e83c9cd180ba85d3c827ac17",
-      "rawLaunchSha256": "0721e1a60e755cf684f62412663ab743b9467e970c40509cebb746934983f023",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1,
         "limit_reached": 1
@@ -1036,7 +1077,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "2ef811423f23eea4d7bea4bc2b74b49f436a706e",
         "proofSha256": "bc4a1cec74196b46dd726a46dc467c40b8657527dbd235a49a3cf0b5e4355ac9"
-      }
+      },
+      "reportedSolveWallMs": 2073492,
+      "rawResultSha256": "3466c7230d7880f744800f5fbbfb96d27dee3dc2e83c9cd180ba85d3c827ac17",
+      "rawLaunchSha256": "0721e1a60e755cf684f62412663ab743b9467e970c40509cebb746934983f023"
     },
     {
       "id": "openai_three_state_supercritical",
@@ -1044,7 +1088,7 @@
       "titleZh": "正则树与泊松树上的超临界重构",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/0/model",
+      "modelLabelSource": "data/catalog.json#/records/1/model",
       "selectedRunId": "76087917-e598-4ed8-be9e-06de27f4e5d0",
       "selectedRunDurationSeconds": 13529.77,
       "selectedRunTurns": 66,
@@ -1084,9 +1128,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/12",
       "selectedRunStartedAt": "2026-11-05T18:12:47.983Z",
       "selectedRunFinishedAt": "2026-11-05T21:58:17.753Z",
-      "reportedSolveWallMs": 13529770,
-      "rawResultSha256": "01cf9a4dcb679fd63b5969a9527e409edb954b87fee2fcf81074d6379cfa0570",
-      "rawLaunchSha256": "285d9afdb782e3791a45d0b3dcd730233132b6b12db1b112f7ef2830e56fc750",
       "recordedRunStatusCounts": {
         "evaluated_passed": 2,
         "limit_reached": 1,
@@ -1101,6 +1142,56 @@
         "reviewStatus": "accepted",
         "proofCommit": "df13c8ec26003f2edca8d48c166ec67f13506609",
         "proofSha256": "7ed9c39ce9036a21f69e05178619450e822ab5c5cee99524f08c202a78894d48"
+      },
+      "reportedSolveWallMs": 13529770,
+      "rawResultSha256": "01cf9a4dcb679fd63b5969a9527e409edb954b87fee2fcf81074d6379cfa0570",
+      "rawLaunchSha256": "285d9afdb782e3791a45d0b3dcd730233132b6b12db1b112f7ef2830e56fc750"
+    },
+    {
+      "id": "openai_three_state_tree_clauses",
+      "title": "Supercritical reconstruction for three-state tree channels",
+      "titleZh": "三状态树信道的超临界重构",
+      "status": "locally_verified",
+      "modelLabel": "TheoremOS · deepseek-flash",
+      "modelLabelSource": "data/catalog.json#/records/0/model",
+      "selectedRunId": "cea8d7e2-84e6-4591-af14-2c9a82d37eef",
+      "selectedRunDurationSeconds": 3482.308,
+      "selectedRunTurns": 20,
+      "selectedRunWorkers": 4,
+      "reportedUsage": null,
+      "usageComplete": null,
+      "recordedLaunchBudget": null,
+      "tokenBudget": null,
+      "costUsd": null,
+      "recordedRunCount": 4,
+      "targetNames": [
+        "OAI.ThreeState.TreeClauses.channelWeight_nonneg",
+        "OAI.ThreeState.TreeClauses.channelWeight_sum",
+        "OAI.ThreeState.TreeClauses.Probability.poissonWeight_nonneg",
+        "OAI.ThreeState.TreeClauses.Probability.poissonWeight_mass",
+        "OAI.ThreeState.TreeClauses.Tree.regular_reconstructs_above_KS",
+        "OAI.ThreeState.TreeClauses.Tree.poisson_reconstructs_above_KS"
+      ],
+      "officialResultUrl": null,
+      "verificationSource": "data/proofs/openai_three_state_tree_clauses/verification.json",
+      "processSource": "data/proofs/openai_three_state_tree_clauses/process.json",
+      "observationSource": null,
+      "selectedRunStartedAt": "2026-11-08T05:55:03.186Z",
+      "selectedRunFinishedAt": "2026-11-08T06:53:05.494Z",
+      "recordedRunStatusCounts": {
+        "evaluated_passed": 1,
+        "incomplete": 1,
+        "limit_reached": 2
+      },
+      "selectedRunSource": "data/proofs/openai_three_state_tree_clauses/process.json#/runs/3",
+      "attribution": "TheoremOS native run. No external mathematical edit was found in the accepted run; recorded continuation is retained.",
+      "verification": {
+        "status": "evaluated_passed",
+        "kernelStatus": "kernel_verified",
+        "comparatorExitCode": 0,
+        "reviewStatus": "accepted",
+        "proofCommit": "dd91a86ad10e090bf296f1978b3b02e97da7314d",
+        "proofSha256": "06189f1bd81a78cf11435926017ecbb07bb62a135d5275b68da0026dc97d2d8a"
       }
     },
     {
@@ -1109,7 +1200,7 @@
       "titleZh": "欧拉函数伴随定理的零值情形",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/6/model",
+      "modelLabelSource": "data/catalog.json#/records/7/model",
       "selectedRunId": "41f80030-d1b0-4b66-acb6-3f0ddc1f26de",
       "selectedRunDurationSeconds": 3277.751,
       "selectedRunTurns": 11,
@@ -1146,9 +1237,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/13",
       "selectedRunStartedAt": "2026-11-02T07:11:18.320Z",
       "selectedRunFinishedAt": "2026-11-02T08:05:56.071Z",
-      "reportedSolveWallMs": 3277751,
-      "rawResultSha256": "7c150bb0a9dbf275e3ba881e7006a0fb8c2367ea8bc06e3578656396978523e1",
-      "rawLaunchSha256": "7dc0575d96e1b9ffa49e8acb05b530d53edf433423e94761d68d0b749c4e72d7",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1
       },
@@ -1161,7 +1249,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "aa806af94c74165066e97791ffc34e05eaa416a3",
         "proofSha256": "7d3509714928edd3f6b6a634c42d9dbeefd01c17a65d0e152fc09d97e6568a20"
-      }
+      },
+      "reportedSolveWallMs": 3277751,
+      "rawResultSha256": "7c150bb0a9dbf275e3ba881e7006a0fb8c2367ea8bc06e3578656396978523e1",
+      "rawLaunchSha256": "7dc0575d96e1b9ffa49e8acb05b530d53edf433423e94761d68d0b749c4e72d7"
     },
     {
       "id": "openai_triangle_face",
@@ -1169,7 +1260,7 @@
       "titleZh": "三角展开下匹配多面体的面对应",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/1/model",
+      "modelLabelSource": "data/catalog.json#/records/2/model",
       "selectedRunId": "d77dc453-baf2-4ffd-9afa-ae2af96decba",
       "selectedRunDurationSeconds": 2843.712,
       "selectedRunTurns": 18,
@@ -1207,9 +1298,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/14",
       "selectedRunStartedAt": "2026-11-05T18:12:47.952Z",
       "selectedRunFinishedAt": "2026-11-05T19:00:11.664Z",
-      "reportedSolveWallMs": 2843712,
-      "rawResultSha256": "1bf94b080bb215773594f78d2aaa0a6693b0ba89000ed063bff0d468d5a74a43",
-      "rawLaunchSha256": "9bcca9cc0578ddec2d8c278ff8ca31a70341d64e97ea57571c452c8b152217bb",
       "recordedRunStatusCounts": {
         "evaluated_passed": 1,
         "limit_reached": 4
@@ -1223,7 +1311,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "7792690dbf761951406a67695560452783c74317",
         "proofSha256": "1f05b4d19928f89030bbe1ef6430f9b06bcca2273e082c8e339f77e44cdcf450"
-      }
+      },
+      "reportedSolveWallMs": 2843712,
+      "rawResultSha256": "1bf94b080bb215773594f78d2aaa0a6693b0ba89000ed063bff0d468d5a74a43",
+      "rawLaunchSha256": "9bcca9cc0578ddec2d8c278ff8ca31a70341d64e97ea57571c452c8b152217bb"
     },
     {
       "id": "openai_truffet_counterexample",
@@ -1231,7 +1322,7 @@
       "titleZh": "Truffet 优化程序的有限反例",
       "status": "locally_verified",
       "modelLabel": "TheoremOS · deepseek-flash",
-      "modelLabelSource": "data/catalog.json#/records/15/model",
+      "modelLabelSource": "data/catalog.json#/records/17/model",
       "selectedRunId": "de7a57e9-becf-4f94-9276-2090ab3f2738",
       "selectedRunDurationSeconds": 839.532,
       "selectedRunTurns": 1,
@@ -1268,9 +1359,6 @@
       "observationSource": "data/evaluation/selected-run-observations.json#/observations/15",
       "selectedRunStartedAt": "2026-10-22T18:29:27.606Z",
       "selectedRunFinishedAt": "2026-10-22T18:43:27.138Z",
-      "reportedSolveWallMs": 839532,
-      "rawResultSha256": "9f28e458dddbcfdbd9492acb945e0563e4af5f3915a6905d89dbe522ff225352",
-      "rawLaunchSha256": "e411441ad4dcc53174bd575c2a12f75c90831f2bb9777eba335497f1b08144ba",
       "recordedRunStatusCounts": {
         "evaluated_failed": 1,
         "evaluated_passed": 1,
@@ -1285,7 +1373,10 @@
         "reviewStatus": "accepted",
         "proofCommit": "df3f7cd329218f4eaca2d1b1020b2887a2e2018d",
         "proofSha256": "442334bfd22cf81c9582b071cd6b370f2b6969d961418e6b084a25cc87ae4a91"
-      }
+      },
+      "reportedSolveWallMs": 839532,
+      "rawResultSha256": "9f28e458dddbcfdbd9492acb945e0563e4af5f3915a6905d89dbe522ff225352",
+      "rawLaunchSha256": "e411441ad4dcc53174bd575c2a12f75c90831f2bb9777eba335497f1b08144ba"
     },
     {
       "id": "szemeredi",
@@ -1293,7 +1384,7 @@
       "titleZh": "正上密度集合中的等差数列",
       "status": "in_progress_not_officially_accepted",
       "modelLabel": "gpt-6.1-sol",
-      "modelLabelSource": "data/catalog.json#/records/22/model",
+      "modelLabelSource": "data/catalog.json#/records/24/model",
       "selectedRunId": null,
       "selectedRunDurationSeconds": null,
       "selectedRunTurns": null,
@@ -1413,6 +1504,162 @@
       "workers": 4,
       "selectedForPublishedVerification": true,
       "source": "data/proofs/openai_cartier_chart_compactness_support/process.json#/runs/1"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "0af5d61e-cc47-4d26-b18a-e4be619f5f16",
+      "resultStatus": "runtime_error",
+      "phase": "finished",
+      "startedAt": null,
+      "finishedAt": null,
+      "recordedDurationSeconds": null,
+      "turns": 0,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/2"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "2cc1e554-5d75-4825-b524-be547a4c7c43",
+      "resultStatus": "limit_reached",
+      "phase": "finished",
+      "startedAt": null,
+      "finishedAt": null,
+      "recordedDurationSeconds": null,
+      "turns": 0,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/0"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "8b102ea0-4164-4934-9199-ef27cfb83233",
+      "resultStatus": "limit_reached",
+      "phase": "finished",
+      "startedAt": null,
+      "finishedAt": null,
+      "recordedDurationSeconds": null,
+      "turns": 0,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/1"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "c3a20f0b-21b9-4215-89d4-41907811ddec",
+      "resultStatus": "runtime_error",
+      "phase": "finished",
+      "startedAt": null,
+      "finishedAt": null,
+      "recordedDurationSeconds": null,
+      "turns": 0,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/3"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "ff5e370c-c074-42f9-988b-18f05a7a80dd",
+      "resultStatus": "runtime_error",
+      "phase": "prepared",
+      "startedAt": null,
+      "finishedAt": null,
+      "recordedDurationSeconds": null,
+      "turns": 0,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/4"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "be2c8bbd-71c7-4dc5-aa21-1c3a7550a2c6",
+      "resultStatus": "limit_reached",
+      "phase": "finished",
+      "startedAt": "2026-10-23T07:55:14.072Z",
+      "finishedAt": "2026-10-25T18:35:25.191Z",
+      "recordedDurationSeconds": 211211.119,
+      "turns": 81,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/5"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "1f3bb9c1-c99f-4fad-b656-8010a82c265b",
+      "resultStatus": "evaluated_passed",
+      "phase": "finished",
+      "startedAt": "2026-10-24T08:18:52.583Z",
+      "finishedAt": "2026-10-24T11:09:53.598Z",
+      "recordedDurationSeconds": 10261.015,
+      "turns": 4,
+      "workers": 4,
+      "selectedForPublishedVerification": true,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/6"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "2383036e-156e-4f72-af65-156df2933eb4",
+      "resultStatus": "runtime_error",
+      "phase": "finished",
+      "startedAt": "2026-10-26T22:21:28.721Z",
+      "finishedAt": "2026-10-27T23:35:24.917Z",
+      "recordedDurationSeconds": 90836.196,
+      "turns": 1,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/7"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "09679408-dbfd-40c1-a71f-397f3ee6780e",
+      "resultStatus": "runtime_error",
+      "phase": "finished",
+      "startedAt": "2026-11-02T08:15:13.534Z",
+      "finishedAt": "2026-11-02T08:18:24.867Z",
+      "recordedDurationSeconds": 191.333,
+      "turns": 3,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/8"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "65bbcd93-d8df-4a05-8f22-5ca794333f82",
+      "resultStatus": "limit_reached",
+      "phase": "finished",
+      "startedAt": "2026-11-06T04:00:19.975Z",
+      "finishedAt": "2026-11-06T11:54:10.867Z",
+      "recordedDurationSeconds": 28430.892,
+      "turns": 1,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/9"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "e8cb0783-c82f-4728-9eb7-f7aa8cc29e36",
+      "resultStatus": "limit_reached",
+      "phase": "finished",
+      "startedAt": "2026-11-06T13:13:43.345Z",
+      "finishedAt": "2026-11-06T13:43:53.044Z",
+      "recordedDurationSeconds": 1809.699,
+      "turns": 3,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/10"
+    },
+    {
+      "recordId": "openai_character_varieties_all_seams_support",
+      "runId": "26dacc04-535f-4796-9e7b-5aca15078fbc",
+      "resultStatus": "incomplete",
+      "phase": "finished",
+      "startedAt": "2026-11-08T14:55:24.803Z",
+      "finishedAt": "2026-11-08T15:02:46.454Z",
+      "recordedDurationSeconds": 441.651,
+      "turns": 55,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_character_varieties_all_seams_support/process.json#/runs/11"
     },
     {
       "recordId": "openai_finite_congruence_graph",
@@ -1792,6 +2039,58 @@
       "source": "data/proofs/openai_three_state_supercritical/process.json#/runs/3"
     },
     {
+      "recordId": "openai_three_state_tree_clauses",
+      "runId": "32ff6721-b4f7-4ae1-b77f-340910a481d4",
+      "resultStatus": "limit_reached",
+      "phase": "finished",
+      "startedAt": "2026-11-05T13:33:29.038Z",
+      "finishedAt": "2026-11-05T14:16:26.772Z",
+      "recordedDurationSeconds": 2577.734,
+      "turns": 192,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_three_state_tree_clauses/process.json#/runs/0"
+    },
+    {
+      "recordId": "openai_three_state_tree_clauses",
+      "runId": "5c7f4e9d-ee42-4490-b1ba-a9bfb92e572f",
+      "resultStatus": "incomplete",
+      "phase": "finished",
+      "startedAt": "2026-11-05T18:12:48.064Z",
+      "finishedAt": "2026-11-05T21:28:40.668Z",
+      "recordedDurationSeconds": 11752.604,
+      "turns": 90,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_three_state_tree_clauses/process.json#/runs/1"
+    },
+    {
+      "recordId": "openai_three_state_tree_clauses",
+      "runId": "0355beb5-2947-433e-9b67-c6473d768360",
+      "resultStatus": "limit_reached",
+      "phase": "finished",
+      "startedAt": "2026-11-08T03:03:19.870Z",
+      "finishedAt": "2026-11-08T03:22:03.100Z",
+      "recordedDurationSeconds": 1123.23,
+      "turns": 43,
+      "workers": 4,
+      "selectedForPublishedVerification": false,
+      "source": "data/proofs/openai_three_state_tree_clauses/process.json#/runs/2"
+    },
+    {
+      "recordId": "openai_three_state_tree_clauses",
+      "runId": "cea8d7e2-84e6-4591-af14-2c9a82d37eef",
+      "resultStatus": "evaluated_passed",
+      "phase": "finished",
+      "startedAt": "2026-11-08T05:55:03.186Z",
+      "finishedAt": "2026-11-08T06:53:05.494Z",
+      "recordedDurationSeconds": 3482.308,
+      "turns": 20,
+      "workers": 4,
+      "selectedForPublishedVerification": true,
+      "source": "data/proofs/openai_three_state_tree_clauses/process.json#/runs/3"
+    },
+    {
       "recordId": "openai_totient_companion_zero",
       "runId": "41f80030-d1b0-4b66-acb6-3f0ddc1f26de",
       "resultStatus": "evaluated_passed",
@@ -2044,7 +2343,7 @@
     },
     {
       "path": "data/catalog.json",
-      "sha256": "d854e515c45b8d51d199a620e5702f40311570c44a7dbdb47dfe5a2a26a84276"
+      "sha256": "26c4eca3dd684a880339e7b7a269e5fdb89d4fd9f95b52e5f3604fdb2566491d"
     },
     {
       "path": "data/evaluation/selected-run-observations.json",
@@ -2056,7 +2355,7 @@
     },
     {
       "path": "data/proofs/openai_brennan_sharp/process.json",
-      "sha256": "03b11512d497c438d9f34b164acb41bd0ba6cf736d0fe0d01241528021eccf2b"
+      "sha256": "99d9e2205922e377bde4c5b3a1267e045f85fe2824f668b09a23cb3a5a341ef4"
     },
     {
       "path": "data/proofs/openai_brennan_sharp/verification.json",
@@ -2068,11 +2367,23 @@
     },
     {
       "path": "data/proofs/openai_cartier_chart_compactness_support/process.json",
-      "sha256": "5eeb250bc22ea56ef1a79cb4dd97a95dff389599462aa37747bc2f1e41e178b0"
+      "sha256": "eae474cee5d40b495b3c2d2ff70b9861e877d3d7b12495a436dafc16cbaa6355"
     },
     {
       "path": "data/proofs/openai_cartier_chart_compactness_support/verification.json",
       "sha256": "28a08f113613aa55190a834dbbb68bda971ddbf2a651e401116a98ed499c0103"
+    },
+    {
+      "path": "data/proofs/openai_character_varieties_all_seams_support/Submission.lean",
+      "sha256": "5c0cbc35bd6335ab7c6d8d57bdece22a3065c6fdc7dee871d2577826b50396d3"
+    },
+    {
+      "path": "data/proofs/openai_character_varieties_all_seams_support/process.json",
+      "sha256": "9010fa7779505c6226075f031853ea1a2fa76c7c2cc485e08875ac64b8d2e93b"
+    },
+    {
+      "path": "data/proofs/openai_character_varieties_all_seams_support/verification.json",
+      "sha256": "c49f9452bae645be3fc955cc634aeb3c5d9079a60abf289b3409c9835ad9dec7"
     },
     {
       "path": "data/proofs/openai_finite_congruence_graph/Submission.lean",
@@ -2080,7 +2391,7 @@
     },
     {
       "path": "data/proofs/openai_finite_congruence_graph/process.json",
-      "sha256": "ee866551a43032c8068c349f586bc6e7c31e144bc51ee5f3fbe45b1b0c2a9a61"
+      "sha256": "fbef60fc6b3e57e10093e56017e3eacc5470379656561efb3be9b721c52ba898"
     },
     {
       "path": "data/proofs/openai_finite_congruence_graph/verification.json",
@@ -2092,7 +2403,7 @@
     },
     {
       "path": "data/proofs/openai_hadamard_cube_fiber/process.json",
-      "sha256": "1f26540248b672786ec58141254e5cca5c9e704139e2aa5bc3056fb3f855ea8e"
+      "sha256": "0363bf16eb309c650770431fcd400e4930bad727055bfce37d693e6922c9cbc7"
     },
     {
       "path": "data/proofs/openai_hadamard_cube_fiber/verification.json",
@@ -2104,7 +2415,7 @@
     },
     {
       "path": "data/proofs/openai_hilbert_crouzeix/process.json",
-      "sha256": "4918ed7907f8ea66abb883427cd6aeb232aed41ade824e971c50a1d9c2f41d38"
+      "sha256": "b7a269831ea535c7bd08e2022fbff431a5c1b62a09e23995edd03940fe489f84"
     },
     {
       "path": "data/proofs/openai_hilbert_crouzeix/verification.json",
@@ -2116,7 +2427,7 @@
     },
     {
       "path": "data/proofs/openai_honeycomb_free_energy/process.json",
-      "sha256": "c388ce812b320b657cc1a1b72e9096a77711da46ce3314cce891b3dc3dc6eb02"
+      "sha256": "4b9704aa9b515f9bb4772d8a222b79499e851ec268cc64ebe7c3d48fdb667216"
     },
     {
       "path": "data/proofs/openai_honeycomb_free_energy/verification.json",
@@ -2128,7 +2439,7 @@
     },
     {
       "path": "data/proofs/openai_ising_finiteness/process.json",
-      "sha256": "cc253270b388192ec10e270b5107db812023a39f86b2fa0bc894551965f96343"
+      "sha256": "22621e0cb5b36f184cdb2d00d9c3bae6f81e6bdd70ad08c07dde215c839128a6"
     },
     {
       "path": "data/proofs/openai_ising_finiteness/verification.json",
@@ -2140,7 +2451,7 @@
     },
     {
       "path": "data/proofs/openai_planar_anderson_spectrum/process.json",
-      "sha256": "732c58ccb03164cb95c9802ccb7da1ed26cf62301c72eb804e9e486240b090c9"
+      "sha256": "eea093b57b1c40f2d71c8419517402f954deef290845b2f37aa2d9b9dace49f7"
     },
     {
       "path": "data/proofs/openai_planar_anderson_spectrum/verification.json",
@@ -2152,7 +2463,7 @@
     },
     {
       "path": "data/proofs/openai_plane_coloring/process.json",
-      "sha256": "8de3d30be744b7abc7f64d47285033ecf84d01eae54a4ba054a779a7ea538956"
+      "sha256": "ea450ee5b706f20cadba4c43b61a1b6fc151ccd98aefcc950d24aa9b90eee42f"
     },
     {
       "path": "data/proofs/openai_plane_coloring/verification.json",
@@ -2164,7 +2475,7 @@
     },
     {
       "path": "data/proofs/openai_snaky_certificate/process.json",
-      "sha256": "4cc57c5eb397f9ce19773661202fb0b5a61edd1ba250e78f36fadc71708f3972"
+      "sha256": "65c0043fab2e02a695791df5ae7986d59f9416660739c90df837e943ff7bc1a7"
     },
     {
       "path": "data/proofs/openai_snaky_certificate/verification.json",
@@ -2176,7 +2487,7 @@
     },
     {
       "path": "data/proofs/openai_snaky_conditional/process.json",
-      "sha256": "0bf6b134b337dcfa948a0e3348802659d481008bfa57c056c54eb5f5dac9d0c1"
+      "sha256": "dd74f0c6be9f53e5d16fed1a89db3e5b0d402ca55134484d9709453f5f66e333"
     },
     {
       "path": "data/proofs/openai_snaky_conditional/verification.json",
@@ -2188,7 +2499,7 @@
     },
     {
       "path": "data/proofs/openai_surface_cone_candidate_support/process.json",
-      "sha256": "53b28833251bc5ae2f51f211e3d16fdcc70d9213bac7d8da0e11f7de6b34960d"
+      "sha256": "f2deb32d28858d5dac51925315fb51c757b978b446689a6596b996066162f140"
     },
     {
       "path": "data/proofs/openai_surface_cone_candidate_support/verification.json",
@@ -2200,11 +2511,23 @@
     },
     {
       "path": "data/proofs/openai_three_state_supercritical/process.json",
-      "sha256": "d7175643a01d81c87ac63d8f0b9a9ea90a6a058307fccd90ff4b0d50fdca38a1"
+      "sha256": "6f3310781c7065a4ddd463ce7fbf60584a3afd4e6db447808d3ca0569ac2dac1"
     },
     {
       "path": "data/proofs/openai_three_state_supercritical/verification.json",
       "sha256": "2bbc977ba96005655ac8a01f9f38c434b1992d37816ced6350039506b5faf05f"
+    },
+    {
+      "path": "data/proofs/openai_three_state_tree_clauses/Submission.lean",
+      "sha256": "06189f1bd81a78cf11435926017ecbb07bb62a135d5275b68da0026dc97d2d8a"
+    },
+    {
+      "path": "data/proofs/openai_three_state_tree_clauses/process.json",
+      "sha256": "d0f8386e858c584044864bbb9b5aa845cf483b089e3f2da0ab675f8cafd61ae3"
+    },
+    {
+      "path": "data/proofs/openai_three_state_tree_clauses/verification.json",
+      "sha256": "4ae290ee5dfa3089fcf0d5b1df014096f5325b0f479c79596fb1d10cefacb1d8"
     },
     {
       "path": "data/proofs/openai_totient_companion_zero/Submission.lean",
@@ -2212,7 +2535,7 @@
     },
     {
       "path": "data/proofs/openai_totient_companion_zero/process.json",
-      "sha256": "0d29dc6de4755dbbfc314611579be5755a598ff94ddf7c3214bc7e546136d159"
+      "sha256": "8ffdbe3930cff45eb51504dbd7f9a5549ed6f504975834100d4fb5f8f49e3762"
     },
     {
       "path": "data/proofs/openai_totient_companion_zero/verification.json",
@@ -2224,7 +2547,7 @@
     },
     {
       "path": "data/proofs/openai_triangle_face/process.json",
-      "sha256": "2be7f3388123358bcb3f9e6e863efb679f053a7dcaccb85a00be2df56a0be8aa"
+      "sha256": "79b8aa4be2159c2a8aacbb1841e513a7accca406a549e180ac6cb5e6f710256b"
     },
     {
       "path": "data/proofs/openai_triangle_face/verification.json",
@@ -2236,7 +2559,7 @@
     },
     {
       "path": "data/proofs/openai_truffet_counterexample/process.json",
-      "sha256": "a630c46098365acf0d542554ed6646aa0a176b981ddc52eb4de66ca360babeeb"
+      "sha256": "9c927927241b79712fc736eef7ccbbe7ae524cdb6eed62d0b5368cd17e8a706c"
     },
     {
       "path": "data/proofs/openai_truffet_counterexample/verification.json",
