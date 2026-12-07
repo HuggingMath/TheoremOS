@@ -203,14 +203,15 @@ lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
 
 | 路径 | 内容说明 |
 | --- | --- |
-| [frontend/](./frontend/) | 工作台浏览器源码和官网构建源码 |
+| [index.html](./index.html) · [en/](./en/) · [assets/site/](./assets/site/) | 官网中英文入口及其样式和脚本 |
+| [frontend/](./frontend/) | 工作台前端、共用档案源码、构建脚本和测试 |
 | [accepted/](./accepted/) · [submitted/](./submitted/) | Lean-Eval 证明包及官方结果来源记录 |
 | [data/proofs/](./data/proofs/) | OpenAI Math 题面、证明源码、本地核验报告与完整研究轨迹 |
 | [in-progress/](./in-progress/) | 早期研究草稿，部分含未闭合的 `sorry` |
 | [proof-kits/](./proof-kits/) · [examples/](./examples/) | Dimitrov 独立复核包与简短的 Lean 引理复用示例 |
 | [docs/](./docs/) · [CHANGELOG.md](./CHANGELOG.md) | 访问、复核、复用、能力边界、评测口径与版本说明 |
 
-使用配套的 harness 检出目录构建工作台并预览证明档案。[前端构建说明](./frontend/README.md)
+以仓库根目录为站点根目录，可以直接预览官网。构建工作台或重新生成档案预览时，使用配套版本的 Harness 仓库。[前端构建说明](./frontend/README.md)
 
 ---
 
