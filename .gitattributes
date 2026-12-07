@@ -1,6 +1,0 @@
-# The public evidence and generated tables are verified byte for byte.
-/accepted/** -text
-/submitted/** -text
-/frontend/published/data/catalog.json -text
-/frontend/published/data/proofs/** -text
-/frontend/published/data/evaluation/** -text
