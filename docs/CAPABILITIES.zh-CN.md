@@ -30,7 +30,7 @@ TheoremOS 面向数学家与形式化研究者，用来核对形式化题面、�
 | :--- | :--- | :--- |
 | 策略替换与受控消融 | 算法与形式化研究合作 | 通过 CLI 研究合作接口对 M1–M5 决策策略进行源码级替换、运行受控预算消融实验，或使用批量引理目录构建工具。 |
 | 复杂工程与长程课题 | 联合课题攻关 | 若课题涉及自定义包、私有依赖、多文件 Lake 工程或特定 Mathlib/Lean 工具链，请联系团队讨论适配与合作范围。 |
-| 仓库与分发边界 | 官网与工作台前端 | 本仓库维护官网、证明档案及采用 `AGPL-3.0-only` 的[工作台前端源码](../frontend/)。Web 服务、CLI 和求解器由 [harness 仓库](https://github.com/HuggingMath/theorem-os)维护。 |
+| 仓库与分发边界 | 官网与工作台前端 | 本仓库维护官网、证明档案及采用 `AGPL-3.0-only` 的[工作台前端源码](../frontend/)。Web 服务、CLI 和求解器由 [harness 仓库](https://github.com/HuggingMath/theorem-os-harness)维护。 |
 
 ## 系统模块现状：已实现与规划中
 

@@ -1,6 +1,6 @@
 # Public materials, reuse, and citation
 
-This repository publishes the TheoremOS website, workbench frontend source, documentation, proof sources, and research records. The harness source is maintained separately. [Root notice](../LICENSE) · [Harness](https://github.com/HuggingMath/theorem-os)
+This repository publishes the TheoremOS website, workbench frontend source, documentation, proof sources, and research records. The harness source is maintained separately. [Root notice](../LICENSE) · [Harness](https://github.com/HuggingMath/theorem-os-harness)
 
 | Material | Applicable terms and source information |
 | --- | --- |
@@ -20,7 +20,7 @@ Use [CITATION.cff](../CITATION.cff) to cite TheoremOS as a research tool. When d
 
 ## 中文说明
 
-本仓库公开官网、工作台前端源码、文档、证明源码和研究记录。Harness 源码在单独的仓库维护。[根目录许可说明](../LICENSE) · [Harness](https://github.com/HuggingMath/theorem-os)
+本仓库公开官网、工作台前端源码、文档、证明源码和研究记录。Harness 源码在单独的仓库维护。[根目录许可说明](../LICENSE) · [Harness](https://github.com/HuggingMath/theorem-os-harness)
 
 - 已发布的官网、文档和原创品牌素材保留权利。需要复用时，请联系 [liuzhenhao@westlake.edu.cn](mailto:liuzhenhao@westlake.edu.cn)。
 - `frontend/` 中的项目自有前端源码采用 [AGPL-3.0-only](../frontend/LICENSE)，第三方材料沿用各自条款。

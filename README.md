@@ -204,14 +204,15 @@ Model and provenance metadata are recorded in [`accepted.json`](accepted/accepte
 
 | Path | Contents |
 | --- | --- |
-| [frontend/](./frontend/) | Workbench browser source and website build source |
+| [index.html](./index.html) · [en/](./en/) · [assets/site/](./assets/site/) | Public site entry pages and their styles and scripts |
+| [frontend/](./frontend/) | Workbench browser source, shared archive code, build scripts, and tests |
 | [accepted/](./accepted/) · [submitted/](./submitted/) | Lean-Eval proof packages and official submission provenance |
 | [data/proofs/](./data/proofs/) | OpenAI Math problem statements, proof files, local checks, and saved trajectories |
 | [in-progress/](./in-progress/) | Earlier drafts, some with unclosed `sorry` placeholders |
 | [proof-kits/](./proof-kits/) · [examples/](./examples/) | Standalone Dimitrov benchmark verification kit and short Lean reuse examples |
 | [docs/](./docs/) · [CHANGELOG.md](./CHANGELOG.md) | Access, verification, reuse, capability, evaluation, and release documentation |
 
-Build the workbench and preview the proof archive using the matching harness checkout. [Frontend build instructions](./frontend/README.md)
+Serve the repository root to preview the published site. Use a compatible harness checkout to build the workbench and regenerate an archive preview. [Frontend build instructions](./frontend/README.md)
 
 ---
 
