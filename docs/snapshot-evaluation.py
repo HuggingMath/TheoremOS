@@ -45,7 +45,10 @@ def csv_text(rows, fields):
 
 
 def site_root(root):
-    return root / "site" if (root / "site" / "data").is_dir() else root
+    for directory in (root / "frontend/published", root / "site"):
+        if (directory / "data/catalog.json").is_file():
+            return directory
+    return root
 
 
 def build_snapshot(root):

@@ -111,4 +111,4 @@ lake test
 
 检查其他 Lean-Eval 证明时，应使用各自的源码清单和基准版本，不能假定都使用本例的环境。[accepted](../accepted/accepted.json) 与 [submitted](../submitted/submitted.json) 索引保留了来源记录和官方结果链接。
 
-[OpenAI Math 记录](../site/data/proofs/)公开了题面、证明源码、检查报告和研究过程。其中记录的本地 Lean 与原比较器检查，和 OpenAI 官方托管评测分别记录；目前尚未确认 OpenAI 的官方评测结果。请使用每条记录对应的题面和环境，不要将这些文件直接套入本例的 Dimitrov 工作区。
+[OpenAI Math 记录](../frontend/published/data/proofs/)公开了题面、证明源码、检查报告和研究过程。其中记录的本地 Lean 与原比较器检查，和 OpenAI 官方托管评测分别记录；目前尚未确认 OpenAI 的官方评测结果。请使用每条记录对应的题面和环境，不要将这些文件直接套入本例的 Dimitrov 工作区。

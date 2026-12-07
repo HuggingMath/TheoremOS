@@ -2,15 +2,15 @@
 <div align="center">
   <p>English · <a href="./README.zh-CN.md" lang="zh-CN">简体中文</a></p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./site/assets/readme-mark-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./site/assets/readme-mark.svg">
-    <img src="./site/assets/readme-mark.svg" alt="TheoremOS" width="60" height="60">
+    <source media="(prefers-color-scheme: dark)" srcset="./frontend/published/assets/readme-mark-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./frontend/published/assets/readme-mark.svg">
+    <img src="./frontend/published/assets/readme-mark.svg" alt="TheoremOS" width="60" height="60">
   </picture>
   <h1>TheoremOS</h1>
   <p><strong>Collaborative Lean 4 mathematical research — formalize statements, explore lemmas, and verify independently.</strong></p>
   <p>
     Developed at
-    <a href="https://westlakenlp.com/"><img src="./site/assets/westlakenlp-logo.png" alt="WestlakeNLP" width="18" height="18"> <strong>WestlakeNLP</strong></a>
+    <a href="https://westlakenlp.com/"><img src="./frontend/published/assets/westlakenlp-logo.png" alt="WestlakeNLP" width="18" height="18"> <strong>WestlakeNLP</strong></a>
     (Natural Language Processing Lab, <a href="https://en.westlake.edu.cn/">Westlake University</a>)
   </p>
   <p>
@@ -32,7 +32,7 @@
   </p>
   <br>
   <a href="https://theoremos.top/en/">
-    <img src="./site/assets/TheoremOS-cover-v4.png" alt="TheoremOS — Working alongside mathematicians: five replaceable research modules and four-step preset Lean verification replay" width="100%">
+    <img src="./frontend/published/assets/TheoremOS-cover-v4.png" alt="TheoremOS — Working alongside mathematicians: five replaceable research modules and four-step preset Lean verification replay" width="100%">
   </a>
 </div>
 
@@ -81,24 +81,24 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 
 ## Workbench & Verification Replay
 
-<a href="./site/assets/workbench-desktop-en.png"><img src="./site/assets/workbench-desktop-en.png" alt="TheoremOS workbench showing problem input, research mode, and budget controls" width="100%"></a>
-<p align="center"><sub><strong>Step 1 · Problem Input &amp; Mode</strong> — Natural language, TeX, or single-file Lean input, collaborative or parallel mode, and budget controls (<a href="./site/assets/workbench-desktop.png">中文截图</a>).</sub></p>
+<a href="./frontend/published/assets/workbench-desktop-en.png"><img src="./frontend/published/assets/workbench-desktop-en.png" alt="TheoremOS workbench showing problem input, research mode, and budget controls" width="100%"></a>
+<p align="center"><sub><strong>Step 1 · Problem Input &amp; Mode</strong> — Natural language, TeX, or single-file Lean input, collaborative or parallel mode, and budget controls (<a href="./frontend/published/assets/workbench-desktop.png">中文截图</a>).</sub></p>
 
 <table width="100%">
   <tr>
     <td width="50%" align="center" valign="middle">
-      <a href="./site/assets/guide/statement-review-en.png"><img src="./site/assets/guide/statement-review-en.png" alt="TheoremOS formalization review showing Lean statement, blind back-translation, and reviewer check" width="100%"></a>
+      <a href="./frontend/published/assets/guide/statement-review-en.png"><img src="./frontend/published/assets/guide/statement-review-en.png" alt="TheoremOS formalization review showing Lean statement, blind back-translation, and reviewer check" width="100%"></a>
     </td>
     <td width="50%" align="center" valign="middle">
-      <a href="./site/assets/proof-replay-en.gif"><img src="./site/assets/proof-replay-en.gif" alt="Four-step preset Lean verification replay: candidate, Lean feedback, repair, and full acceptance" width="100%"></a>
+      <a href="./frontend/published/assets/proof-replay-en.gif"><img src="./frontend/published/assets/proof-replay-en.gif" alt="Four-step preset Lean verification replay: candidate, Lean feedback, repair, and full acceptance" width="100%"></a>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <sub><strong>Step 2 · Statement Review</strong> — Compare the Lean 4 statement against blind back-translation before approving search (<a href="./site/assets/guide/statement-review-zh.png">中文截图</a>).</sub>
+      <sub><strong>Step 2 · Statement Review</strong> — Compare the Lean 4 statement against blind back-translation before approving search (<a href="./frontend/published/assets/guide/statement-review-zh.png">中文截图</a>).</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <sub><strong>Step 3 · Verification Replay</strong> — Four-step loop: candidate → Lean feedback → repair → independent kernel acceptance (<a href="./site/assets/proof-replay-zh.gif">中文回放</a>).</sub>
+      <sub><strong>Step 3 · Verification Replay</strong> — Four-step loop: candidate → Lean feedback → repair → independent kernel acceptance (<a href="./frontend/published/assets/proof-replay-zh.gif">中文回放</a>).</sub>
     </td>
   </tr>
 </table>
@@ -118,10 +118,10 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 <table width="100%">
   <tr>
     <td width="50%" align="center" valign="middle">
-      <img src="./site/assets/theoremos-readme-cover-workbench.webp" alt="Illustrated TheoremOS workflow from problem formalization and Mathlib lookup to independent Lean 4 verification" width="100%">
+      <img src="./frontend/published/assets/theoremos-readme-cover-workbench.webp" alt="Illustrated TheoremOS workflow from problem formalization and Mathlib lookup to independent Lean 4 verification" width="100%">
     </td>
     <td width="50%" align="center" valign="middle">
-      <img src="./site/assets/workbench-modules-desktop-en.png" alt="Five replaceable research modules and independent final acceptance loop" width="100%">
+      <img src="./frontend/published/assets/workbench-modules-desktop-en.png" alt="Five replaceable research modules and independent final acceptance loop" width="100%">
     </td>
   </tr>
   <tr>
@@ -129,7 +129,7 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
       <sub>End-to-end collaborative proving &amp; local reproduction</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <sub>M1–M5 research loop separated from fixed S3 acceptance (<a href="./site/assets/workbench-modules-desktop.png">中文图</a>)</sub>
+      <sub>M1–M5 research loop separated from fixed S3 acceptance (<a href="./frontend/published/assets/workbench-modules-desktop.png">中文图</a>)</sub>
     </td>
   </tr>
 </table>
@@ -142,11 +142,11 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 | Collection | Records | Verification Standard | Browse Files |
 | --- | :---: | --- | --- |
 | **Lean-Eval** | **10** | Official Lean-Eval pass records on frozen submission targets | [accepted/](./accepted/) · [submitted/](./submitted/) |
-| **OpenAI Math** | **18** | Checked locally with Lean 4 and problem comparators *(no official OpenAI confirmation)* | [site/data/proofs/](./site/data/proofs/) |
+| **OpenAI Math** | **18** | Checked locally with Lean 4 and problem comparators *(no official OpenAI confirmation)* | [frontend/published/data/proofs/](./frontend/published/data/proofs/) |
 | **In Progress** | **1** | Recorded intermediate draft snapshot | [in-progress/](./in-progress/) |
 
 > [!NOTE]
-> The [archive catalog](./site/data/catalog.json) contains 29 records in total. Some OpenAI Math entries check a supporting result or conditional statement, and the [evaluation notes (EN)](./docs/EVALUATION.md) ([中文](./docs/EVALUATION.zh-CN.md)) document the selected runs and which ones have published token observations.
+> The [archive catalog](./frontend/published/data/catalog.json) contains 29 records in total. Some OpenAI Math entries check a supporting result or conditional statement, and the [evaluation notes (EN)](./docs/EVALUATION.md) ([中文](./docs/EVALUATION.zh-CN.md)) document the selected runs and which ones have published token observations.
 
 ### Lean-Eval: 10 Officially Accepted Proofs
 
@@ -177,24 +177,24 @@ Model and provenance metadata are recorded in [`accepted.json`](accepted/accepte
 
 | Problem Record | Area | Statement &amp; Proof | Verification &amp; Process |
 | --- | --- | --- | --- |
-| Supercritical three-state reconstruction on regular and Poisson trees | Probability | [Statement](./site/data/proofs/openai_three_state_supercritical/Challenge.lean) · [Proof](./site/data/proofs/openai_three_state_supercritical/Submission.lean) | [Local pass](./site/data/proofs/openai_three_state_supercritical/verification.json) · [Process](./site/data/proofs/openai_three_state_supercritical/process.json) |
-| Face correspondence under triangle expansion | Combinatorial optimization | [Statement](./site/data/proofs/openai_triangle_face/Challenge.lean) · [Proof](./site/data/proofs/openai_triangle_face/Submission.lean) | [Local pass](./site/data/proofs/openai_triangle_face/verification.json) · [Process](./site/data/proofs/openai_triangle_face/process.json) |
-| Endpoint non-integrability for the Koebe map and its inverse | Complex analysis | [Statement](./site/data/proofs/openai_brennan_sharp/Challenge.lean) · [Proof](./site/data/proofs/openai_brennan_sharp/Submission.lean) | [Local pass](./site/data/proofs/openai_brennan_sharp/verification.json) · [Process](./site/data/proofs/openai_brennan_sharp/process.json) |
-| Support results on numerical ranges and finite-dimensional compressions | Functional analysis | [Statement](./site/data/proofs/openai_hilbert_crouzeix/Challenge.lean) · [Proof](./site/data/proofs/openai_hilbert_crouzeix/Submission.lean) | [Local pass](./site/data/proofs/openai_hilbert_crouzeix/verification.json) · [Process](./site/data/proofs/openai_hilbert_crouzeix/process.json) |
-| Almost-sure spectrum of the planar Anderson operator | Random operators | [Statement](./site/data/proofs/openai_planar_anderson_spectrum/Challenge.lean) · [Proof](./site/data/proofs/openai_planar_anderson_spectrum/Submission.lean) | [Local pass](./site/data/proofs/openai_planar_anderson_spectrum/verification.json) · [Process](./site/data/proofs/openai_planar_anderson_spectrum/process.json) |
-| Finiteness of the Ising-perceptron variational value | Probability and statistical physics | [Statement](./site/data/proofs/openai_ising_finiteness/Challenge.lean) · [Proof](./site/data/proofs/openai_ising_finiteness/Submission.lean) | [Local pass](./site/data/proofs/openai_ising_finiteness/verification.json) · [Process](./site/data/proofs/openai_ising_finiteness/process.json) |
-| Totient companion: the no-seed zero case | Number theory | [Statement](./site/data/proofs/openai_totient_companion_zero/Challenge.lean) · [Proof](./site/data/proofs/openai_totient_companion_zero/Submission.lean) | [Local pass](./site/data/proofs/openai_totient_companion_zero/verification.json) · [Process](./site/data/proofs/openai_totient_companion_zero/process.json) |
-| Compactness of normalized Cartier chart retractions | Algebraic geometry and topology | [Statement](./site/data/proofs/openai_cartier_chart_compactness_support/Challenge.lean) · [Proof](./site/data/proofs/openai_cartier_chart_compactness_support/Submission.lean) | [Local pass](./site/data/proofs/openai_cartier_chart_compactness_support/verification.json) · [Process](./site/data/proofs/openai_cartier_chart_compactness_support/process.json) |
-| A colored-graph criterion for finite congruence lattices | Universal algebra and lattice theory | [Statement](./site/data/proofs/openai_finite_congruence_graph/Challenge.lean) · [Proof](./site/data/proofs/openai_finite_congruence_graph/Submission.lean) | [Local pass](./site/data/proofs/openai_finite_congruence_graph/verification.json) · [Process](./site/data/proofs/openai_finite_congruence_graph/process.json) |
-| Existence of the honeycomb free-energy limit | Probability and statistical physics | [Statement](./site/data/proofs/openai_honeycomb_free_energy/Challenge.lean) · [Proof](./site/data/proofs/openai_honeycomb_free_energy/Submission.lean) | [Local pass](./site/data/proofs/openai_honeycomb_free_energy/verification.json) · [Process](./site/data/proofs/openai_honeycomb_free_energy/process.json) |
-| A seven-coloring of the Euclidean plane | Discrete geometry | [Statement](./site/data/proofs/openai_plane_coloring/Challenge.lean) · [Proof](./site/data/proofs/openai_plane_coloring/Submission.lean) | [Local pass](./site/data/proofs/openai_plane_coloring/verification.json) · [Process](./site/data/proofs/openai_plane_coloring/process.json) |
-| A legal 35-move winning strategy for Snaky | Combinatorial games | [Statement](./site/data/proofs/openai_snaky_conditional/Challenge.lean) · [Proof](./site/data/proofs/openai_snaky_conditional/Submission.lean) | [Local pass](./site/data/proofs/openai_snaky_conditional/verification.json) · [Process](./site/data/proofs/openai_snaky_conditional/process.json) |
-| Snaky certificate verification | Combinatorial games | [Statement](./site/data/proofs/openai_snaky_certificate/Challenge.lean) · [Proof](./site/data/proofs/openai_snaky_certificate/Submission.lean) | [Local pass](./site/data/proofs/openai_snaky_certificate/verification.json) · [Process](./site/data/proofs/openai_snaky_certificate/process.json) |
-| Hadamard cube-fiber cancellation | Linear algebra | [Statement](./site/data/proofs/openai_hadamard_cube_fiber/Challenge.lean) · [Proof](./site/data/proofs/openai_hadamard_cube_fiber/Submission.lean) | [Local pass](./site/data/proofs/openai_hadamard_cube_fiber/verification.json) · [Process](./site/data/proofs/openai_hadamard_cube_fiber/process.json) |
-| A three-dimensional complete normal local complex algebra | Commutative algebra | [Statement](./site/data/proofs/openai_surface_cone_candidate_support/Challenge.lean) · [Proof](./site/data/proofs/openai_surface_cone_candidate_support/Submission.lean) | [Local pass](./site/data/proofs/openai_surface_cone_candidate_support/verification.json) · [Process](./site/data/proofs/openai_surface_cone_candidate_support/process.json) |
-| A finite counterexample to Truffet's procedure | Tropical optimization | [Statement](./site/data/proofs/openai_truffet_counterexample/Challenge.lean) · [Proof](./site/data/proofs/openai_truffet_counterexample/Submission.lean) | [Local pass](./site/data/proofs/openai_truffet_counterexample/verification.json) · [Process](./site/data/proofs/openai_truffet_counterexample/process.json) |
-| Supercritical reconstruction for three-state tree channels | Probability | [Statement](./site/data/proofs/openai_three_state_tree_clauses/Challenge.lean) · [Proof](./site/data/proofs/openai_three_state_tree_clauses/Submission.lean) | [Local pass](./site/data/proofs/openai_three_state_tree_clauses/verification.json) · [Process](./site/data/proofs/openai_three_state_tree_clauses/process.json) |
-| Marked trace values across all surface seams (support result) | Algebraic geometry | [Statement](./site/data/proofs/openai_character_varieties_all_seams_support/Challenge.lean) · [Proof](./site/data/proofs/openai_character_varieties_all_seams_support/Submission.lean) | [Local pass](./site/data/proofs/openai_character_varieties_all_seams_support/verification.json) · [Process](./site/data/proofs/openai_character_varieties_all_seams_support/process.json) |
+| Supercritical three-state reconstruction on regular and Poisson trees | Probability | [Statement](./frontend/published/data/proofs/openai_three_state_supercritical/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_three_state_supercritical/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_three_state_supercritical/verification.json) · [Process](./frontend/published/data/proofs/openai_three_state_supercritical/process.json) |
+| Face correspondence under triangle expansion | Combinatorial optimization | [Statement](./frontend/published/data/proofs/openai_triangle_face/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_triangle_face/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_triangle_face/verification.json) · [Process](./frontend/published/data/proofs/openai_triangle_face/process.json) |
+| Endpoint non-integrability for the Koebe map and its inverse | Complex analysis | [Statement](./frontend/published/data/proofs/openai_brennan_sharp/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_brennan_sharp/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_brennan_sharp/verification.json) · [Process](./frontend/published/data/proofs/openai_brennan_sharp/process.json) |
+| Support results on numerical ranges and finite-dimensional compressions | Functional analysis | [Statement](./frontend/published/data/proofs/openai_hilbert_crouzeix/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_hilbert_crouzeix/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_hilbert_crouzeix/verification.json) · [Process](./frontend/published/data/proofs/openai_hilbert_crouzeix/process.json) |
+| Almost-sure spectrum of the planar Anderson operator | Random operators | [Statement](./frontend/published/data/proofs/openai_planar_anderson_spectrum/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_planar_anderson_spectrum/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_planar_anderson_spectrum/verification.json) · [Process](./frontend/published/data/proofs/openai_planar_anderson_spectrum/process.json) |
+| Finiteness of the Ising-perceptron variational value | Probability and statistical physics | [Statement](./frontend/published/data/proofs/openai_ising_finiteness/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_ising_finiteness/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_ising_finiteness/verification.json) · [Process](./frontend/published/data/proofs/openai_ising_finiteness/process.json) |
+| Totient companion: the no-seed zero case | Number theory | [Statement](./frontend/published/data/proofs/openai_totient_companion_zero/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_totient_companion_zero/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_totient_companion_zero/verification.json) · [Process](./frontend/published/data/proofs/openai_totient_companion_zero/process.json) |
+| Compactness of normalized Cartier chart retractions | Algebraic geometry and topology | [Statement](./frontend/published/data/proofs/openai_cartier_chart_compactness_support/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_cartier_chart_compactness_support/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_cartier_chart_compactness_support/verification.json) · [Process](./frontend/published/data/proofs/openai_cartier_chart_compactness_support/process.json) |
+| A colored-graph criterion for finite congruence lattices | Universal algebra and lattice theory | [Statement](./frontend/published/data/proofs/openai_finite_congruence_graph/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_finite_congruence_graph/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_finite_congruence_graph/verification.json) · [Process](./frontend/published/data/proofs/openai_finite_congruence_graph/process.json) |
+| Existence of the honeycomb free-energy limit | Probability and statistical physics | [Statement](./frontend/published/data/proofs/openai_honeycomb_free_energy/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_honeycomb_free_energy/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_honeycomb_free_energy/verification.json) · [Process](./frontend/published/data/proofs/openai_honeycomb_free_energy/process.json) |
+| A seven-coloring of the Euclidean plane | Discrete geometry | [Statement](./frontend/published/data/proofs/openai_plane_coloring/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_plane_coloring/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_plane_coloring/verification.json) · [Process](./frontend/published/data/proofs/openai_plane_coloring/process.json) |
+| A legal 35-move winning strategy for Snaky | Combinatorial games | [Statement](./frontend/published/data/proofs/openai_snaky_conditional/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_snaky_conditional/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_snaky_conditional/verification.json) · [Process](./frontend/published/data/proofs/openai_snaky_conditional/process.json) |
+| Snaky certificate verification | Combinatorial games | [Statement](./frontend/published/data/proofs/openai_snaky_certificate/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_snaky_certificate/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_snaky_certificate/verification.json) · [Process](./frontend/published/data/proofs/openai_snaky_certificate/process.json) |
+| Hadamard cube-fiber cancellation | Linear algebra | [Statement](./frontend/published/data/proofs/openai_hadamard_cube_fiber/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_hadamard_cube_fiber/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_hadamard_cube_fiber/verification.json) · [Process](./frontend/published/data/proofs/openai_hadamard_cube_fiber/process.json) |
+| A three-dimensional complete normal local complex algebra | Commutative algebra | [Statement](./frontend/published/data/proofs/openai_surface_cone_candidate_support/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_surface_cone_candidate_support/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_surface_cone_candidate_support/verification.json) · [Process](./frontend/published/data/proofs/openai_surface_cone_candidate_support/process.json) |
+| A finite counterexample to Truffet's procedure | Tropical optimization | [Statement](./frontend/published/data/proofs/openai_truffet_counterexample/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_truffet_counterexample/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_truffet_counterexample/verification.json) · [Process](./frontend/published/data/proofs/openai_truffet_counterexample/process.json) |
+| Supercritical reconstruction for three-state tree channels | Probability | [Statement](./frontend/published/data/proofs/openai_three_state_tree_clauses/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_three_state_tree_clauses/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_three_state_tree_clauses/verification.json) · [Process](./frontend/published/data/proofs/openai_three_state_tree_clauses/process.json) |
+| Marked trace values across all surface seams (support result) | Algebraic geometry | [Statement](./frontend/published/data/proofs/openai_character_varieties_all_seams_support/Challenge.lean) · [Proof](./frontend/published/data/proofs/openai_character_varieties_all_seams_support/Submission.lean) | [Local pass](./frontend/published/data/proofs/openai_character_varieties_all_seams_support/verification.json) · [Process](./frontend/published/data/proofs/openai_character_varieties_all_seams_support/process.json) |
 
 </details>
 
@@ -204,10 +204,9 @@ Model and provenance metadata are recorded in [`accepted.json`](accepted/accepte
 
 | Path | Contents |
 | --- | --- |
-| [site/](./site/) | Published Chinese and English pages, assets, and website data |
-| [frontend/](./frontend/) | Workbench browser source, shared archive code, build scripts, and tests |
+| [frontend/](./frontend/) | Workbench and website source, build tools, tests, and the [published website](./frontend/published/) |
 | [accepted/](./accepted/) · [submitted/](./submitted/) | Lean-Eval proof packages and official submission provenance |
-| [site/data/proofs/](./site/data/proofs/) | OpenAI Math problem statements, proof files, local checks, and saved trajectories |
+| [frontend/published/data/proofs/](./frontend/published/data/proofs/) | OpenAI Math problem statements, proof files, local checks, and saved trajectories |
 | [in-progress/](./in-progress/) | Earlier drafts, some with unclosed `sorry` placeholders |
 | [proof-kits/](./proof-kits/) | Standalone Dimitrov benchmark verification kit |
 | [docs/](./docs/) | Access, verification, [Lean examples](./docs/examples/), evaluation, and [release notes](./docs/CHANGELOG.md) |
@@ -222,7 +221,7 @@ Use `python frontend/export-site.py ../theoremos-public` to export the reviewed 
   <tr>
     <td width="124" align="center" valign="middle">
       <a href="https://westlakenlp.com/">
-        <img src="./site/assets/westlakenlp-logo.png" alt="WestlakeNLP · Westlake University" width="88" height="88">
+        <img src="./frontend/published/assets/westlakenlp-logo.png" alt="WestlakeNLP · Westlake University" width="88" height="88">
       </a>
     </td>
     <td valign="middle">

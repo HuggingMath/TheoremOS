@@ -10,10 +10,10 @@ This is an inventory of archived research outputs and historical execution logs,
 
 You can download the structured datasets and recomputation script directly from this repository:
 
-- Datasets: [snapshot.json](../site/data/evaluation/snapshot.json), [records.csv](../site/data/evaluation/records.csv), [runs.csv](../site/data/evaluation/runs.csv), [selected-run-observations.json](../site/data/evaluation/selected-run-observations.json)
+- Datasets: [snapshot.json](../frontend/published/data/evaluation/snapshot.json), [records.csv](../frontend/published/data/evaluation/records.csv), [runs.csv](../frontend/published/data/evaluation/runs.csv), [selected-run-observations.json](../frontend/published/data/evaluation/selected-run-observations.json)
 - Script: [snapshot-evaluation.py](./snapshot-evaluation.py)
 
-Paths beginning with `data/` in the evaluation files refer to the public website layout. In a repository checkout, those files are under `site/data/`.
+Paths beginning with `data/` in the evaluation files refer to the public website layout. In a repository checkout, those files are under `frontend/published/data/`.
 
 | Metric | Count | Source and notes |
 | :--- | :--- | :--- |
@@ -34,24 +34,24 @@ The table below lists the 18 selected runs bound via `verification.json.runId`, 
 
 | Archive / verification | Historical model label | Recorded duration (s) | Turns | Agents |
 | --- | --- | --- | --- | --- |
-| [Marked trace values across all surface seams](../site/data/proofs/openai_character_varieties_all_seams_support/verification.json) | TheoremOS · deepseek-flash | 10,261.015 | 4 | 4 |
-| [Supercritical reconstruction for three-state tree channels](../site/data/proofs/openai_three_state_tree_clauses/verification.json) | TheoremOS · deepseek-flash | 3,482.308 | 20 | 4 |
-| [Sharp endpoint divergence for the Koebe map](../site/data/proofs/openai_brennan_sharp/verification.json) | TheoremOS · deepseek-flash | 2,278.193 | 48 | 4 |
-| [Normalized Cartier chart retractions](../site/data/proofs/openai_cartier_chart_compactness_support/verification.json) | TheoremOS · deepseek-flash | 1,144.551 | 6 | 4 |
-| [A colored-graph criterion for congruence lattices](../site/data/proofs/openai_finite_congruence_graph/verification.json) | TheoremOS · deepseek-flash | 1,721.562 | 26 | 4 |
-| [Hadamard cube-fiber cancellation](../site/data/proofs/openai_hadamard_cube_fiber/verification.json) | TheoremOS · deepseek-flash | 966.516 | 4 | 4 |
-| [Numerical-range geometry and finite-compression support](../site/data/proofs/openai_hilbert_crouzeix/verification.json) | TheoremOS · deepseek-flash | 15,498.495 | 55 | 4 |
-| [The honeycomb free-energy limit](../site/data/proofs/openai_honeycomb_free_energy/verification.json) | TheoremOS · deepseek-flash | 3,985.297 | 31 | 4 |
-| [Finiteness of the Ising-perceptron variational value](../site/data/proofs/openai_ising_finiteness/verification.json) | TheoremOS · deepseek-flash | 9,367.002 | 54 | 4 |
-| [Almost-sure spectrum of the planar Anderson operator](../site/data/proofs/openai_planar_anderson_spectrum/verification.json) | TheoremOS · deepseek-flash | 14,032.263 | 107 | 4 |
-| [A seven-coloring of the Euclidean plane](../site/data/proofs/openai_plane_coloring/verification.json) | TheoremOS · deepseek-flash | 8,166.647 | 13 | 4 |
-| [The 35-move Snaky certificate](../site/data/proofs/openai_snaky_certificate/verification.json) | TheoremOS · deepseek-flash | 13,754.834 | 27 | 4 |
-| [A 35-move winning strategy for Snaky](../site/data/proofs/openai_snaky_conditional/verification.json) | TheoremOS · deepseek-flash | 33,443.284 | 7 | 4 |
-| [A three-dimensional complete local candidate ring](../site/data/proofs/openai_surface_cone_candidate_support/verification.json) | TheoremOS · deepseek-flash | 2,073.492 | 10 | 4 |
-| [Supercritical reconstruction on regular and Poisson trees](../site/data/proofs/openai_three_state_supercritical/verification.json) | TheoremOS · deepseek-flash | 13,529.770 | 66 | 4 |
-| [Totient companion: zero case](../site/data/proofs/openai_totient_companion_zero/verification.json) | TheoremOS · deepseek-flash | 3,277.751 | 11 | 4 |
-| [Face correspondence under triangle expansion](../site/data/proofs/openai_triangle_face/verification.json) | TheoremOS · deepseek-flash | 2,843.712 | 18 | 4 |
-| [A finite counterexample to Truffet’s procedure](../site/data/proofs/openai_truffet_counterexample/verification.json) | TheoremOS · deepseek-flash | 839.532 | 1 | 4 |
+| [Marked trace values across all surface seams](../frontend/published/data/proofs/openai_character_varieties_all_seams_support/verification.json) | TheoremOS · deepseek-flash | 10,261.015 | 4 | 4 |
+| [Supercritical reconstruction for three-state tree channels](../frontend/published/data/proofs/openai_three_state_tree_clauses/verification.json) | TheoremOS · deepseek-flash | 3,482.308 | 20 | 4 |
+| [Sharp endpoint divergence for the Koebe map](../frontend/published/data/proofs/openai_brennan_sharp/verification.json) | TheoremOS · deepseek-flash | 2,278.193 | 48 | 4 |
+| [Normalized Cartier chart retractions](../frontend/published/data/proofs/openai_cartier_chart_compactness_support/verification.json) | TheoremOS · deepseek-flash | 1,144.551 | 6 | 4 |
+| [A colored-graph criterion for congruence lattices](../frontend/published/data/proofs/openai_finite_congruence_graph/verification.json) | TheoremOS · deepseek-flash | 1,721.562 | 26 | 4 |
+| [Hadamard cube-fiber cancellation](../frontend/published/data/proofs/openai_hadamard_cube_fiber/verification.json) | TheoremOS · deepseek-flash | 966.516 | 4 | 4 |
+| [Numerical-range geometry and finite-compression support](../frontend/published/data/proofs/openai_hilbert_crouzeix/verification.json) | TheoremOS · deepseek-flash | 15,498.495 | 55 | 4 |
+| [The honeycomb free-energy limit](../frontend/published/data/proofs/openai_honeycomb_free_energy/verification.json) | TheoremOS · deepseek-flash | 3,985.297 | 31 | 4 |
+| [Finiteness of the Ising-perceptron variational value](../frontend/published/data/proofs/openai_ising_finiteness/verification.json) | TheoremOS · deepseek-flash | 9,367.002 | 54 | 4 |
+| [Almost-sure spectrum of the planar Anderson operator](../frontend/published/data/proofs/openai_planar_anderson_spectrum/verification.json) | TheoremOS · deepseek-flash | 14,032.263 | 107 | 4 |
+| [A seven-coloring of the Euclidean plane](../frontend/published/data/proofs/openai_plane_coloring/verification.json) | TheoremOS · deepseek-flash | 8,166.647 | 13 | 4 |
+| [The 35-move Snaky certificate](../frontend/published/data/proofs/openai_snaky_certificate/verification.json) | TheoremOS · deepseek-flash | 13,754.834 | 27 | 4 |
+| [A 35-move winning strategy for Snaky](../frontend/published/data/proofs/openai_snaky_conditional/verification.json) | TheoremOS · deepseek-flash | 33,443.284 | 7 | 4 |
+| [A three-dimensional complete local candidate ring](../frontend/published/data/proofs/openai_surface_cone_candidate_support/verification.json) | TheoremOS · deepseek-flash | 2,073.492 | 10 | 4 |
+| [Supercritical reconstruction on regular and Poisson trees](../frontend/published/data/proofs/openai_three_state_supercritical/verification.json) | TheoremOS · deepseek-flash | 13,529.770 | 66 | 4 |
+| [Totient companion: zero case](../frontend/published/data/proofs/openai_totient_companion_zero/verification.json) | TheoremOS · deepseek-flash | 3,277.751 | 11 | 4 |
+| [Face correspondence under triangle expansion](../frontend/published/data/proofs/openai_triangle_face/verification.json) | TheoremOS · deepseek-flash | 2,843.712 | 18 | 4 |
+| [A finite counterexample to Truffet’s procedure](../frontend/published/data/proofs/openai_truffet_counterexample/verification.json) | TheoremOS · deepseek-flash | 839.532 | 1 | 4 |
 
 Duration is `finishedAt - startedAt` for that bound `runId` only; it excludes earlier failed runs, inherited proof drafts, and human analysis time, so it is not total solve time from scratch. Model labels are copied directly from catalog metadata rather than audited per API call. All 18 selected runs used 4 agents.
 
@@ -61,32 +61,32 @@ For the 16 runs with published observations, the table below shows `inputTokens`
 
 | Archive | Reported input tokens | Reported output tokens | Reported total tokens | Usage complete | Time limit (s) |
 | --- | --- | --- | --- | --- | --- |
-| [Sharp endpoint divergence for the Koebe map](../site/data/proofs/openai_brennan_sharp/verification.json) | 73,876,775 | 3,124,376 | 77,001,151 | `false` | 3,597 |
-| [Normalized Cartier chart retractions](../site/data/proofs/openai_cartier_chart_compactness_support/verification.json) | 1,358,267 | 53,475 | 1,411,742 | `false` | 14,400 |
-| [A colored-graph criterion for congruence lattices](../site/data/proofs/openai_finite_congruence_graph/verification.json) | 32,037,290 | 1,202,033 | 33,239,323 | `false` | 14,400 |
-| [Hadamard cube-fiber cancellation](../site/data/proofs/openai_hadamard_cube_fiber/verification.json) | 1,704,708 | 89,908 | 1,794,616 | `false` | Unlimited |
-| [Numerical-range geometry and finite-compression support](../site/data/proofs/openai_hilbert_crouzeix/verification.json) | 81,047,140 | 3,166,088 | 84,213,228 | `false` | Unlimited |
-| [The honeycomb free-energy limit](../site/data/proofs/openai_honeycomb_free_energy/verification.json) | 19,521,397 | 626,066 | 20,147,463 | `false` | 14,400 |
-| [Finiteness of the Ising-perceptron variational value](../site/data/proofs/openai_ising_finiteness/verification.json) | 37,973,642 | 2,165,385 | 40,139,027 | `false` | 14,399 |
-| [Almost-sure spectrum of the planar Anderson operator](../site/data/proofs/openai_planar_anderson_spectrum/verification.json) | 183,936,328 | 7,824,864 | 191,761,192 | `false` | 14,398 |
-| [A seven-coloring of the Euclidean plane](../site/data/proofs/openai_plane_coloring/verification.json) | 12,979,862 | 459,185 | 13,439,047 | `false` | 14,400 |
-| [The 35-move Snaky certificate](../site/data/proofs/openai_snaky_certificate/verification.json) | 104,951,968 | 3,514,812 | 108,466,780 | `false` | Unlimited |
-| [A 35-move winning strategy for Snaky](../site/data/proofs/openai_snaky_conditional/verification.json) | 8,369,984 | 129,494 | 8,499,478 | `false` | Unlimited |
-| [A three-dimensional complete local candidate ring](../site/data/proofs/openai_surface_cone_candidate_support/verification.json) | 9,083,734 | 338,821 | 9,422,555 | `false` | Unlimited |
-| [Supercritical reconstruction on regular and Poisson trees](../site/data/proofs/openai_three_state_supercritical/verification.json) | 132,487,580 | 5,321,780 | 137,809,360 | `false` | Unlimited |
-| [Totient companion: zero case](../site/data/proofs/openai_totient_companion_zero/verification.json) | 4,627,667 | 170,832 | 4,798,499 | `false` | 14,400 |
-| [Face correspondence under triangle expansion](../site/data/proofs/openai_triangle_face/verification.json) | 14,324,003 | 408,272 | 14,732,275 | `false` | Unlimited |
-| [A finite counterexample to Truffet’s procedure](../site/data/proofs/openai_truffet_counterexample/verification.json) | 1,831,984 | 94,339 | 1,926,323 | `true` | Unlimited |
+| [Sharp endpoint divergence for the Koebe map](../frontend/published/data/proofs/openai_brennan_sharp/verification.json) | 73,876,775 | 3,124,376 | 77,001,151 | `false` | 3,597 |
+| [Normalized Cartier chart retractions](../frontend/published/data/proofs/openai_cartier_chart_compactness_support/verification.json) | 1,358,267 | 53,475 | 1,411,742 | `false` | 14,400 |
+| [A colored-graph criterion for congruence lattices](../frontend/published/data/proofs/openai_finite_congruence_graph/verification.json) | 32,037,290 | 1,202,033 | 33,239,323 | `false` | 14,400 |
+| [Hadamard cube-fiber cancellation](../frontend/published/data/proofs/openai_hadamard_cube_fiber/verification.json) | 1,704,708 | 89,908 | 1,794,616 | `false` | Unlimited |
+| [Numerical-range geometry and finite-compression support](../frontend/published/data/proofs/openai_hilbert_crouzeix/verification.json) | 81,047,140 | 3,166,088 | 84,213,228 | `false` | Unlimited |
+| [The honeycomb free-energy limit](../frontend/published/data/proofs/openai_honeycomb_free_energy/verification.json) | 19,521,397 | 626,066 | 20,147,463 | `false` | 14,400 |
+| [Finiteness of the Ising-perceptron variational value](../frontend/published/data/proofs/openai_ising_finiteness/verification.json) | 37,973,642 | 2,165,385 | 40,139,027 | `false` | 14,399 |
+| [Almost-sure spectrum of the planar Anderson operator](../frontend/published/data/proofs/openai_planar_anderson_spectrum/verification.json) | 183,936,328 | 7,824,864 | 191,761,192 | `false` | 14,398 |
+| [A seven-coloring of the Euclidean plane](../frontend/published/data/proofs/openai_plane_coloring/verification.json) | 12,979,862 | 459,185 | 13,439,047 | `false` | 14,400 |
+| [The 35-move Snaky certificate](../frontend/published/data/proofs/openai_snaky_certificate/verification.json) | 104,951,968 | 3,514,812 | 108,466,780 | `false` | Unlimited |
+| [A 35-move winning strategy for Snaky](../frontend/published/data/proofs/openai_snaky_conditional/verification.json) | 8,369,984 | 129,494 | 8,499,478 | `false` | Unlimited |
+| [A three-dimensional complete local candidate ring](../frontend/published/data/proofs/openai_surface_cone_candidate_support/verification.json) | 9,083,734 | 338,821 | 9,422,555 | `false` | Unlimited |
+| [Supercritical reconstruction on regular and Poisson trees](../frontend/published/data/proofs/openai_three_state_supercritical/verification.json) | 132,487,580 | 5,321,780 | 137,809,360 | `false` | Unlimited |
+| [Totient companion: zero case](../frontend/published/data/proofs/openai_totient_companion_zero/verification.json) | 4,627,667 | 170,832 | 4,798,499 | `false` | 14,400 |
+| [Face correspondence under triangle expansion](../frontend/published/data/proofs/openai_triangle_face/verification.json) | 14,324,003 | 408,272 | 14,732,275 | `false` | Unlimited |
+| [A finite counterexample to Truffet’s procedure](../frontend/published/data/proofs/openai_truffet_counterexample/verification.json) | 1,831,984 | 94,339 | 1,926,323 | `true` | Unlimited |
 
 **Three caveats apply to this table**:
 
 - **Incomplete token reporting**: `usageComplete` is `false` in 15 of the 16 selected runs. Only `TruffetCounterexample` has `usageComplete = true`, and that covers only the selected run rather than earlier attempts on the problem. These numbers are runtime-reported tokens only and cannot be summed for total project cost or cross-system efficiency comparisons.
 - **`0` means unlimited in launch configs**: Token, round, per-round time, and comparator time caps were `0` across all 16 launches, which means unlimited in the runtime configuration rather than zero usage. Wall-clock caps also varied (some unlimited, others `3597`, `14398`, `14399`, or `14400` seconds), reflecting historical exploration rather than current web workspace defaults.
-- **Private raw logs**: Raw result and launch files are private; [selected-run-observations.json](../site/data/evaluation/selected-run-observations.json) publishes summary fields and SHA256 digests of those private files. Readers can verify proof bindings and recompute the public tables, but cannot audit per-request provider billing from this repository alone.
+- **Private raw logs**: Raw result and launch files are private; [selected-run-observations.json](../frontend/published/data/evaluation/selected-run-observations.json) publishes summary fields and SHA256 digests of those private files. Readers can verify proof bindings and recompute the public tables, but cannot audit per-request provider billing from this repository alone.
 
 ## Why system-level benchmark metrics are `null`
 
-In [snapshot.json](../site/data/evaluation/snapshot.json), the following aggregate fields are set to `null` (meaning not established from these records, which is distinct from `0`):
+In [snapshot.json](../frontend/published/data/evaluation/snapshot.json), the following aggregate fields are set to `null` (meaning not established from these records, which is distinct from `0`):
 
 - **Overall benchmark success rate**: `null` (no pre-locked problem set denominator).
 - **End-to-end solve time from scratch**: `null` (archives build on earlier iterations and drafts).
