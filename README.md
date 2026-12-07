@@ -146,7 +146,7 @@ lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
 | **In Progress** | **1** | Recorded intermediate draft snapshot | [in-progress/](./in-progress/) |
 
 > [!NOTE]
-> The [archive catalog](./data/catalog.json) contains 29 records in total. Some OpenAI Math entries check a supporting result or conditional statement, and the [evaluation notes (EN)](./docs/EVALUATION.md) ([中文](./docs/EVALUATION.zh-CN.md)) describe an earlier snapshot of selected runs rather than a system-wide pass rate or cost.
+> The [archive catalog](./data/catalog.json) contains 29 records in total. Some OpenAI Math entries check a supporting result or conditional statement, and the [evaluation notes (EN)](./docs/EVALUATION.md) ([中文](./docs/EVALUATION.zh-CN.md)) document the selected runs and which ones have published token observations.
 
 ### Lean-Eval: 10 Officially Accepted Proofs
 

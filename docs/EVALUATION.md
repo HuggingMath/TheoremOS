@@ -2,7 +2,7 @@
 
 [简体中文](./EVALUATION.zh-CN.md) | [Back to README](../README.md) | [Capabilities & Scope](./CAPABILITIES.md) | [Early Access](./ACCESS.md) | [Getting Started](./GETTING-STARTED.md) | [Case Study](./CASE-STUDY.md) | [Verification Guide](./VERIFY.md)
 
-This page summarizes the verified proof archives and historical run records in the public TheoremOS catalog (compiled on `2026-11-08` from the archive snapshot dated `2026-11-07T16:32:08.577Z`). It shows which formal targets have passed Lean verification, how public verification reports link to specific runs, and what statistical limits apply to these historical logs.
+This page summarizes the verified proof archives and historical run records in the public TheoremOS catalog (archive snapshot `2026-11-09T17:33:43.001Z`). It shows which formal targets have passed Lean verification, how public verification reports link to specific runs, and what statistical limits apply to these historical logs.
 
 This is an inventory of archived research outputs and historical execution logs, not a benchmark conducted on a locked problem set under a uniform budget.
 
@@ -15,23 +15,25 @@ You can download the structured datasets and recomputation script directly from 
 
 | Metric | Count | Source and notes |
 | :--- | :--- | :--- |
-| Total public catalog entries | 27 | 26 verified proof archives plus 1 in-progress research snapshot. |
+| Total public catalog entries | 29 | 28 verified proof archives plus 1 in-progress research snapshot. |
 | Official Lean-Eval accepted entries | 10 | 6 from `accepted/accepted.json`; 4 where `submitted/official-results.json` updates historical statuses in `submitted/submitted.json` with manifest hash checks. |
-| OpenAI Math formalization archives | 16 | 23 formal targets total; passed our Lean build and original problem comparator checks (not confirmed by official OpenAI evaluation). |
+| OpenAI Math formalization archives | 18 | 30 formal targets total; passed our Lean build and original problem comparator checks (not confirmed by official OpenAI evaluation). |
 | Unfinished Szemerédi snapshot | 1 | Public catalog status is `in_progress_not_officially_accepted`. |
-| Deduplicated `runId`s in OpenAI Math archives | 45 | Extracted from `process.json` across the 16 archives: `evaluated_passed` (19), `limit_reached` (17), `prepared` (4), `runtime_error` (3), `incomplete` (1), `evaluated_failed` (1). Timestamps are present for 38 runs. |
+| Deduplicated `runId`s in OpenAI Math archives | 61 | Extracted from `process.json` across the 18 archives. Start and finish timestamps are available for 49 runs. |
 
 **Notes on counts and run bindings**:
 
-- Because problems were selected for public archiving after successful research, neither `26/27` nor the `19/45` run breakdown across the 16 selected problems can be used to compute a benchmark success rate. Some archives cover helper lemmas (`support`), conditional statements, or multiple formal targets, so a verified archive does not always mean a full solution to the original informal problem.
-- Each selected run for the 16 OpenAI Math archives is identified by `verification.json.runId` and linked to preserved raw execution results via its `runId`, solution commit, and proof file SHA256.
+- Researchers selected these problems for public archiving after successful research. The counts describe that selection and its saved runs. Some archives cover helper lemmas (`support`), conditional statements, or multiple formal targets, so a verified archive does not always mean a full solution to the original informal problem.
+- Each selected run is identified by `verification.json.runId` and checked against `process.json`, the proof commit, and the proof file SHA256. Sixteen selected runs have published metering observations. The remaining two have `null` token usage and launch budget fields.
 
-## Selected runs for the 16 OpenAI Math archives
+## Selected runs for the 18 OpenAI Math archives
 
-The table below lists the 16 selected runs bound via `verification.json.runId`, including problem titles, catalog model labels, durations, rounds, and agent counts:
+The table below lists the 18 selected runs bound via `verification.json.runId`, including problem titles, catalog model labels, durations, rounds, and agent counts:
 
 | Archive / verification | Historical model label | Recorded duration (s) | Turns | Agents |
 | --- | --- | --- | --- | --- |
+| [Marked trace values across all surface seams](../data/proofs/openai_character_varieties_all_seams_support/verification.json) | TheoremOS · deepseek-flash | 10,261.015 | 4 | 4 |
+| [Supercritical reconstruction for three-state tree channels](../data/proofs/openai_three_state_tree_clauses/verification.json) | TheoremOS · deepseek-flash | 3,482.308 | 20 | 4 |
 | [Sharp endpoint divergence for the Koebe map](../data/proofs/openai_brennan_sharp/verification.json) | TheoremOS · deepseek-flash | 2,278.193 | 48 | 4 |
 | [Normalized Cartier chart retractions](../data/proofs/openai_cartier_chart_compactness_support/verification.json) | TheoremOS · deepseek-flash | 1,144.551 | 6 | 4 |
 | [A colored-graph criterion for congruence lattices](../data/proofs/openai_finite_congruence_graph/verification.json) | TheoremOS · deepseek-flash | 1,721.562 | 26 | 4 |
@@ -49,11 +51,11 @@ The table below lists the 16 selected runs bound via `verification.json.runId`, 
 | [Face correspondence under triangle expansion](../data/proofs/openai_triangle_face/verification.json) | TheoremOS · deepseek-flash | 2,843.712 | 18 | 4 |
 | [A finite counterexample to Truffet’s procedure](../data/proofs/openai_truffet_counterexample/verification.json) | TheoremOS · deepseek-flash | 839.532 | 1 | 4 |
 
-Duration is `finishedAt - startedAt` for that bound `runId` only; it excludes earlier failed runs, inherited proof drafts, and human analysis time, so it is not total solve time from scratch. Model labels are copied directly from catalog metadata rather than audited per API call. All 16 selected runs used 4 agents.
+Duration is `finishedAt - startedAt` for that bound `runId` only; it excludes earlier failed runs, inherited proof drafts, and human analysis time, so it is not total solve time from scratch. Model labels are copied directly from catalog metadata rather than audited per API call. All 18 selected runs used 4 agents.
 
 ## Runtime-reported token usage and historical launch budgets
 
-The table below shows `inputTokens`, `outputTokens`, `totalTokens`, and `usageComplete` from each selected run's result record, along with budget settings from the matching launch arguments:
+For the 16 runs with published observations, the table below shows `inputTokens`, `outputTokens`, `totalTokens`, and `usageComplete` from each selected run's result record, along with budget settings from the matching launch arguments:
 
 | Archive | Reported input tokens | Reported output tokens | Reported total tokens | Usage complete | Time limit (s) |
 | --- | --- | --- | --- | --- | --- |
@@ -86,7 +88,7 @@ In [snapshot.json](../data/evaluation/snapshot.json), the following aggregate fi
 
 - **Overall benchmark success rate**: `null` (no pre-locked problem set denominator).
 - **End-to-end solve time from scratch**: `null` (archives build on earlier iterations and drafts).
-- **Full-problem tokens and total cost**: `null` (no uniform protocol, plus `usageComplete=false` in 15/16 selected runs).
+- **Full-problem tokens and total cost**: `null` (no uniform protocol, 15 of the 16 published observations are marked incomplete, and 2 runs lack published observations).
 
 ## Recomputing and checking the snapshot locally
 

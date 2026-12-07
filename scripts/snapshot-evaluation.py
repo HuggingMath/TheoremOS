@@ -95,7 +95,7 @@ def build_snapshot(root):
 
     observed = read_json(OBSERVATIONS)
     require(observed["schema"] == "theoremos.selected-run-observations.v1", "Unknown observation schema")
-    observations = {item["publicId"]: item for item in observed["observations"]}
+    observations = {item["publicId"]: (index, item) for index, item in enumerate(observed["observations"])}
     require(len(observations) == len(observed["observations"]), "Duplicate metering observation")
     records, runs, seen_ids, seen_runs, used_observations = [], [], set(), set(), set()
 
@@ -184,46 +184,6 @@ def build_snapshot(root):
                     selected = run_row
             require(selected is not None, f"Verification runId missing from process: {identity}")
             require(selected["resultStatus"] == "evaluated_passed", f"Selected run did not pass: {identity}")
-            observation = observations.get(identity)
-            require(observation is not None, f"Missing selected-run observation: {identity}")
-            require(
-                observation["runId"] == verification["runId"]
-                and observation["solutionCommit"] == verification["proofCommit"]
-                and observation["proofSha256"] == verification["proofSha256"],
-                f"Observation proof/run binding mismatch: {identity}",
-            )
-            for digest in (observation["rawResultSha256"], observation["configurationEvidence"]["launchSha256"]):
-                require(bool(re.fullmatch(r"[0-9a-f]{64}", digest)), f"Invalid observation source hash: {identity}")
-            require(all(observation["binding"].values()), f"Unestablished observation binding: {identity}")
-            require(
-                selected["recordedDurationSeconds"] is not None
-                and observation["solveWallMs"] == round(selected["recordedDurationSeconds"] * 1000),
-                f"Observation duration mismatch: {identity}",
-            )
-            usage = observation["reportedUsage"]
-            require(
-                all(type(usage[key]) is int and usage[key] >= 0 for key in ("inputTokens", "outputTokens", "totalTokens"))
-                and usage["inputTokens"] + usage["outputTokens"] == usage["totalTokens"],
-                f"Inconsistent reported token counters: {identity}",
-            )
-            token_budget = observation["tokenBudget"]
-            require(
-                type(observation["usageComplete"]) is bool
-                and token_budget["usageComplete"] == observation["usageComplete"]
-                and token_budget["reportedTotalTokens"] == usage["totalTokens"],
-                f"Inconsistent token completeness/counter: {identity}",
-            )
-            evidence = observation["configurationEvidence"]
-            launch_budget = observation["recordedLaunchBudget"]
-            require(
-                evidence["outputMatchesResult"] is True
-                and evidence["targetMatches"] is True
-                and evidence["sameRunConfigurationEstablished"] is True
-                and all(type(launch_budget[key]) is int and launch_budget[key] >= 0 for key in LIMITS)
-                and launch_budget["maxTotalTokens"] == token_budget["maxTotalTokens"],
-                f"Unestablished launch budget: {identity}",
-            )
-            used_observations.add(identity)
             row.update({
                 "selectedRunId": selected["runId"],
                 "selectedRunDurationSeconds": selected["recordedDurationSeconds"],
@@ -231,25 +191,67 @@ def build_snapshot(root):
                 "selectedRunFinishedAt": selected["finishedAt"],
                 "selectedRunTurns": selected["turns"],
                 "selectedRunWorkers": selected["workers"],
-                "reportedUsage": usage,
-                "usageComplete": observation["usageComplete"],
-                "recordedLaunchBudget": launch_budget,
-                "tokenBudget": token_budget,
-                "reportedSolveWallMs": observation["solveWallMs"],
-                "rawResultSha256": observation["rawResultSha256"],
-                "rawLaunchSha256": evidence["launchSha256"],
                 "recordedRunCount": len(process["runs"]),
                 "recordedRunStatusCounts": dict(sorted(Counter(run.get("resultStatus") for run in process["runs"]).items())),
                 "targetNames": verification["targets"],
                 "verificationSource": verification_path,
                 "processSource": process_path,
                 "selectedRunSource": selected["source"],
-                "observationSource": f"{OBSERVATIONS}#/observations/{observed['observations'].index(observation)}",
                 "attribution": verification.get("attributionEn"),
                 "verification": {key: verification[key] for key in (
                     "status", "kernelStatus", "comparatorExitCode", "reviewStatus", "proofCommit", "proofSha256",
                 )},
             })
+            if identity in observations:
+                observation_index, observation = observations[identity]
+                require(
+                    observation["runId"] == verification["runId"]
+                    and observation["solutionCommit"] == verification["proofCommit"]
+                    and observation["proofSha256"] == verification["proofSha256"],
+                    f"Observation proof/run binding mismatch: {identity}",
+                )
+                for digest in (observation["rawResultSha256"], observation["configurationEvidence"]["launchSha256"]):
+                    require(bool(re.fullmatch(r"[0-9a-f]{64}", digest)), f"Invalid observation source hash: {identity}")
+                require(all(observation["binding"].values()), f"Unestablished observation binding: {identity}")
+                require(
+                    selected["recordedDurationSeconds"] is not None
+                    and observation["solveWallMs"] == round(selected["recordedDurationSeconds"] * 1000),
+                    f"Observation duration mismatch: {identity}",
+                )
+                usage = observation["reportedUsage"]
+                require(
+                    all(type(usage[key]) is int and usage[key] >= 0 for key in ("inputTokens", "outputTokens", "totalTokens"))
+                    and usage["inputTokens"] + usage["outputTokens"] == usage["totalTokens"],
+                    f"Inconsistent reported token counters: {identity}",
+                )
+                token_budget = observation["tokenBudget"]
+                require(
+                    type(observation["usageComplete"]) is bool
+                    and token_budget["usageComplete"] == observation["usageComplete"]
+                    and token_budget["reportedTotalTokens"] == usage["totalTokens"],
+                    f"Inconsistent token completeness/counter: {identity}",
+                )
+                evidence = observation["configurationEvidence"]
+                launch_budget = observation["recordedLaunchBudget"]
+                require(
+                    evidence["outputMatchesResult"] is True
+                    and evidence["targetMatches"] is True
+                    and evidence["sameRunConfigurationEstablished"] is True
+                    and all(type(launch_budget[key]) is int and launch_budget[key] >= 0 for key in LIMITS)
+                    and launch_budget["maxTotalTokens"] == token_budget["maxTotalTokens"],
+                    f"Unestablished launch budget: {identity}",
+                )
+                used_observations.add(identity)
+                row.update({
+                    "reportedUsage": usage,
+                    "usageComplete": observation["usageComplete"],
+                    "recordedLaunchBudget": launch_budget,
+                    "tokenBudget": token_budget,
+                    "reportedSolveWallMs": observation["solveWallMs"],
+                    "rawResultSha256": observation["rawResultSha256"],
+                    "rawLaunchSha256": evidence["launchSha256"],
+                    "observationSource": f"{OBSERVATIONS}#/observations/{observation_index}",
+                })
         else:
             row["snapshot"] = record.get("snapshot")
         records.append(row)
@@ -275,6 +277,7 @@ def build_snapshot(root):
             "publicRunsWithTimestampPairs": sum(run["recordedDurationSeconds"] is not None for run in runs),
             "publicRunStatusCounts": dict(sorted(Counter(run["resultStatus"] for run in runs).items())),
             "selectedRunMeteringObservations": len(used_observations),
+            "selectedRunsWithoutMeteringObservation": counts["locally_verified"] - len(used_observations),
             "selectedRunUsageMarkedComplete": sum(row["usageComplete"] is True for row in records),
             "selectedRunUsageMarkedIncomplete": sum(row["usageComplete"] is False for row in records),
         },
@@ -287,11 +290,11 @@ def build_snapshot(root):
         },
         "definitions": {
             "archiveRecord": "One catalog entry with its own statement and provenance. Entries may contain several targets or support/conditional results.",
-            "selection": "The 16 project-verified records were selected for publication after passing. Their 45 saved runs are histories of those selected problems, not an evaluation denominator.",
+            "selection": "Project-verified records were selected for publication after passing. The saved runs describe those selected problems.",
             "projectVerification": "The recorded Lean kernel and original comparator passed; OpenAI-hosted evaluation remains unconfirmed.",
             "modelLabel": "The original catalog label, not an independently reconstructed per-call model history.",
             "selectedRunDurationSeconds": "finishedAt minus startedAt for verification.runId. This is a saved interval for that run, not from-scratch or total proof-production time.",
-            "reportedUsage": "The exact counters stored on the selected result, supplied by the source observations. These are not complete proof-production totals. usageComplete describes this run's recorded metering only.",
+            "reportedUsage": "Counters from a published observation for the selected run. usageComplete describes that run only. Both fields are null when the selected run has no published observation.",
             "recordedLaunchBudget": "The saved launch limits for the selected result. A value of zero means unlimited. These are not common limits across all attempts or continuations.",
             "sourceHashes": "Public source-file hashes are recomputed here. Original result/launch hashes identify privately retained source artifacts inspected for the observations; this script does not independently reproduce their counters.",
             "unfinishedSnapshot": "A historical saved research state. Its phase and turn count do not describe a currently live run.",
@@ -346,7 +349,7 @@ def main():
         else:
             directory.mkdir(parents=True, exist_ok=True)
             for name, content in outputs.items():
-                (directory / name).write_text(content, encoding="utf-8")
+                (directory / name).write_bytes(content.encode("utf-8"))
         print(("Checked" if args.check else "Wrote") + " evaluation snapshot: "
               + f"{counts['archiveRecords']} records, {counts['passingRecords']} passing, "
               + f"{counts['publicProcessRuns']} recorded runs")

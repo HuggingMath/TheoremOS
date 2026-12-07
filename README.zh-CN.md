@@ -145,7 +145,7 @@ lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
 | **进行中记录** | **1** | 已归档研究草稿快照 | [in-progress/](./in-progress/) |
 
 > [!NOTE]
-> [档案目录](./data/catalog.json)共收录 29 条记录。其中 OpenAI Math 部分个别条目验证的是辅助结论或条件命题，[评测数据与口径（中文）](./docs/EVALUATION.zh-CN.md)（[EN](./docs/EVALUATION.md)）仅介绍早期归档快照的选定运行记录，不能据此推算全系统的成功率或成本。
+> [档案目录](./data/catalog.json)共收录 29 条记录。其中 OpenAI Math 部分个别条目验证的是辅助结论或条件命题，[评测数据与口径（中文）](./docs/EVALUATION.zh-CN.md)（[EN](./docs/EVALUATION.md)）列出了各条档案对应的运行记录及已公开的 Token 用量。
 
 ### Lean-Eval：10 份官方通过的证明
 
