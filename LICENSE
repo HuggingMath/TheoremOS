@@ -15,9 +15,9 @@ behalf of their authors. Where no reuse license is identified, this
 repository does not supply an additional one.
 
 Third-party software, fonts, and icons remain under their respective
-licenses. In particular, site/lucide-LICENSE.txt applies to the Lucide/Feather
-icons, site/assets/fonts/Inter-LICENSE.txt applies to Inter, and
-site/assets/licenses/gsap-NOTICE.txt identifies GSAP's applicable terms.
+licenses. In particular, frontend/published/lucide-LICENSE.txt applies to the Lucide/Feather
+icons, frontend/published/assets/fonts/Inter-LICENSE.txt applies to Inter, and
+frontend/published/assets/licenses/gsap-NOTICE.txt identifies GSAP's applicable terms.
 Those third-party licenses do not license the repository as a whole.
 
 The project-owned frontend source under frontend/ is distributed under

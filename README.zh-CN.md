@@ -2,15 +2,15 @@
 <div align="center">
   <p>简体中文 · <a href="./README.md" lang="en">English</a></p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./site/assets/readme-mark-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./site/assets/readme-mark.svg">
-    <img src="./site/assets/readme-mark.svg" alt="TheoremOS" width="60" height="60">
+    <source media="(prefers-color-scheme: dark)" srcset="./frontend/published/assets/readme-mark-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./frontend/published/assets/readme-mark.svg">
+    <img src="./frontend/published/assets/readme-mark.svg" alt="TheoremOS" width="60" height="60">
   </picture>
   <h1>TheoremOS</h1>
   <p><strong>人机协同的 Lean 4 数学证明工作台 —— 形式化命题、引理探索与独立内核核验。</strong></p>
   <p>
     由<a href="https://www.westlake.edu.cn/">西湖大学</a>
-    <a href="https://westlakenlp.com/"><img src="./site/assets/westlakenlp-logo.png" alt="WestlakeNLP" width="18" height="18"> <strong>WestlakeNLP 实验室</strong></a>（自然语言处理实验室）研发
+    <a href="https://westlakenlp.com/"><img src="./frontend/published/assets/westlakenlp-logo.png" alt="WestlakeNLP" width="18" height="18"> <strong>WestlakeNLP 实验室</strong></a>（自然语言处理实验室）研发
   </p>
   <p>
     <a href="https://github.com/HuggingMath/TheoremOS"><strong>⭐ 点赞收藏</strong></a> ·
@@ -31,7 +31,7 @@
   </p>
   <br>
   <a href="https://theoremos.top/">
-    <img src="./site/assets/TheoremOS-cover-v4.png" alt="TheoremOS 协同科研：五个可替换研究模块与四步 Lean 独立核验回放" width="100%">
+    <img src="./frontend/published/assets/TheoremOS-cover-v4.png" alt="TheoremOS 协同科研：五个可替换研究模块与四步 Lean 独立核验回放" width="100%">
   </a>
 </div>
 
@@ -80,24 +80,24 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 
 ## 工作台界面与验收回放
 
-<a href="./site/assets/workbench-desktop.png"><img src="./site/assets/workbench-desktop.png" alt="TheoremOS 工作台界面：题目输入、协同模式与预算设置" width="100%"></a>
-<p align="center"><sub><strong>第 1 步 · 题目输入与协同模式</strong> — 支持自然语言、TeX 与单文件 Lean 输入、共同推进/自动推进模式及预算控制（<a href="./site/assets/workbench-desktop-en.png">EN Screenshot</a>）。</sub></p>
+<a href="./frontend/published/assets/workbench-desktop.png"><img src="./frontend/published/assets/workbench-desktop.png" alt="TheoremOS 工作台界面：题目输入、协同模式与预算设置" width="100%"></a>
+<p align="center"><sub><strong>第 1 步 · 题目输入与协同模式</strong> — 支持自然语言、TeX 与单文件 Lean 输入、共同推进/自动推进模式及预算控制（<a href="./frontend/published/assets/workbench-desktop-en.png">EN Screenshot</a>）。</sub></p>
 
 <table width="100%">
   <tr>
     <td width="50%" align="center" valign="middle">
-      <a href="./site/assets/guide/statement-review-zh.png"><img src="./site/assets/guide/statement-review-zh.png" alt="TheoremOS 形式化审查界面：Lean 陈述、盲回译与模型审核" width="100%"></a>
+      <a href="./frontend/published/assets/guide/statement-review-zh.png"><img src="./frontend/published/assets/guide/statement-review-zh.png" alt="TheoremOS 形式化审查界面：Lean 陈述、盲回译与模型审核" width="100%"></a>
     </td>
     <td width="50%" align="center" valign="middle">
-      <a href="./site/assets/proof-replay-zh.gif"><img src="./site/assets/proof-replay-zh.gif" alt="Lean 4 四步验收回放：候选证明、编译反馈、修复与最终通过" width="100%"></a>
+      <a href="./frontend/published/assets/proof-replay-zh.gif"><img src="./frontend/published/assets/proof-replay-zh.gif" alt="Lean 4 四步验收回放：候选证明、编译反馈、修复与最终通过" width="100%"></a>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <sub><strong>第 2 步 · 题意与陈述审核</strong> — 对照原题、Lean 4 陈述与独立盲回译结果，确认语义一致后再启动证明（<a href="./site/assets/guide/statement-review-en.png">EN Screenshot</a>）。</sub>
+      <sub><strong>第 2 步 · 题意与陈述审核</strong> — 对照原题、Lean 4 陈述与独立盲回译结果，确认语义一致后再启动证明（<a href="./frontend/published/assets/guide/statement-review-en.png">EN Screenshot</a>）。</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <sub><strong>第 3 步 · 四步验收回放</strong> — 展示“候选证明 → Lean 诊断 → 修正候选 → 独立内核验收”闭环（<a href="./site/assets/proof-replay-en.gif">EN Replay</a>）。</sub>
+      <sub><strong>第 3 步 · 四步验收回放</strong> — 展示“候选证明 → Lean 诊断 → 修正候选 → 独立内核验收”闭环（<a href="./frontend/published/assets/proof-replay-en.gif">EN Replay</a>）。</sub>
     </td>
   </tr>
 </table>
@@ -117,10 +117,10 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 <table width="100%">
   <tr>
     <td width="50%" align="center" valign="middle">
-      <img src="./site/assets/theoremos-readme-cover-workbench.webp" alt="TheoremOS 协同科研全流程：从原题形式化、Mathlib 检索到独立 Lean 4 核验" width="100%">
+      <img src="./frontend/published/assets/theoremos-readme-cover-workbench.webp" alt="TheoremOS 协同科研全流程：从原题形式化、Mathlib 检索到独立 Lean 4 核验" width="100%">
     </td>
     <td width="50%" align="center" valign="middle">
-      <img src="./site/assets/workbench-modules-desktop.png" alt="五个可替换研究模块与独立最终验收闭环" width="100%">
+      <img src="./frontend/published/assets/workbench-modules-desktop.png" alt="五个可替换研究模块与独立最终验收闭环" width="100%">
     </td>
   </tr>
   <tr>
@@ -128,7 +128,7 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
       <sub>从形式化、引理探索到独立核验与本地复现</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <sub>M1–M5 可替换策略循环与固定 S3 独立验收分离（<a href="./site/assets/workbench-modules-desktop-en.png">EN Diagram</a>）</sub>
+      <sub>M1–M5 可替换策略循环与固定 S3 独立验收分离（<a href="./frontend/published/assets/workbench-modules-desktop-en.png">EN Diagram</a>）</sub>
     </td>
   </tr>
 </table>
@@ -141,11 +141,11 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 | 来源合集 | 条目数 | 核验依据 | 查看目录 |
 | --- | :---: | --- | --- |
 | **Lean-Eval** | **10** | 拥有 Lean-Eval 官方评测通过记录（对应冻结提交版本） | [accepted/](./accepted/) · [submitted/](./submitted/) |
-| **OpenAI Math** | **18** | 经本地 Lean 4 与原题比较器核验通过 *（无 OpenAI 官方确认）* | [site/data/proofs/](./site/data/proofs/) |
+| **OpenAI Math** | **18** | 经本地 Lean 4 与原题比较器核验通过 *（无 OpenAI 官方确认）* | [frontend/published/data/proofs/](./frontend/published/data/proofs/) |
 | **进行中记录** | **1** | 已归档研究草稿快照 | [in-progress/](./in-progress/) |
 
 > [!NOTE]
-> [档案目录](./site/data/catalog.json)共收录 29 条记录。其中 OpenAI Math 部分个别条目验证的是辅助结论或条件命题，[评测数据与口径（中文）](./docs/EVALUATION.zh-CN.md)（[EN](./docs/EVALUATION.md)）列出了各条档案对应的运行记录及已公开的 Token 用量。
+> [档案目录](./frontend/published/data/catalog.json)共收录 29 条记录。其中 OpenAI Math 部分个别条目验证的是辅助结论或条件命题，[评测数据与口径（中文）](./docs/EVALUATION.zh-CN.md)（[EN](./docs/EVALUATION.md)）列出了各条档案对应的运行记录及已公开的 Token 用量。
 
 ### Lean-Eval：10 份官方通过的证明
 
@@ -176,24 +176,24 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 
 | 题目 | 领域 | 题面与证明 | 检查结果与研究过程 |
 | --- | --- | --- | --- |
-| 三状态模型在正则树与泊松树上的超临界重构 | 概率论 | [题面](./site/data/proofs/openai_three_state_supercritical/Challenge.lean) · [证明](./site/data/proofs/openai_three_state_supercritical/Submission.lean) | [检查结果](./site/data/proofs/openai_three_state_supercritical/verification.json) · [研究过程](./site/data/proofs/openai_three_state_supercritical/process.json) |
-| 三角展开下匹配多面体的面对应 | 组合优化 | [题面](./site/data/proofs/openai_triangle_face/Challenge.lean) · [证明](./site/data/proofs/openai_triangle_face/Submission.lean) | [检查结果](./site/data/proofs/openai_triangle_face/verification.json) · [研究过程](./site/data/proofs/openai_triangle_face/process.json) |
-| Koebe 映射及逆映射的端点不可积性 | 复分析 | [题面](./site/data/proofs/openai_brennan_sharp/Challenge.lean) · [证明](./site/data/proofs/openai_brennan_sharp/Submission.lean) | [检查结果](./site/data/proofs/openai_brennan_sharp/verification.json) · [研究过程](./site/data/proofs/openai_brennan_sharp/process.json) |
-| 数值域几何与有限维压缩的辅助结果 | 泛函分析 | [题面](./site/data/proofs/openai_hilbert_crouzeix/Challenge.lean) · [证明](./site/data/proofs/openai_hilbert_crouzeix/Submission.lean) | [检查结果](./site/data/proofs/openai_hilbert_crouzeix/verification.json) · [研究过程](./site/data/proofs/openai_hilbert_crouzeix/process.json) |
-| 平面 Anderson 算子的几乎必然谱 | 随机算子 | [题面](./site/data/proofs/openai_planar_anderson_spectrum/Challenge.lean) · [证明](./site/data/proofs/openai_planar_anderson_spectrum/Submission.lean) | [检查结果](./site/data/proofs/openai_planar_anderson_spectrum/verification.json) · [研究过程](./site/data/proofs/openai_planar_anderson_spectrum/process.json) |
-| Ising 感知器变分值的有限性 | 概率与统计物理 | [题面](./site/data/proofs/openai_ising_finiteness/Challenge.lean) · [证明](./site/data/proofs/openai_ising_finiteness/Submission.lean) | [检查结果](./site/data/proofs/openai_ising_finiteness/verification.json) · [研究过程](./site/data/proofs/openai_ising_finiteness/process.json) |
-| 欧拉函数伴随定理：无种子零值情形 | 数论 | [题面](./site/data/proofs/openai_totient_companion_zero/Challenge.lean) · [证明](./site/data/proofs/openai_totient_companion_zero/Submission.lean) | [检查结果](./site/data/proofs/openai_totient_companion_zero/verification.json) · [研究过程](./site/data/proofs/openai_totient_companion_zero/process.json) |
-| 归一化 Cartier 坐标回缩族的紧致性 | 代数几何与拓扑 | [题面](./site/data/proofs/openai_cartier_chart_compactness_support/Challenge.lean) · [证明](./site/data/proofs/openai_cartier_chart_compactness_support/Submission.lean) | [检查结果](./site/data/proofs/openai_cartier_chart_compactness_support/verification.json) · [研究过程](./site/data/proofs/openai_cartier_chart_compactness_support/process.json) |
-| 有限同余格的彩色图判据 | 泛代数与格论 | [题面](./site/data/proofs/openai_finite_congruence_graph/Challenge.lean) · [证明](./site/data/proofs/openai_finite_congruence_graph/Submission.lean) | [检查结果](./site/data/proofs/openai_finite_congruence_graph/verification.json) · [研究过程](./site/data/proofs/openai_finite_congruence_graph/process.json) |
-| 蜂窝格自由能极限的存在性 | 概率与统计物理 | [题面](./site/data/proofs/openai_honeycomb_free_energy/Challenge.lean) · [证明](./site/data/proofs/openai_honeycomb_free_energy/Submission.lean) | [检查结果](./site/data/proofs/openai_honeycomb_free_energy/verification.json) · [研究过程](./site/data/proofs/openai_honeycomb_free_energy/process.json) |
-| 欧氏平面的七色着色 | 离散几何 | [题面](./site/data/proofs/openai_plane_coloring/Challenge.lean) · [证明](./site/data/proofs/openai_plane_coloring/Submission.lean) | [检查结果](./site/data/proofs/openai_plane_coloring/verification.json) · [研究过程](./site/data/proofs/openai_plane_coloring/process.json) |
-| Snaky 的 35 步合法获胜策略 | 组合博弈 | [题面](./site/data/proofs/openai_snaky_conditional/Challenge.lean) · [证明](./site/data/proofs/openai_snaky_conditional/Submission.lean) | [检查结果](./site/data/proofs/openai_snaky_conditional/verification.json) · [研究过程](./site/data/proofs/openai_snaky_conditional/process.json) |
-| Snaky 证书核验 | 组合博弈 | [题面](./site/data/proofs/openai_snaky_certificate/Challenge.lean) · [证明](./site/data/proofs/openai_snaky_certificate/Submission.lean) | [检查结果](./site/data/proofs/openai_snaky_certificate/verification.json) · [研究过程](./site/data/proofs/openai_snaky_certificate/process.json) |
-| 六阶 Hadamard 行比值的立方纤维消去 | 线性代数 | [题面](./site/data/proofs/openai_hadamard_cube_fiber/Challenge.lean) · [证明](./site/data/proofs/openai_hadamard_cube_fiber/Submission.lean) | [检查结果](./site/data/proofs/openai_hadamard_cube_fiber/verification.json) · [研究过程](./site/data/proofs/openai_hadamard_cube_fiber/process.json) |
-| 三维完备诺特正规局部复代数 | 交换代数 | [题面](./site/data/proofs/openai_surface_cone_candidate_support/Challenge.lean) · [证明](./site/data/proofs/openai_surface_cone_candidate_support/Submission.lean) | [检查结果](./site/data/proofs/openai_surface_cone_candidate_support/verification.json) · [研究过程](./site/data/proofs/openai_surface_cone_candidate_support/process.json) |
-| Truffet 优化程序的有限反例 | 热带优化 | [题面](./site/data/proofs/openai_truffet_counterexample/Challenge.lean) · [证明](./site/data/proofs/openai_truffet_counterexample/Submission.lean) | [检查结果](./site/data/proofs/openai_truffet_counterexample/verification.json) · [研究过程](./site/data/proofs/openai_truffet_counterexample/process.json) |
-| 三状态树信道的超临界重构 | 概率论 | [题面](./site/data/proofs/openai_three_state_tree_clauses/Challenge.lean) · [证明](./site/data/proofs/openai_three_state_tree_clauses/Submission.lean) | [检查结果](./site/data/proofs/openai_three_state_tree_clauses/verification.json) · [研究过程](./site/data/proofs/openai_three_state_tree_clauses/process.json) |
-| 曲面全部接缝标记迹值的辅助结论 | 代数几何 | [题面](./site/data/proofs/openai_character_varieties_all_seams_support/Challenge.lean) · [证明](./site/data/proofs/openai_character_varieties_all_seams_support/Submission.lean) | [检查结果](./site/data/proofs/openai_character_varieties_all_seams_support/verification.json) · [研究过程](./site/data/proofs/openai_character_varieties_all_seams_support/process.json) |
+| 三状态模型在正则树与泊松树上的超临界重构 | 概率论 | [题面](./frontend/published/data/proofs/openai_three_state_supercritical/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_three_state_supercritical/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_three_state_supercritical/verification.json) · [研究过程](./frontend/published/data/proofs/openai_three_state_supercritical/process.json) |
+| 三角展开下匹配多面体的面对应 | 组合优化 | [题面](./frontend/published/data/proofs/openai_triangle_face/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_triangle_face/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_triangle_face/verification.json) · [研究过程](./frontend/published/data/proofs/openai_triangle_face/process.json) |
+| Koebe 映射及逆映射的端点不可积性 | 复分析 | [题面](./frontend/published/data/proofs/openai_brennan_sharp/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_brennan_sharp/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_brennan_sharp/verification.json) · [研究过程](./frontend/published/data/proofs/openai_brennan_sharp/process.json) |
+| 数值域几何与有限维压缩的辅助结果 | 泛函分析 | [题面](./frontend/published/data/proofs/openai_hilbert_crouzeix/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_hilbert_crouzeix/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_hilbert_crouzeix/verification.json) · [研究过程](./frontend/published/data/proofs/openai_hilbert_crouzeix/process.json) |
+| 平面 Anderson 算子的几乎必然谱 | 随机算子 | [题面](./frontend/published/data/proofs/openai_planar_anderson_spectrum/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_planar_anderson_spectrum/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_planar_anderson_spectrum/verification.json) · [研究过程](./frontend/published/data/proofs/openai_planar_anderson_spectrum/process.json) |
+| Ising 感知器变分值的有限性 | 概率与统计物理 | [题面](./frontend/published/data/proofs/openai_ising_finiteness/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_ising_finiteness/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_ising_finiteness/verification.json) · [研究过程](./frontend/published/data/proofs/openai_ising_finiteness/process.json) |
+| 欧拉函数伴随定理：无种子零值情形 | 数论 | [题面](./frontend/published/data/proofs/openai_totient_companion_zero/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_totient_companion_zero/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_totient_companion_zero/verification.json) · [研究过程](./frontend/published/data/proofs/openai_totient_companion_zero/process.json) |
+| 归一化 Cartier 坐标回缩族的紧致性 | 代数几何与拓扑 | [题面](./frontend/published/data/proofs/openai_cartier_chart_compactness_support/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_cartier_chart_compactness_support/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_cartier_chart_compactness_support/verification.json) · [研究过程](./frontend/published/data/proofs/openai_cartier_chart_compactness_support/process.json) |
+| 有限同余格的彩色图判据 | 泛代数与格论 | [题面](./frontend/published/data/proofs/openai_finite_congruence_graph/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_finite_congruence_graph/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_finite_congruence_graph/verification.json) · [研究过程](./frontend/published/data/proofs/openai_finite_congruence_graph/process.json) |
+| 蜂窝格自由能极限的存在性 | 概率与统计物理 | [题面](./frontend/published/data/proofs/openai_honeycomb_free_energy/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_honeycomb_free_energy/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_honeycomb_free_energy/verification.json) · [研究过程](./frontend/published/data/proofs/openai_honeycomb_free_energy/process.json) |
+| 欧氏平面的七色着色 | 离散几何 | [题面](./frontend/published/data/proofs/openai_plane_coloring/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_plane_coloring/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_plane_coloring/verification.json) · [研究过程](./frontend/published/data/proofs/openai_plane_coloring/process.json) |
+| Snaky 的 35 步合法获胜策略 | 组合博弈 | [题面](./frontend/published/data/proofs/openai_snaky_conditional/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_snaky_conditional/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_snaky_conditional/verification.json) · [研究过程](./frontend/published/data/proofs/openai_snaky_conditional/process.json) |
+| Snaky 证书核验 | 组合博弈 | [题面](./frontend/published/data/proofs/openai_snaky_certificate/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_snaky_certificate/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_snaky_certificate/verification.json) · [研究过程](./frontend/published/data/proofs/openai_snaky_certificate/process.json) |
+| 六阶 Hadamard 行比值的立方纤维消去 | 线性代数 | [题面](./frontend/published/data/proofs/openai_hadamard_cube_fiber/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_hadamard_cube_fiber/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_hadamard_cube_fiber/verification.json) · [研究过程](./frontend/published/data/proofs/openai_hadamard_cube_fiber/process.json) |
+| 三维完备诺特正规局部复代数 | 交换代数 | [题面](./frontend/published/data/proofs/openai_surface_cone_candidate_support/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_surface_cone_candidate_support/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_surface_cone_candidate_support/verification.json) · [研究过程](./frontend/published/data/proofs/openai_surface_cone_candidate_support/process.json) |
+| Truffet 优化程序的有限反例 | 热带优化 | [题面](./frontend/published/data/proofs/openai_truffet_counterexample/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_truffet_counterexample/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_truffet_counterexample/verification.json) · [研究过程](./frontend/published/data/proofs/openai_truffet_counterexample/process.json) |
+| 三状态树信道的超临界重构 | 概率论 | [题面](./frontend/published/data/proofs/openai_three_state_tree_clauses/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_three_state_tree_clauses/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_three_state_tree_clauses/verification.json) · [研究过程](./frontend/published/data/proofs/openai_three_state_tree_clauses/process.json) |
+| 曲面全部接缝标记迹值的辅助结论 | 代数几何 | [题面](./frontend/published/data/proofs/openai_character_varieties_all_seams_support/Challenge.lean) · [证明](./frontend/published/data/proofs/openai_character_varieties_all_seams_support/Submission.lean) | [检查结果](./frontend/published/data/proofs/openai_character_varieties_all_seams_support/verification.json) · [研究过程](./frontend/published/data/proofs/openai_character_varieties_all_seams_support/process.json) |
 
 </details>
 
@@ -203,10 +203,9 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 
 | 路径 | 内容说明 |
 | --- | --- |
-| [site/](./site/) | 已发布的中英文页面、静态资源和网站数据 |
-| [frontend/](./frontend/) | 工作台前端、共用档案源码、构建脚本和测试 |
+| [frontend/](./frontend/) | 工作台与官网源码、构建工具、测试和[官网发布文件](./frontend/published/) |
 | [accepted/](./accepted/) · [submitted/](./submitted/) | Lean-Eval 证明包及官方结果来源记录 |
-| [site/data/proofs/](./site/data/proofs/) | OpenAI Math 题面、证明源码、本地核验报告与完整研究轨迹 |
+| [frontend/published/data/proofs/](./frontend/published/data/proofs/) | OpenAI Math 题面、证明源码、本地核验报告与完整研究轨迹 |
 | [in-progress/](./in-progress/) | 早期研究草稿，部分含未闭合的 `sorry` |
 | [proof-kits/](./proof-kits/) | Dimitrov 独立复核包 |
 | [docs/](./docs/) | 访问与复核指引、[Lean 示例](./docs/examples/)、评测与[版本说明](./docs/CHANGELOG.md) |
@@ -221,7 +220,7 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
   <tr>
     <td width="124" align="center" valign="middle">
       <a href="https://westlakenlp.com/">
-        <img src="./site/assets/westlakenlp-logo.png" alt="WestlakeNLP · 西湖大学自然语言处理实验室" width="88" height="88">
+        <img src="./frontend/published/assets/westlakenlp-logo.png" alt="WestlakeNLP · 西湖大学自然语言处理实验室" width="88" height="88">
       </a>
     </td>
     <td valign="middle">
