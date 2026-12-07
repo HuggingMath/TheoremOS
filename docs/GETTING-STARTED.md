@@ -12,7 +12,7 @@ The cloud beta currently operates on an email allowlist. To request access, subm
 
 Once your email is allowlisted, open [https://app.theoremos.top/](https://app.theoremos.top/). In the first step, enter your allowlisted email address, complete the 5-digit graphic captcha, and request a verification code. In the second step, enter the 6-digit verification code sent to your inbox to sign in (accepting the terms of service when prompted).
 
-![TheoremOS English login screen step one showing the email input field, 5-digit graphic captcha, and button to send the verification code](../assets/guide/login-en.png)
+![TheoremOS English login screen step one showing the email input field, 5-digit graphic captcha, and button to send the verification code](../site/assets/guide/login-en.png)
 
 *Figure 1: Step one of the sign-in screen, showing the email input, 5-digit graphic captcha, and verification code request button.*
 
@@ -20,7 +20,7 @@ Once your email is allowlisted, open [https://app.theoremos.top/](https://app.th
 
 After signing in, you will arrive at the main workbench. The main prompt box accepts natural language and $`\TeX`$ problem statements; if you already have Lean 4 source code, click the `Lean` entry button below the prompt box. Before submitting a problem, click **"Configure model"** to expand the settings section.
 
-![TheoremOS English workbench home screen showing the natural language and TeX prompt area, Lean entry button, Configure model button, and sidebar examples](../assets/workbench-full-desktop-en.png)
+![TheoremOS English workbench home screen showing the natural language and TeX prompt area, Lean entry button, Configure model button, and sidebar examples](../site/assets/workbench-full-desktop-en.png)
 
 *Figure 2: The TheoremOS workbench home screen. The main input box accepts natural language and $`\TeX`$, with dedicated buttons below for Lean source input and "Configure model".*
 
@@ -31,7 +31,7 @@ In the upper portion of the settings section, configure your model and reasoning
 
 Newly entered keys are temporary by default and clear on refresh. If account key storage is enabled, explicitly choose **"Save to my account"** in natural-language Settings. The same checkbox in Lean Model connection starts unchecked; only selecting it before submission saves or replaces an account key. Saved keys are encrypted, only their last four characters are shown, and you can delete them at any time.
 
-![TheoremOS English model settings section showing Model provider, Model, Proof environment, Reasoning effort, empty API Key input, and Check key and model button](../assets/guide/settings-en.png)
+![TheoremOS English model settings section showing Model provider, Model, Proof environment, Reasoning effort, empty API Key input, and Check key and model button](../site/assets/guide/settings-en.png)
 
 *Figure 3: The recorded settings view shows the model connection and reasoning controls. New tasks use the unified TheoremOS mathematics environment.*
 
@@ -44,7 +44,7 @@ Next, configure the **two-stage budgets** in the lower portion of the settings s
 
 > **Understanding Budgets and Billing**: These token and time settings act as usage and time limits rather than fixed costs or monetary caps. The system halts subsequent calls based on usage already reported by the provider, meaning an in-flight request may exceed the configured token number upon completion. You may also set spending limits in your model provider's billing settings (depending on the features offered by your provider).
 
-![TheoremOS English two-stage budget settings section showing time, token, and round limits for Formalization budget and Proof budget](../assets/guide/budget-en.png)
+![TheoremOS English two-stage budget settings section showing time, token, and round limits for Formalization budget and Proof budget](../site/assets/guide/budget-en.png)
 
 *Figure 4: The recorded view shows separate formalization and proof budget controls. New tasks default to unlimited budgets; values entered before sending set limits.*
 
@@ -70,7 +70,7 @@ Pay close attention to types (e.g., $`\mathbb{N}`$ vs. $`\mathbb{Z}`$), hypothes
 2. **Review and Confirm**: Compare your original prompt against the generated Lean code and independent back-translation. Check the confirmation box to enable and click **"Confirm statement"**, then click **"Use in research draft"** in the next step.
 3. **Launch Proof Research**: Clicking "Use in research draft" **only imports the statement into a workbench draft; it does not start proof search automatically**, nor does it transfer a one-time API key from the standalone formalization page. In the workbench's **"Research settings"**, configure your proof model, API key, and proof budget, then click **"Start research"**.
 
-![Manual statement review area on the standalone formalization page illustrating a fixed small example with the original prompt, generated Lean statement, unchecked confirmation box, and disabled Confirm statement button](../assets/guide/statement-review-en.png)
+![Manual statement review area on the standalone formalization page illustrating a fixed small example with the original prompt, generated Lean statement, unchecked confirmation box, and disabled Confirm statement button](../site/assets/guide/statement-review-en.png)
 
 *Figure 5: The statement review area on the standalone formalization page (`formalize.html`), using a fixed small example to illustrate the interface (checking the confirmation box enables "Confirm statement" before importing into a research draft).*
 
@@ -80,7 +80,7 @@ Once a run finishes—or when browsing a built-in read-only example from the sid
 
 For problems originating from natural language, **if the proof succeeds**, the interface displays **"Lean statement proved"** and separately indicates whether the statement was manually confirmed. Keep in mind that compiling without syntax errors, having candidate sketches, stopping normally, or exhausting the budget cannot be equated with a verified proof; **always rely on the independent Lean kernel check of the complete problem**. Partial progress and failed attempts are also retained for inspection.
 
-![Result view and verified proof summary from a built-in read-only workbench example showing the complete original problem passed status](../assets/guide/result-en.png)
+![Result view and verified proof summary from a built-in read-only workbench example showing the complete original problem passed status](../site/assets/guide/result-en.png)
 
 *Figure 6: Inspecting the verified proof and acceptance report view (screenshot from a built-in read-only workbench example).*
 
@@ -92,7 +92,7 @@ TheoremOS provides three download options depending on what you need to archive 
 
 **"Continue from this version"** in the roadmap or source view starts a new run from that exact saved source and digest while retaining the frozen original problem. The new run still needs Lean checks and independent acceptance. **"Continue proof"**, shown when formalization finished but the proof queue could not accept it, reuses the existing statement without formalizing again.
 
-![Download verification kit section from a built-in read-only workbench example showing the Download verification kit button and local verification instructions](../assets/guide/download-en.png)
+![Download verification kit section from a built-in read-only workbench example showing the Download verification kit button and local verification instructions](../site/assets/guide/download-en.png)
 
 *Figure 7: The "Download verification kit" entry and local verification instructions (screenshot from a built-in read-only workbench example).*
 

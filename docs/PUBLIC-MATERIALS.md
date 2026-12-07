@@ -8,13 +8,13 @@ This repository publishes the TheoremOS website, workbench frontend source, docu
 | Project-authored frontend source under `frontend/` | [AGPL-3.0-only](../frontend/LICENSE). Check the [attribution notice](../frontend/NOTICE) and any applicable third-party terms. |
 | Archived proof sources and research records | Follow the file's own license, accompanying terms, and original source. This repository does not apply a new blanket license to these records. |
 | Frozen Lean-Eval files in the [Dimitrov proof kit](../proof-kits/dimitrov/README.md) | Original [Apache-2.0 license](../proof-kits/dimitrov/LICENSE.lean-eval), source revisions and file hashes in [sources.json](../proof-kits/dimitrov/sources.json). The archived proof and project-authored materials retain their own terms. |
-| Lucide and Feather icons | [Lucide/Feather license](../lucide-LICENSE.txt): ISC and, for the listed Feather-derived icons, MIT. |
-| Inter font | [Inter license](../assets/fonts/Inter-LICENSE.txt): SIL Open Font License 1.1. |
-| GSAP | [GSAP notice and license reference](../assets/licenses/gsap-NOTICE.txt). |
+| Lucide and Feather icons | [Lucide/Feather license](../site/lucide-LICENSE.txt): ISC and, for the listed Feather-derived icons, MIT. |
+| Inter font | [Inter license](../site/assets/fonts/Inter-LICENSE.txt): SIL Open Font License 1.1. |
+| GSAP | [GSAP notice and license reference](../site/assets/licenses/gsap-NOTICE.txt). |
 
 For example, [the fractional expectation threshold proof](../accepted/annals_fractional_expectation_thresholds/Submission.lean) carries David Ledvinka's copyright notice and an [Apache-2.0 license](https://www.apache.org/licenses/LICENSE-2.0) header. That header refers to the original source's license, and those terms continue to apply to the file. Other packages should be checked individually; a source link or public download does not by itself identify a reuse license.
 
-Original source revisions, author/model attribution, and acceptance links are recorded in [accepted.json](../accepted/accepted.json), [submitted.json](../submitted/submitted.json), and the individual [OpenAI Math records](../data/proofs/). Retain the relevant source information when referring to a proof.
+Original source revisions, author/model attribution, and acceptance links are recorded in [accepted.json](../accepted/accepted.json), [submitted.json](../submitted/submitted.json), and the individual [OpenAI Math records](../site/data/proofs/). Retain the relevant source information when referring to a proof.
 
 Use [CITATION.cff](../CITATION.cff) to cite TheoremOS as a research tool. When discussing a particular theorem or archived proof, also cite its original mathematical and proof sources. Instructions for checking a proof are in [VERIFY.md](VERIFY.md).
 

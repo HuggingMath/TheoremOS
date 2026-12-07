@@ -1,6 +1,6 @@
 # The public evidence and generated tables are verified byte for byte.
 /accepted/** -text
 /submitted/** -text
-/data/catalog.json -text
-/data/proofs/** -text
-/data/evaluation/** -text
+/site/data/catalog.json -text
+/site/data/proofs/** -text
+/site/data/evaluation/** -text

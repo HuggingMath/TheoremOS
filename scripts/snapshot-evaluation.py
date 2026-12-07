@@ -44,11 +44,17 @@ def csv_text(rows, fields):
     return stream.getvalue()
 
 
+def site_root(root):
+    return root / "site" if (root / "site" / "data").is_dir() else root
+
+
 def build_snapshot(root):
     sources = {}
+    website = site_root(root)
 
     def read_bytes(relative):
-        path = root / relative
+        # Keep published data paths in the generated provenance.
+        path = (website if relative.startswith("data/") else root) / relative
         require(path.is_file(), f"Missing input: {relative}")
         content = path.read_bytes()
         sources[relative] = {
@@ -336,12 +342,16 @@ def build_snapshot(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parent.parent,
+        help="Product checkout or exported website root",
+    )
     parser.add_argument("--check", action="store_true", help="Verify generated files without writing them")
     args = parser.parse_args()
     try:
-        outputs, counts = build_snapshot(args.root.resolve())
-        directory = args.root / "data/evaluation"
+        root = args.root.resolve()
+        outputs, counts = build_snapshot(root)
+        directory = site_root(root) / "data/evaluation"
         if args.check:
             stale = [name for name, content in outputs.items() if not (directory / name).is_file()
                      or (directory / name).read_bytes() != content.encode("utf-8")]
