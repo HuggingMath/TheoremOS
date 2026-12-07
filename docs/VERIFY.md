@@ -111,4 +111,4 @@ This runs the original comparator and its independent kernel check. A successful
 
 For each Lean-Eval proof, use its own source manifest and recorded benchmark revision; do not assume all packages use the versions in this example. The [accepted](../accepted/accepted.json) and [submitted](../submitted/submitted.json) indexes link their source records and official results.
 
-The [OpenAI Math records](../data/proofs/) publish statements, proof source, verification reports, and research processes. Their reported local Lean and original-comparator checks are distinct from OpenAI-hosted evaluation, whose results have not been confirmed. Use each record's own statement and environment rather than applying this Dimitrov workspace to those files.
+The [OpenAI Math records](../site/data/proofs/) publish statements, proof source, verification reports, and research processes. Their reported local Lean and original-comparator checks are distinct from OpenAI-hosted evaluation, whose results have not been confirmed. Use each record's own statement and environment rather than applying this Dimitrov workspace to those files.
