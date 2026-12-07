@@ -6,13 +6,13 @@
 
 ## 快速检查：官网回放中的小例子
 
-先安装 Git、Python 3 和 [Elan / Lean](https://lean-lang.org/install/)。这个[简短示例](../examples/lean-check/Submission.lean)仅使用 Lean 标准库，证明[官网预设回放](https://theoremos.top/#demo)中的两个陈述：`Tutorial.add_zero` 和 `Tutorial.zero_add`。
+先安装 Git、Python 3 和 [Elan / Lean](https://lean-lang.org/install/)。这个[简短示例](./examples/lean-check/Submission.lean)仅使用 Lean 标准库，证明[官网预设回放](https://theoremos.top/#demo)中的两个陈述：`Tutorial.add_zero` 和 `Tutorial.zero_add`。
 
 ```bash
 git clone https://github.com/HuggingMath/TheoremOS.git
 cd TheoremOS
 elan toolchain install leanprover/lean4:v4.33.0
-lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
+lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 ```
 
 命令应成功退出，并打印两条定理均不依赖任何公理。这个例子用于体验检查流程，不需要 Mathlib 或模型调用；后文的研究证明记录各有对应的陈述和环境。

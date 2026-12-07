@@ -24,7 +24,7 @@
   <p>
     <a href="https://github.com/HuggingMath/TheoremOS"><img alt="GitHub stars" src="https://img.shields.io/github/stars/HuggingMath/TheoremOS?style=flat&amp;labelColor=292524&amp;color=1e3a5f"></a>
     <a href="https://westlakenlp.com/"><img alt="WestlakeNLP Lab" src="https://img.shields.io/badge/Lab-WestlakeNLP-1e3a5f?style=flat&amp;labelColor=292524"></a>
-    <a href="./CHANGELOG.md"><img alt="Research preview v0.1.0-preview.1" src="https://img.shields.io/badge/preview-v0.1.0--preview.1-57534e?style=flat&amp;labelColor=292524"></a>
+    <a href="./docs/CHANGELOG.md"><img alt="Research preview v0.1.0-preview.1" src="https://img.shields.io/badge/preview-v0.1.0--preview.1-57534e?style=flat&amp;labelColor=292524"></a>
     <a href="./docs/VERIFY.zh-CN.md"><img alt="Lean 4.33.0" src="https://img.shields.io/badge/Lean-4.33.0-2f6f56?style=flat&amp;labelColor=292524"></a>
     <a href="https://github.com/HuggingMath/theorem-os-harness"><img alt="工作台与 CLI：AGPL-3.0-only" src="https://img.shields.io/badge/workbench%20%26%20CLI-AGPL--3.0--only-c95633?style=flat&amp;labelColor=292524"></a>
     <a href="./LICENSE"><img alt="官网与档案许可" src="https://img.shields.io/badge/site%20%26%20archive-rights%20reserved-44403c?style=flat&amp;labelColor=292524"></a>
@@ -71,7 +71,7 @@ TheoremOS 致力于与数学研究者协同构造严谨的形式化证明：由�
 ```bash
 git clone https://github.com/HuggingMath/TheoremOS.git && cd TheoremOS
 elan toolchain install leanprover/lean4:v4.33.0
-lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
+lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 ```
 
 </details>
@@ -208,10 +208,10 @@ lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
 | [accepted/](./accepted/) · [submitted/](./submitted/) | Lean-Eval 证明包及官方结果来源记录 |
 | [site/data/proofs/](./site/data/proofs/) | OpenAI Math 题面、证明源码、本地核验报告与完整研究轨迹 |
 | [in-progress/](./in-progress/) | 早期研究草稿，部分含未闭合的 `sorry` |
-| [proof-kits/](./proof-kits/) · [examples/](./examples/) | Dimitrov 独立复核包与简短的 Lean 引理复用示例 |
-| [docs/](./docs/) · [CHANGELOG.md](./CHANGELOG.md) | 访问、复核、复用、能力边界、评测口径与版本说明 |
+| [proof-kits/](./proof-kits/) | Dimitrov 独立复核包 |
+| [docs/](./docs/) | 访问与复核指引、[Lean 示例](./docs/examples/)、评测与[版本说明](./docs/CHANGELOG.md) |
 
-运行 `python scripts/export-site.py ../theoremos-public` 导出官网静态文件，供本地预览。构建工作台或重新生成档案预览时，使用配套版本的 Harness 仓库。[前端构建说明](./frontend/README.md)
+运行 `python frontend/export-site.py ../theoremos-public` 导出官网静态文件，供本地预览。构建工作台或重新生成档案预览时，使用配套版本的 Harness 仓库。[前端构建说明](./frontend/README.md)
 
 ---
 

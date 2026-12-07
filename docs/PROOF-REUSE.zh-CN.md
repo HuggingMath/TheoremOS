@@ -4,14 +4,14 @@
 
 TheoremOS 的一位维护者使用公开档案发起了下面的复用验证。Codex 编写下游 Lean 文件，并按示例记录的 Lean 和 Mathlib 版本运行检查。这些示例都可以在本地复核，无需 TheoremOS 账号或模型密钥。
 
-- **谱理论。** 从 Anderson 证明中调用有限方块引理，求二维格点上确定性阶跃势的谱。当两侧贡献的谱区间相接或重叠时，可以得到整个谱。[阶跃势示例](../examples/anderson-step-potential/README.zh-CN.md)
-- **代数数论。** 从 Dimitrov 的下界导出由数域次数决定的门槛。若一个非零代数整数的所有共轭模长都严格小于该门槛，它就是单位根。[单位根示例](../examples/dimitrov-degree-bound/README.md)
-- **组合优化**示例调用三角展开定理，把原有边上的预算约束和目标函数转到展开图匹配多面体的对应面上。任意预算下，两边能达到的成本值相同。[带预算的匹配示例](../examples/triangle-weighted-matching/README.zh-CN.md)
-- **实分析**示例调用 Hopf–Rinow 档案的辅助引理。若区间上的弱导数由实轴上的连续函数给出，局部可积的函数几乎处处等于弱导数的积分加一个常数。若这个函数本身也连续，任意两个内点间的增量就是相应区间上的积分。[弱形式的微积分基本定理示例](../examples/weak-fundamental-theorem/README.zh-CN.md)
-- **距离几何**示例调用等角直线档案中实现 Gram 矩阵的引理，从一张平方距离表判定能否在指定维数的欧氏空间放下这些点，并验证边长为 3、4、5 的三角形至少需要二维。[欧氏距离表示例](../examples/distance-geometry/README.zh-CN.md)
-- **编码理论**示例调用 Hadamard 档案中按行比值分组的求和引理。当六相位矩阵及其逐项平方都为复 Hadamard 矩阵时，两个不同的二元投影码字至少相差三位，因此至多一位错误时，投影码字可以唯一确定。[六相位码示例](../examples/six-phase-code/README.zh-CN.md)
-- **自动机理论**示例复用同余引理，给出合并状态而保持识别语言的判据。一个有四个可达状态的奇偶性自动机，合并后只需两个状态就能识别同一种语言。[状态合并示例](../examples/dfa-state-merging/README.zh-CN.md)
-- **统计推断**示例把树重构引理用到等先验分类。若对每种观测，至多一类的似然高于混合似然，可用两类观测分布的总变差给最优准确率做下界。一个三类、两种观测结果的实验恰好达到这个下界。[多类假设检验示例](../examples/multiclass-hypothesis-testing/README.zh-CN.md)
+- **谱理论。** 从 Anderson 证明中调用有限方块引理，求二维格点上确定性阶跃势的谱。当两侧贡献的谱区间相接或重叠时，可以得到整个谱。[阶跃势示例](./examples/anderson-step-potential/README.zh-CN.md)
+- **代数数论。** 从 Dimitrov 的下界导出由数域次数决定的门槛。若一个非零代数整数的所有共轭模长都严格小于该门槛，它就是单位根。[单位根示例](./examples/dimitrov-degree-bound/README.md)
+- **组合优化**示例调用三角展开定理，把原有边上的预算约束和目标函数转到展开图匹配多面体的对应面上。任意预算下，两边能达到的成本值相同。[带预算的匹配示例](./examples/triangle-weighted-matching/README.zh-CN.md)
+- **实分析**示例调用 Hopf–Rinow 档案的辅助引理。若区间上的弱导数由实轴上的连续函数给出，局部可积的函数几乎处处等于弱导数的积分加一个常数。若这个函数本身也连续，任意两个内点间的增量就是相应区间上的积分。[弱形式的微积分基本定理示例](./examples/weak-fundamental-theorem/README.zh-CN.md)
+- **距离几何**示例调用等角直线档案中实现 Gram 矩阵的引理，从一张平方距离表判定能否在指定维数的欧氏空间放下这些点，并验证边长为 3、4、5 的三角形至少需要二维。[欧氏距离表示例](./examples/distance-geometry/README.zh-CN.md)
+- **编码理论**示例调用 Hadamard 档案中按行比值分组的求和引理。当六相位矩阵及其逐项平方都为复 Hadamard 矩阵时，两个不同的二元投影码字至少相差三位，因此至多一位错误时，投影码字可以唯一确定。[六相位码示例](./examples/six-phase-code/README.zh-CN.md)
+- **自动机理论**示例复用同余引理，给出合并状态而保持识别语言的判据。一个有四个可达状态的奇偶性自动机，合并后只需两个状态就能识别同一种语言。[状态合并示例](./examples/dfa-state-merging/README.zh-CN.md)
+- **统计推断**示例把树重构引理用到等先验分类。若对每种观测，至多一类的似然高于混合似然，可用两类观测分布的总变差给最优准确率做下界。一个三类、两种观测结果的实验恰好达到这个下界。[多类假设检验示例](./examples/multiclass-hypothesis-testing/README.zh-CN.md)
 
 ## 已在两份归档证明里使用的同一条引理
 

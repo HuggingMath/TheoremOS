@@ -6,13 +6,13 @@ The public proof packages can be checked with Lean and the original benchmark to
 
 ## Quick check: the website replay example
 
-Install Git, Python 3, and [Elan / Lean](https://lean-lang.org/install/). The [short example](../examples/lean-check/Submission.lean) proves the two statements shown in the [website's preset replay](https://theoremos.top/en/#demo), `Tutorial.add_zero` and `Tutorial.zero_add`, using only Lean's standard library:
+Install Git, Python 3, and [Elan / Lean](https://lean-lang.org/install/). The [short example](./examples/lean-check/Submission.lean) proves the two statements shown in the [website's preset replay](https://theoremos.top/en/#demo), `Tutorial.add_zero` and `Tutorial.zero_add`, using only Lean's standard library:
 
 ```bash
 git clone https://github.com/HuggingMath/TheoremOS.git
 cd TheoremOS
 elan toolchain install leanprover/lean4:v4.33.0
-lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
+lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 ```
 
 The command should exit successfully and print that each theorem does not depend on any axioms. This example demonstrates the checking workflow without Mathlib or model calls; the research proof records below have their own statements and environments.
