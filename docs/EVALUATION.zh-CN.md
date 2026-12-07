@@ -55,7 +55,7 @@
 
 ## 选中运行的资源报告与历史启动预算
 
-下表列出上述 16 次选中运行在原始结果中记录的 Token 数（`inputTokens` / `outputTokens` / `totalTokens`）、计量完整性标记（`usageComplete`），以及对应启动参数中的历史预算设置：
+下表列出有公开用量观测的 16 次选中运行所记录的 Token 数（`inputTokens` / `outputTokens` / `totalTokens`）、计量完整性标记（`usageComplete`），以及对应启动参数中的历史预算设置：
 
 | 档案 | 已报告输入 Token | 已报告输出 Token | 已报告总 Token | 计量完整 | 时间上限（秒） |
 | --- | --- | --- | --- | --- | --- |
