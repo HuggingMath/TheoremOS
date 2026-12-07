@@ -25,7 +25,7 @@
   <p>
     <a href="https://github.com/HuggingMath/TheoremOS"><img alt="GitHub stars" src="https://img.shields.io/github/stars/HuggingMath/TheoremOS?style=flat&amp;labelColor=292524&amp;color=1e3a5f"></a>
     <a href="https://westlakenlp.com/"><img alt="WestlakeNLP Lab" src="https://img.shields.io/badge/Lab-WestlakeNLP-1e3a5f?style=flat&amp;labelColor=292524"></a>
-    <a href="./CHANGELOG.md"><img alt="Research preview v0.1.0-preview.1" src="https://img.shields.io/badge/preview-v0.1.0--preview.1-57534e?style=flat&amp;labelColor=292524"></a>
+    <a href="./docs/CHANGELOG.md"><img alt="Research preview v0.1.0-preview.1" src="https://img.shields.io/badge/preview-v0.1.0--preview.1-57534e?style=flat&amp;labelColor=292524"></a>
     <a href="./docs/VERIFY.md"><img alt="Lean 4.33.0" src="https://img.shields.io/badge/Lean-4.33.0-2f6f56?style=flat&amp;labelColor=292524"></a>
     <a href="https://github.com/HuggingMath/theorem-os-harness"><img alt="Workbench & CLI: AGPL-3.0-only" src="https://img.shields.io/badge/workbench%20%26%20CLI-AGPL--3.0--only-c95633?style=flat&amp;labelColor=292524"></a>
     <a href="./LICENSE"><img alt="Site & Archive License" src="https://img.shields.io/badge/site%20%26%20archive-rights%20reserved-44403c?style=flat&amp;labelColor=292524"></a>
@@ -72,7 +72,7 @@ TheoremOS pairs mathematicians with AI research agents for formal proof construc
 ```bash
 git clone https://github.com/HuggingMath/TheoremOS.git && cd TheoremOS
 elan toolchain install leanprover/lean4:v4.33.0
-lean +leanprover/lean4:v4.33.0 examples/lean-check/Submission.lean
+lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 ```
 
 </details>
@@ -209,10 +209,10 @@ Model and provenance metadata are recorded in [`accepted.json`](accepted/accepte
 | [accepted/](./accepted/) · [submitted/](./submitted/) | Lean-Eval proof packages and official submission provenance |
 | [site/data/proofs/](./site/data/proofs/) | OpenAI Math problem statements, proof files, local checks, and saved trajectories |
 | [in-progress/](./in-progress/) | Earlier drafts, some with unclosed `sorry` placeholders |
-| [proof-kits/](./proof-kits/) · [examples/](./examples/) | Standalone Dimitrov benchmark verification kit and short Lean reuse examples |
-| [docs/](./docs/) · [CHANGELOG.md](./CHANGELOG.md) | Access, verification, reuse, capability, evaluation, and release documentation |
+| [proof-kits/](./proof-kits/) | Standalone Dimitrov benchmark verification kit |
+| [docs/](./docs/) | Access, verification, [Lean examples](./docs/examples/), evaluation, and [release notes](./docs/CHANGELOG.md) |
 
-Use `python scripts/export-site.py ../theoremos-public` to export the reviewed website for local preview. Use a compatible harness checkout to build the workbench and regenerate an archive preview. [Frontend build instructions](./frontend/README.md)
+Use `python frontend/export-site.py ../theoremos-public` to export the reviewed website for local preview. Use a compatible harness checkout to build the workbench and regenerate an archive preview. [Frontend build instructions](./frontend/README.md)
 
 ---
 

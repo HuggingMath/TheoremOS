@@ -11,7 +11,7 @@ This is an inventory of archived research outputs and historical execution logs,
 You can download the structured datasets and recomputation script directly from this repository:
 
 - Datasets: [snapshot.json](../site/data/evaluation/snapshot.json), [records.csv](../site/data/evaluation/records.csv), [runs.csv](../site/data/evaluation/runs.csv), [selected-run-observations.json](../site/data/evaluation/selected-run-observations.json)
-- Script: [snapshot-evaluation.py](../scripts/snapshot-evaluation.py)
+- Script: [snapshot-evaluation.py](./snapshot-evaluation.py)
 
 Paths beginning with `data/` in the evaluation files refer to the public website layout. In a repository checkout, those files are under `site/data/`.
 
@@ -97,6 +97,6 @@ In [snapshot.json](../site/data/evaluation/snapshot.json), the following aggrega
 Run the first command from the repository root to verify that `catalog`, `accepted/accepted.json`, `submitted/official-results.json`, `process.json`, `verification.json`, proof SHA256 digests, and the CSV/JSON tables match; run the second command to regenerate the snapshot files:
 
 ```bash
-python3 scripts/snapshot-evaluation.py --check
-python3 scripts/snapshot-evaluation.py
+python3 docs/snapshot-evaluation.py --check
+python3 docs/snapshot-evaluation.py
 ```

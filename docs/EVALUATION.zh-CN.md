@@ -11,7 +11,7 @@
 读者可直接下载仓库中的结构化数据并使用脚本复算：
 
 - 数据文件：[snapshot.json](../site/data/evaluation/snapshot.json)、[records.csv](../site/data/evaluation/records.csv)、[runs.csv](../site/data/evaluation/runs.csv)、[selected-run-observations.json](../site/data/evaluation/selected-run-observations.json)
-- 复算脚本：[snapshot-evaluation.py](../scripts/snapshot-evaluation.py)
+- 复算脚本：[snapshot-evaluation.py](./snapshot-evaluation.py)
 
 评测文件中以 `data/` 开头的路径相对于官网根目录。在仓库中，相应文件位于 `site/data/`。
 
@@ -97,6 +97,6 @@
 在仓库根目录下运行以下只读命令，可核对 `catalog`、`accepted/accepted.json`、`submitted/official-results.json`、`process.json`、`verification.json`、证明文件 SHA256 与公开数据表是否一致；若去掉 `--check` 则会重新生成快照文件：
 
 ```bash
-python3 scripts/snapshot-evaluation.py --check
-python3 scripts/snapshot-evaluation.py
+python3 docs/snapshot-evaluation.py --check
+python3 docs/snapshot-evaluation.py
 ```

@@ -11,9 +11,11 @@ from zipfile import ZipFile
 
 
 PUBLIC_PATHS = (
-    "site", "accepted", "submitted", "in-progress", "proof-kits", "examples",
-    "docs", "README.md", "README.zh-CN.md", "LICENSE", "CITATION.cff", "CHANGELOG.md",
-    "scripts/snapshot-evaluation.py",
+    "site", "accepted", "submitted", "in-progress", "proof-kits",
+    "docs", "README.md", "README.zh-CN.md", "LICENSE", "CITATION.cff",
+)
+LEGACY_PUBLIC_PATHS = (
+    "examples", "CHANGELOG.md", "scripts/snapshot-evaluation.py",
 )
 
 
@@ -31,11 +33,16 @@ def main():
         ["git", "rev-parse", "--verify", "--end-of-options", f"{args.revision}^{{commit}}"],
         cwd=root, text=True,
     ).strip()
+    # The previous checkout layout already stored these files at their public paths.
+    has_root_examples = subprocess.check_output(
+        ["git", "ls-tree", "--name-only", revision, "--", "examples"], cwd=root,
+    )
+    public_paths = PUBLIC_PATHS + LEGACY_PUBLIC_PATHS if has_root_examples else PUBLIC_PATHS
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryFile() as archive, tempfile.TemporaryDirectory(dir=output.parent) as temporary:
         subprocess.run(
             ["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf",
-             "archive", "--format=zip", revision, "--", *PUBLIC_PATHS],
+             "archive", "--format=zip", revision, "--", *public_paths],
             cwd=root, stdout=archive, check=True,
         )
         staged = Path(temporary) / "public"
@@ -62,6 +69,13 @@ def main():
                         destination.write(text)
                     else:
                         shutil.copyfileobj(source, destination)
+        if (staged / "docs/snapshot-evaluation.py").is_file():
+            # Keep links to the previously published download paths working.
+            shutil.copytree(staged / "docs/examples", staged / "examples")
+            (staged / "scripts").mkdir()
+            shutil.copyfile(staged / "docs/snapshot-evaluation.py", staged / "scripts/snapshot-evaluation.py")
+            changelog = (staged / "docs/CHANGELOG.md").read_bytes()
+            (staged / "CHANGELOG.md").write_bytes(changelog.replace(b"](./", b"](docs/").replace(b"](../", b"]("))
         staged.rename(output)
     print(f"Exported {revision} to {output}")
 

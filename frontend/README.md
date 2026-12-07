@@ -16,11 +16,11 @@ Use `web` to produce `web/` and `web-report/`, or `site` for a preview in `site/
 The product checkout stores the reviewed pages, assets, and data under [`site/`](../site/). Export a committed revision and serve the output directory to preview the public paths.
 
 ```sh
-python scripts/export-site.py ../theoremos-public
+python frontend/export-site.py ../theoremos-public
 python -m http.server 8000 --bind 127.0.0.1 --directory ../theoremos-public
 ```
 
-The export takes a new output directory and uses `HEAD` by default. Select a specific commit with `--revision`. It places the contents of `site/` at the export root and includes the public proof packages at their existing paths. Use the export directory as the static asset root for the `theoremos.top` Cloudflare Worker. GitHub Pages redirects visitors from [`pages-redirect`](https://github.com/HuggingMath/TheoremOS/tree/pages-redirect).
+The export takes a new output directory and uses `HEAD` by default. Select a specific commit with `--revision`. It places the contents of `site/` at the export root and includes the public proof packages at their existing paths. The export also serves the Lean examples, evaluation script, and changelog at their previous public URLs. Use the export directory as the static asset root for the `theoremos.top` Cloudflare Worker. GitHub Pages redirects visitors from [`pages-redirect`](https://github.com/HuggingMath/TheoremOS/tree/pages-redirect).
 
 ### Regenerate a website preview from the harness
 
