@@ -10,7 +10,7 @@ TheoremOS 是面向数学研究者的云端协作系统，支持自然语言、$
 
 当前云端内测采用邮箱白名单机制。首次使用前，请通过 [GitHub Early Access 申请表单](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml)提交公开的研究用途说明（切勿在公开 Issue 中填写任何 API Key 或敏感信息；具体登录邮箱将在审核回复后私下确认，详见 [`ACCESS.md`](ACCESS.md)）。
 
-邮箱加入白名单后，访问云端工作台 [https://app.theoremos.top/](https://app.theoremos.top/)。第一步，在登录界面输入白名单邮箱并完成 5 位数字图形验证码，点击发送验证码；第二步，查收邮件并在随后出现的输入框中填入 6 位邮箱验证码完成登录（首次登录或协议更新时需勾选同意服务条款）。
+邮箱加入白名单后，访问云端工作台 [https://app.huggingmath.com/](https://app.huggingmath.com/)。第一步，在登录界面输入白名单邮箱并完成 5 位数字图形验证码，点击发送验证码；第二步，查收邮件并在随后出现的输入框中填入 6 位邮箱验证码完成登录（首次登录或协议更新时需勾选同意服务条款）。
 
 ![TheoremOS 中文登录界面第一步，展示邮箱输入框、5位数字图形验证码与发送验证码按钮](../frontend/published/assets/guide/login-zh.png)
 
@@ -64,7 +64,7 @@ TheoremOS 是面向数学研究者的云端协作系统，支持自然语言、$
 
 ### 可选分支：独立生成题面，再带入研究草稿
 
-首页的“共同推进”已包含题意确认与初始计划批准。若只需单独生成和确认题面，也可使用独立的**题面形式化页面**：[https://app.theoremos.top/formalize.html](https://app.theoremos.top/formalize.html)。
+首页的“共同推进”已包含题意确认与初始计划批准。若只需单独生成和确认题面，也可使用独立的**题面形式化页面**：[https://app.huggingmath.com/formalize.html](https://app.huggingmath.com/formalize.html)。
 
 1. **独立配置与生成**：该页面**不继承首页的模型与预算设置**，默认使用平台默认模型与统一的 TheoremOS 数学环境，形式化的时间与 Token 默认不限。可设置推理强度与预算上限，填入 API Key，输入题目后点击 **“生成 Lean 陈述”**。
 2. **核对与确认**：生成完成后，对照原题、Lean 代码与独立回译说明。确认无误后，勾选确认框以启用并点击 **“确认陈述”**，随后点击下一步出现的 **“带入研究草稿”**。
@@ -101,7 +101,7 @@ TheoremOS 是面向数学研究者的云端协作系统，支持自然语言、$
 * **提示邮箱未开通权限**：请先通过 [Early Access 表单](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml)提交申请，待审核回复并私下确认邮箱加入白名单后再登录。
 * **Key 或模型检查/调用失败**：请确认所填 API Key 与下拉所选的“模型服务商”严格对应，且所填模型名称在该服务商处支持 Responses API。
 * **预算达到上限停止**：检查当前已完成的中间引理与探索进展，再决定是调高预算继续研究还是调整证明方向。
-* **生成的形式化题意偏离原意**：在“共同推进”的题意确认步骤修改原题中的假设或类型定义，再生成并核对陈述；也可使用独立 [`formalize.html`](https://app.theoremos.top/formalize.html) 页面。
+* **生成的形式化题意偏离原意**：在“共同推进”的题意确认步骤修改原题中的假设或类型定义，再生成并核对陈述；也可使用独立 [`formalize.html`](https://app.huggingmath.com/formalize.html) 页面。
 
 ---
 想了解系统在真实科研问题上的表现，请阅读[平面 Anderson 算子谱案例研究](CASE-STUDY.zh-CN.md)。如有学术合作意向，欢迎联系 `liuzhenhao@westlake.edu.cn`。

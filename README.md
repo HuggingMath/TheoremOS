@@ -62,7 +62,7 @@ TheoremOS pairs mathematicians with AI research agents for formal proof construc
 | --- | --- | --- |
 | **Browse verified proofs & trajectories** | [Proof Archive (EN)](https://theoremos.huggingmath.com/en/archive.html) · [中文档案](https://theoremos.huggingmath.com/archive.html) · [Case Study](./docs/CASE-STUDY.md) | Browser only (no account required) |
 | **Verify a proof locally** | [Verification Guide](./docs/VERIFY.md) · [Dimitrov Proof Kit](./proof-kits/dimitrov/README.md) | Local Lean / Python / Git (no API key) |
-| **Start an online research task** | [Request Access](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) · [Workbench](https://app.theoremos.top/) · [First-Task Guide](./docs/GETTING-STARTED.md) | Allowlisted email &amp; BYOK Responses API key |
+| **Start an online research task** | [Request Access](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) · [Workbench](https://app.huggingmath.com/) · [First-Task Guide](./docs/GETTING-STARTED.md) | Allowlisted email &amp; BYOK Responses API key |
 | **Run locally or replace M1–M5 policies** | [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) · [Capabilities](./docs/CAPABILITIES.md) | Local TypeScript / Lean runtime (`AGPL-3.0-only`) |
 | **Reuse an archived lemma** | [Proof Reuse Guide](./docs/PROOF-REUSE.md) | Local Lean 4 workspace |
 
