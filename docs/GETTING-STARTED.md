@@ -10,7 +10,7 @@ This tutorial walks through the current workbench interface using a simple natur
 
 The cloud beta currently operates on an email allowlist. To request access, submit a brief public description of your intended research use via the [GitHub Early Access form](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml). Do not include any API keys or private credentials in the public issue; your login email will be confirmed privately following review (see [`ACCESS.md`](ACCESS.md) for details).
 
-Once your email is allowlisted, open [https://app.theoremos.top/](https://app.theoremos.top/). In the first step, enter your allowlisted email address, complete the 5-digit graphic captcha, and request a verification code. In the second step, enter the 6-digit verification code sent to your inbox to sign in (accepting the terms of service when prompted).
+Once your email is allowlisted, open [https://app.huggingmath.com/](https://app.huggingmath.com/). In the first step, enter your allowlisted email address, complete the 5-digit graphic captcha, and request a verification code. In the second step, enter the 6-digit verification code sent to your inbox to sign in (accepting the terms of service when prompted).
 
 ![TheoremOS English login screen step one showing the email input field, 5-digit graphic captcha, and button to send the verification code](../frontend/published/assets/guide/login-en.png)
 
@@ -64,7 +64,7 @@ Pay close attention to types (e.g., $`\mathbb{N}`$ vs. $`\mathbb{Z}`$), hypothes
 
 ### Optional Workflow: Formalize Separately, Then Import a Research Draft
 
-"Work together" on the home page already includes statement confirmation and initial plan approval. To generate and confirm a statement separately, use the standalone **Statement Formalization page** at [https://app.theoremos.top/formalize.html](https://app.theoremos.top/formalize.html).
+"Work together" on the home page already includes statement confirmation and initial plan approval. To generate and confirm a statement separately, use the standalone **Statement Formalization page** at [https://app.huggingmath.com/formalize.html](https://app.huggingmath.com/formalize.html).
 
 1. **Standalone Configuration**: This page **does not inherit model or budget settings from the home page**. It uses the platform default model and the unified TheoremOS mathematics environment, with unlimited formalization time and tokens by default. Set your reasoning effort and any budget limits, enter your API key, and click **"Generate Lean statement"**.
 2. **Review and Confirm**: Compare your original prompt against the generated Lean code and independent back-translation. Check the confirmation box to enable and click **"Confirm statement"**, then click **"Use in research draft"** in the next step.
@@ -101,7 +101,7 @@ TheoremOS provides three download options depending on what you need to archive 
 * **Email not authorized**: Submit an application via the [Early Access form](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) and wait for private email confirmation before signing in.
 * **Key or model check/call fails**: Verify that your API key matches the exact **"Model provider"** selected in the dropdown and that the specified model supports the Responses API.
 * **Budget limit reached**: Inspect the current progress and intermediate lemmas before deciding whether to continue research with a higher budget or adjust your mathematical direction.
-* **The formal statement changes the intended meaning**: Edit assumptions or types at the statement confirmation step in "Work together", then generate and review the statement again. The standalone [`formalize.html`](https://app.theoremos.top/formalize.html) page is also available.
+* **The formal statement changes the intended meaning**: Edit assumptions or types at the statement confirmation step in "Work together", then generate and review the statement again. The standalone [`formalize.html`](https://app.huggingmath.com/formalize.html) page is also available.
 
 ---
 To see how TheoremOS handles a research-level formalization in mathematical physics, read the [Planar Anderson Operator Case Study](CASE-STUDY.md). For research collaboration inquiries, contact `liuzhenhao@westlake.edu.cn`.
