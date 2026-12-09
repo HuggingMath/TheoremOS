@@ -300,7 +300,7 @@ try {
   // The palette's feedback command opens the prefilled site form in a new tab.
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+K' : 'Control+K');
   await page.locator('#command-palette[open] input').fill('反馈');
-  await context.route('https://theoremos.top/**', route =>
+  await context.route('https://theoremos.huggingmath.com/**', route =>
     route.fulfill({ status: 200, contentType: 'text/html', body: '<title>feedback</title>' }),
   );
   const [feedbackTab] = await Promise.all([

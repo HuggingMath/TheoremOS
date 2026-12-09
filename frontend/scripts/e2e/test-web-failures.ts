@@ -217,7 +217,7 @@ try {
   );
   // A failure on our side links to the prefilled public feedback form, which never carries the run or the task.
   const feedback = new URL((await page.locator('#detail-panel [data-feedback-link]').getAttribute('href'))!);
-  assert.equal(`${feedback.origin}${feedback.pathname}`, 'https://theoremos.top/feedback.html');
+  assert.equal(`${feedback.origin}${feedback.pathname}`, 'https://theoremos.huggingmath.com/feedback.html');
   assert.equal(feedback.searchParams.get('area'), 'workbench');
   assert.equal(feedback.searchParams.get('kind'), 'bug');
   assert.match(feedback.searchParams.get('environment')!, /^TheoremOS workbench · .+ · failure: environment$/u);

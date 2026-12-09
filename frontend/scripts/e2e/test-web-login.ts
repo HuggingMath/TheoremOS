@@ -101,7 +101,7 @@ try {
     .evaluateAll(links => links.map(link => (link as HTMLAnchorElement).href));
   assert.equal(footer.length, 1);
   assert.ok(
-    footer.every(href => href.startsWith('https://theoremos.top/')),
+    footer.every(href => href.startsWith('https://theoremos.huggingmath.com/')),
     `Login footer links leave the site: ${footer}`,
   );
   assert.ok(
@@ -112,12 +112,12 @@ try {
     accessLink = access.getByRole('link');
   assert.equal(await access.isVisible(), true, 'Allowlist visitors need a way to request access');
   assert.equal(await accessLink.innerText(), '申请内测');
-  assert.equal(await accessLink.getAttribute('href'), 'https://theoremos.top/#start');
+  assert.equal(await accessLink.getAttribute('href'), 'https://theoremos.huggingmath.com/#start');
   await page.locator('#locale-switch').click();
   await page.locator('#send-code:enabled').waitFor();
   assert.equal(await access.locator('span').innerText(), 'Need beta access?');
   assert.equal(await accessLink.innerText(), 'Request access');
-  assert.equal(await accessLink.getAttribute('href'), 'https://theoremos.top/en/#start');
+  assert.equal(await accessLink.getAttribute('href'), 'https://theoremos.huggingmath.com/en/#start');
   await page.locator('#locale-switch').click();
   await page.locator('#send-code:enabled').waitFor();
   const previousSignup = config.auth!.signup;

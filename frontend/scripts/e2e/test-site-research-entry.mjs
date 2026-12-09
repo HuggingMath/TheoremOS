@@ -52,7 +52,7 @@ try {
       page.on('response', response => {
         if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
       });
-      await page.route('https://app.theoremos.top/**', route => {
+      await page.route('https://app.huggingmath.com/**', route => {
         landings.push(route.request().url());
         return route.fulfill({
           contentType: 'text/html',
@@ -76,7 +76,7 @@ try {
         assert.ok(bounds.height >= 44);
         await link.click();
         const actual = new URL(page.url());
-        assert.equal(actual.origin, 'https://app.theoremos.top');
+        assert.equal(actual.origin, 'https://app.huggingmath.com');
         assert.equal(actual.searchParams.get('entry'), kind);
         assert.equal(actual.searchParams.get('template'), kind === 'statement' ? 'add-zero' : 'polynomial');
         assert.equal(actual.searchParams.get('environment'), 'mathlib');

@@ -427,7 +427,7 @@ try {
     assert.equal(await page.locator('[data-umami-event="request-access-hero"]').getAttribute('href'), '#start');
     assert.equal(
       await page.locator('[data-umami-event="open-workbench-hero"]').getAttribute('href'),
-      'https://app.theoremos.top/',
+      'https://app.huggingmath.com/',
     );
     assert.match(await page.locator('#featured-proof').innerText(), /Official Lean-Eval pass/);
     const original = catalog.records.find(record => record.id === 'dimitrov');
@@ -450,7 +450,7 @@ try {
     assert.equal(await page.locator('[data-umami-event="request-access-hero"]').getAttribute('href'), '#start');
     assert.equal(
       await page.locator('[data-umami-event="open-workbench-hero"]').getAttribute('href'),
-      'https://app.theoremos.top/',
+      'https://app.huggingmath.com/',
     );
     assert.equal(await page.locator('[data-umami-event="open-workbench-hero"]').isVisible(), true);
     assert.equal(await page.locator('.nav-start').getAttribute('href'), '#start');
@@ -460,7 +460,7 @@ try {
     );
     assert.equal(
       await page.locator('#start a[data-umami-event="open-workbench"]').getAttribute('href'),
-      'https://app.theoremos.top/',
+      'https://app.huggingmath.com/',
     );
     const apply = page.locator('#start a[data-umami-event="apply-github"]');
     assert.equal(
@@ -701,7 +701,7 @@ try {
     assert.equal(toEnglish.replace(/index\.html$/, ''), base + en);
     assert.equal(
       await page.locator(`link[rel="alternate"][hreflang="en"]`).getAttribute('href'),
-      `https://theoremos.top/${en}`,
+      `https://theoremos.huggingmath.com/${en}`,
     );
     await page.goto(hosted + en);
     if (zh !== 'privacy.html')

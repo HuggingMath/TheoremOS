@@ -522,7 +522,7 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
               </button>
               <a
                 class="text-button"
-                href={`https://theoremos.top/${language === 'en' ? 'en/' : ''}archive.html#view=quickstart`}
+                href={`https://theoremos.huggingmath.com/${language === 'en' ? 'en/' : ''}archive.html#view=quickstart`}
                 target="_blank"
                 rel="noreferrer"
               >
