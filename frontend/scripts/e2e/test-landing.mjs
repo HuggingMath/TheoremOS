@@ -107,11 +107,11 @@ const checkStart = async page => {
   assert.equal(await page.locator('[data-umami-event="request-access-hero"]').getAttribute('href'), '#start');
   assert.equal(
     await page.locator('[data-umami-event="open-workbench-hero"]').getAttribute('href'),
-    'https://app.theoremos.top/',
+    'https://app.huggingmath.com/',
   );
   const open = start.locator('[data-umami-event="open-workbench"]');
   assert.ok((await open.innerText()).trim(), 'The workbench link has an accessible label');
-  assert.equal(await open.getAttribute('href'), 'https://app.theoremos.top/');
+  assert.equal(await open.getAttribute('href'), 'https://app.huggingmath.com/');
   const apply = start.locator('[data-umami-event="apply-github"]');
   assert.match(await apply.innerText(), /申请|内测/);
   assert.equal(
@@ -460,7 +460,7 @@ const checkHomepageFacts = async page => {
   assert.equal(await page.locator('[data-umami-event="request-access-hero"]').getAttribute('href'), '#start');
   assert.equal(
     await page.locator('[data-umami-event="open-workbench-hero"]').getAttribute('href'),
-    'https://app.theoremos.top/',
+    'https://app.huggingmath.com/',
   );
 };
 const checkMobileComponentTabs = async (page, label) => {
