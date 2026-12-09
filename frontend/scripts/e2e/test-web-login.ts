@@ -90,7 +90,7 @@ try {
   assert.equal(guidePage.status(), 200);
   assert.match(await guidePage.text(), /<h1>使用说明<\/h1>/u);
   const legal = await page
-    .locator('.login-footer a:not([data-guide]):not([data-feedback])')
+    .locator('.login-footer :is(a[href="terms.html"], a[href="privacy.html"])')
     .evaluateAll(links => links.map(link => (link as HTMLAnchorElement).href));
   assert.deepEqual(legal, [`${origin}/terms.html`, `${origin}/privacy.html`]);
   const termsPage = await page.request.get(legal[0]);
@@ -113,11 +113,19 @@ try {
   assert.equal(await access.isVisible(), true, 'Allowlist visitors need a way to request access');
   assert.equal(await accessLink.innerText(), '申请内测');
   assert.equal(await accessLink.getAttribute('href'), 'https://theoremos.huggingmath.com/#start');
+  assert.equal(
+    await page.getByRole('link', { name: 'HuggingMath 社区' }).getAttribute('href'),
+    'https://huggingmath.com/',
+  );
   await page.locator('#locale-switch').click();
   await page.locator('#send-code:enabled').waitFor();
   assert.equal(await access.locator('span').innerText(), 'Need beta access?');
   assert.equal(await accessLink.innerText(), 'Request access');
   assert.equal(await accessLink.getAttribute('href'), 'https://theoremos.huggingmath.com/en/#start');
+  assert.equal(
+    await page.getByRole('link', { name: 'HuggingMath community' }).getAttribute('href'),
+    'https://huggingmath.com/',
+  );
   await page.locator('#locale-switch').click();
   await page.locator('#send-code:enabled').waitFor();
   const previousSignup = config.auth!.signup;
