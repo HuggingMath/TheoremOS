@@ -7,7 +7,7 @@
 ## English
 
 ### 1. Online Cloud Workbench (Research Preview)
-- **Entry**: [https://app.theoremos.top/](https://app.theoremos.top/) (Website: [https://theoremos.top/en/](https://theoremos.top/en/))
+- **Entry**: [https://app.theoremos.top/](https://app.theoremos.top/) (Website: [https://theoremos.huggingmath.com/en/](https://theoremos.huggingmath.com/en/))
 - **How to Apply & Sign In**:
   1. Submit an [Early Access Request Issue](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) or email **[liuzhenhao@westlake.edu.cn](mailto:liuzhenhao@westlake.edu.cn)** briefly describing your intended research use (links to target problems or drafts are optional).
   2. After review, follow the reply instructions to privately confirm your email address.
@@ -27,7 +27,7 @@
 ## 中文
 
 ### 1. 云端工作台（研究内测）
-- **访问入口**：[https://app.theoremos.top/](https://app.theoremos.top/)（产品官网：[https://theoremos.top/](https://theoremos.top/)）
+- **访问入口**：[https://app.theoremos.top/](https://app.theoremos.top/)（产品官网：[https://theoremos.huggingmath.com/](https://theoremos.huggingmath.com/)）
 - **申请与登录步骤**：
   1. 通过 [GitHub 内测申请表单](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) 或发送邮件至 **[liuzhenhao@westlake.edu.cn](mailto:liuzhenhao@westlake.edu.cn)** 简要说明您的研究用途（拟研究题目或草稿链接可选填）。
   2. 申请审核通过后，按回复指引私下确认需要开通的邮箱地址。

@@ -14,8 +14,8 @@
   </p>
   <p>
     <a href="https://github.com/HuggingMath/TheoremOS"><strong>⭐ 点赞收藏</strong></a> ·
-    <a href="https://theoremos.top/">产品官网</a> ·
-    <a href="https://theoremos.top/archive.html">证明档案</a> ·
+    <a href="https://theoremos.huggingmath.com/">产品官网</a> ·
+    <a href="https://theoremos.huggingmath.com/archive.html">证明档案</a> ·
     <a href="https://github.com/HuggingMath/theorem-os-harness">工作台与 CLI 源码</a> ·
     <a href="./docs/ACCESS.md">访问说明</a> ·
     <a href="./docs/VERIFY.zh-CN.md">本地复核</a> ·
@@ -30,7 +30,7 @@
     <a href="./LICENSE"><img alt="官网与档案许可" src="https://img.shields.io/badge/site%20%26%20archive-rights%20reserved-44403c?style=flat&amp;labelColor=292524"></a>
   </p>
   <br>
-  <a href="https://theoremos.top/">
+  <a href="https://theoremos.huggingmath.com/">
     <img src="./frontend/published/assets/TheoremOS-cover-v4.png" alt="TheoremOS 协同科研：五个可替换研究模块与四步 Lean 独立核验回放" width="100%">
   </a>
 </div>
@@ -50,7 +50,7 @@ TheoremOS 致力于与数学研究者协同构造严谨的形式化证明：由�
 
 | 仓库 | 定位与内容 | 许可证 |
 | --- | --- | --- |
-| [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) | [项目官网](https://theoremos.top/)、29 条公开证明档案、Dimitrov 独立复核包与双语文档 | [保留权利](./LICENSE) |
+| [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) | [项目官网](https://theoremos.huggingmath.com/)、29 条公开证明档案、Dimitrov 独立复核包与双语文档 | [保留权利](./LICENSE) |
 | [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) | 开源网页工作台、命令行工具（`bun run math`）与 M1–M5 可替换组件 | [AGPL-3.0-only](https://github.com/HuggingMath/theorem-os-harness/blob/main/LICENSE) |
 
 ---
@@ -59,7 +59,7 @@ TheoremOS 致力于与数学研究者协同构造严谨的形式化证明：由�
 
 | 你想做什么 | 从哪里开始 | 需要准备 |
 | --- | --- | --- |
-| **免账号浏览已验证证明与过程** | [中文证明档案](https://theoremos.top/archive.html) · [English](https://theoremos.top/en/archive.html) · [案例研究](./docs/CASE-STUDY.zh-CN.md) | 浏览器即可（无需账号） |
+| **免账号浏览已验证证明与过程** | [中文证明档案](https://theoremos.huggingmath.com/archive.html) · [English](https://theoremos.huggingmath.com/en/archive.html) · [案例研究](./docs/CASE-STUDY.zh-CN.md) | 浏览器即可（无需账号） |
 | **在本地独立复核证明** | [Lean 复核指引](./docs/VERIFY.zh-CN.md) · [Dimitrov 复核包](./proof-kits/dimitrov/README.zh-CN.md) | 本地 Lean / Python / Git（无需模型 Key） |
 | **在云端工作台发起研究任务** | [申请内测](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) · [登录工作台](https://app.theoremos.top/) · [首次使用教程](./docs/GETTING-STARTED.zh-CN.md) | 白名单邮箱与支持 Responses API 的模型 Key |
 | **本地部署或替换 M1–M5 策略** | [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) · [能力与开放范围](./docs/CAPABILITIES.zh-CN.md) | 本地 TypeScript / Lean 运行环境（`AGPL-3.0-only`） |
@@ -206,7 +206,7 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
   year    = {2026},
   month   = nov,
   note    = {WestlakeNLP, Westlake University},
-  url     = {https://theoremos.top/}
+  url     = {https://theoremos.huggingmath.com/}
 }
 ```
 

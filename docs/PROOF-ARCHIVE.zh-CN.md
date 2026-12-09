@@ -1,6 +1,6 @@
 # 证明档案索引
 
-[English](PROOF-ARCHIVE.md) · [仓库首页](../README.zh-CN.md) · [浏览在线档案](https://theoremos.top/archive.html)
+[English](PROOF-ARCHIVE.md) · [仓库首页](../README.zh-CN.md) · [浏览在线档案](https://theoremos.huggingmath.com/archive.html)
 
 <a name="lean-eval-records"></a>
 
