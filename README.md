@@ -15,8 +15,8 @@
   </p>
   <p>
     <a href="https://github.com/HuggingMath/TheoremOS"><strong>⭐ Star</strong></a> ·
-    <a href="https://theoremos.top/en/">Website</a> ·
-    <a href="https://theoremos.top/en/archive.html">Proof Archive</a> ·
+    <a href="https://theoremos.huggingmath.com/en/">Website</a> ·
+    <a href="https://theoremos.huggingmath.com/en/archive.html">Proof Archive</a> ·
     <a href="https://github.com/HuggingMath/theorem-os-harness">Workbench &amp; CLI Source</a> ·
     <a href="./docs/ACCESS.md">Access Guide</a> ·
     <a href="./docs/VERIFY.md">Verify Locally</a> ·
@@ -31,7 +31,7 @@
     <a href="./LICENSE"><img alt="Site & Archive License" src="https://img.shields.io/badge/site%20%26%20archive-rights%20reserved-44403c?style=flat&amp;labelColor=292524"></a>
   </p>
   <br>
-  <a href="https://theoremos.top/en/">
+  <a href="https://theoremos.huggingmath.com/en/">
     <img src="./frontend/published/assets/TheoremOS-cover-v4.png" alt="TheoremOS — Working alongside mathematicians: five replaceable research modules and four-step preset Lean verification replay" width="100%">
   </a>
 </div>
@@ -51,7 +51,7 @@ TheoremOS pairs mathematicians with AI research agents for formal proof construc
 
 | Repository | Scope | License |
 | --- | --- | --- |
-| [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) | Product site ([theoremos.top](https://theoremos.top/en/)), 29 archived proof records, Dimitrov proof kit &amp; docs | [Rights reserved](./LICENSE) |
+| [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) | Product site ([theoremos.top](https://theoremos.huggingmath.com/en/)), 29 archived proof records, Dimitrov proof kit &amp; docs | [Rights reserved](./LICENSE) |
 | [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) | Open-source web workbench, CLI runner (`bun run math`), and M1–M5 modules | [AGPL-3.0-only](https://github.com/HuggingMath/theorem-os-harness/blob/main/LICENSE) |
 
 ---
@@ -60,7 +60,7 @@ TheoremOS pairs mathematicians with AI research agents for formal proof construc
 
 | What you want to do | Where to start | What you need |
 | --- | --- | --- |
-| **Browse verified proofs & trajectories** | [Proof Archive (EN)](https://theoremos.top/en/archive.html) · [中文档案](https://theoremos.top/archive.html) · [Case Study](./docs/CASE-STUDY.md) | Browser only (no account required) |
+| **Browse verified proofs & trajectories** | [Proof Archive (EN)](https://theoremos.huggingmath.com/en/archive.html) · [中文档案](https://theoremos.huggingmath.com/archive.html) · [Case Study](./docs/CASE-STUDY.md) | Browser only (no account required) |
 | **Verify a proof locally** | [Verification Guide](./docs/VERIFY.md) · [Dimitrov Proof Kit](./proof-kits/dimitrov/README.md) | Local Lean / Python / Git (no API key) |
 | **Start an online research task** | [Request Access](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) · [Workbench](https://app.theoremos.top/) · [First-Task Guide](./docs/GETTING-STARTED.md) | Allowlisted email &amp; BYOK Responses API key |
 | **Run locally or replace M1–M5 policies** | [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) · [Capabilities](./docs/CAPABILITIES.md) | Local TypeScript / Lean runtime (`AGPL-3.0-only`) |
@@ -207,7 +207,7 @@ The frontend source and the harness use `AGPL-3.0-only`. The repository's publis
   year    = {2026},
   month   = nov,
   note    = {WestlakeNLP, Westlake University},
-  url     = {https://theoremos.top/}
+  url     = {https://theoremos.huggingmath.com/}
 }
 ```
 

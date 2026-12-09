@@ -1,6 +1,6 @@
 # Proof archive index
 
-[Simplified Chinese](PROOF-ARCHIVE.zh-CN.md) · [Repository README](../README.md) · [Browse the online archive](https://theoremos.top/en/archive.html)
+[Simplified Chinese](PROOF-ARCHIVE.zh-CN.md) · [Repository README](../README.md) · [Browse the online archive](https://theoremos.huggingmath.com/en/archive.html)
 
 <a name="lean-eval-records"></a>
 
