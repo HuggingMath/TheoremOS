@@ -193,6 +193,7 @@ function Topbar(props: TopbarProps) {
             <a id="open-classics" href={classicLibraryUrl} target="_blank" rel="noopener">
               {t('经典题库')} <Icon name="arrow-up-right" />
             </a>
+            <a href="https://huggingmath.com/">{t('HuggingMath 社区')}</a>
           </nav>
           <div class="navigation-actions">
             <button
