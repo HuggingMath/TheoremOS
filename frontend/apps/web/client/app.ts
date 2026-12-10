@@ -6835,8 +6835,7 @@ function renderShareState(error = '') {
   communityLean.parentElement!.hidden = leanVersion === undefined;
   if (source && leanVersion !== undefined) {
     communityLean.href = exactLeanUrl({ ...source, leanVersion });
-    communityLean.textContent =
-      locale === 'en' ? `HuggingMath · Lean statement v${leanVersion}` : `HuggingMath · Lean 陈述 v${leanVersion}`;
+    communityLean.textContent = `HuggingMath · ${t('Lean 陈述')} v${leanVersion}`;
   }
   send.hidden = !link || !source;
   if (link && source) {
