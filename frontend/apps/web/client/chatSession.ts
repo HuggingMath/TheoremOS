@@ -45,6 +45,7 @@ import {
   type ChatOriginalBackup,
 } from './chatDraft';
 import { libraryReferenceId, withLibraryReferences, type ChatLibraryReference } from './chatReference';
+import type { HuggingMathProblemSource } from '../huggingMathProblem';
 import type { ProblemDraftValue } from '../problemDraftTypes';
 import type { ProblemDraftPanelProps } from './problemDrafts';
 import {
@@ -126,6 +127,7 @@ export class ChatSession {
   private formalizations: WebFormalization[] = [];
   private capabilitiesRevision = 0;
   private draft = '';
+  private communityDraft?: { text: string; source: HuggingMathProblemSource };
   private references: ChatLibraryReference[] = [];
   private editedProblem = readEditedProblemId(new URLSearchParams(location.search));
   private originalBackup?: ChatOriginalBackup;
@@ -438,8 +440,10 @@ export class ChatSession {
       participation: this.participation,
       ...structuredClone(this.budgets),
     };
+    const source = this.communitySource(this.draft);
     const draft: ChatDraft = {
       text: this.draft,
+      ...(source ? { communitySource: source } : {}),
       settings,
       ...(!this.currentId && this.originalBackup ? { originalBackup: this.originalBackup } : {}),
       ...(this.guidanceDraft ? { guidanceDraft: this.guidanceDraft } : {}),
@@ -519,6 +523,7 @@ export class ChatSession {
         /* In-memory drafts remain available. */
       }
     this.references = draft?.references ?? [];
+    this.communityDraft = draft?.communitySource ? { text: draft.text, source: draft.communitySource } : undefined;
     if (draft?.settings) {
       const {
         providerId,
@@ -810,7 +815,10 @@ export class ChatSession {
     this.keyNotice = '';
     this.startingResearch = false;
     this.clearConnection();
-    if (reset) this.references = [];
+    if (reset) {
+      this.references = [];
+      this.communityDraft = undefined;
+    }
     this.draft = reset ? '' : this.restoredDraft('home');
     if (reset) {
       this.pendingMessage = undefined;
@@ -870,10 +878,15 @@ export class ChatSession {
     this.draw();
     this.focus();
   }
+  private communitySource(text: string) {
+    return this.communityDraft?.text === text ? this.communityDraft.source : undefined;
+  }
   problemDraft(): Extract<ProblemDraftValue, { mode: 'natural' }> {
+    const source = this.communitySource(this.draft);
     return {
       mode: 'natural',
       text: this.draft,
+      ...(source ? { communitySource: source } : {}),
       settings: {
         providerId: this.providerId,
         model: this.model,
@@ -901,6 +914,7 @@ export class ChatSession {
     this.budgets = { maxRunSeconds, maxTotalTokens, research: { ...research } };
     this.hasDraftSettings = true;
     this.draft = value.text;
+    this.communityDraft = value.communitySource ? { text: value.text, source: value.communitySource } : undefined;
     this.apiKey = '';
     this.clearConnection();
     this.rememberDraft();
@@ -910,7 +924,11 @@ export class ChatSession {
   private keepOriginal() {
     if (!this.currentId && this.draft.trim() && !this.originalBackup) {
       const value = this.problemDraft();
-      this.originalBackup = { text: value.text, settings: value.settings };
+      this.originalBackup = {
+        text: value.text,
+        settings: value.settings,
+        communitySource: value.communitySource,
+      };
     }
   }
   private recoverOriginal() {
@@ -929,25 +947,27 @@ export class ChatSession {
       this.budgets = { maxRunSeconds, maxTotalTokens, research: { ...research } };
     }
     this.draft = backup.text;
+    this.communityDraft = backup.communitySource ? { text: backup.text, source: backup.communitySource } : undefined;
     this.apiKey = '';
     this.clearConnection();
     this.rememberDraft();
     this.draw();
     this.focus();
   }
-  fillOriginal(original: string) {
+  fillOriginal(original: string, source?: HuggingMathProblemSource) {
     if (original !== this.draft) this.keepOriginal();
     this.quotedDrafts.delete(this.draftId);
+    this.communityDraft = source ? { text: original, source } : undefined;
     this.draft = original;
     this.rememberDraft();
     this.draw();
     this.focus();
   }
-  prepareOriginal(original: string, _environment: 'standard' | 'mathlib') {
+  prepareOriginal(original: string, _environment: 'standard' | 'mathlib', source?: HuggingMathProblemSource) {
     this.home(false);
     this.keepOriginal();
     if (!this.submissionIdentity.unresolved) this.environment = webTaskEnvironment;
-    this.fillOriginal(original);
+    this.fillOriginal(original, source);
     requestAnimationFrame(() =>
       this.composer
         .querySelector<HTMLTextAreaElement>('textarea')
@@ -1496,7 +1516,14 @@ export class ChatSession {
           ...this.budgets,
           ...(this.requestedParticipation() === 'guided' ? { humanReview: true } : {}),
         };
-        const input = { original: text, ...settings, apiKey: key, solve: true };
+        const source = this.communitySource(text);
+        const input = {
+          original: text,
+          ...(source ? { communitySource: source } : {}),
+          ...settings,
+          apiKey: key,
+          solve: true,
+        };
         let formalization = seed;
         if (!formalization) {
           requestId = await this.submissionIdentity.prepare(input);

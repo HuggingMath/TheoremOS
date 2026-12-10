@@ -79,8 +79,8 @@ const input = (task: string): WebRunInput => ({
   task,
   maxTurns: 4,
   maxRunSeconds: 120,
-  workers: 2,
-  coordination: 'cooperative',
+  workers: 1,
+  coordination: 'independent',
 });
 const mark = (check: string) => console.log(`PASS ${check}`);
 async function finished(page: Page, id: string) {
@@ -178,6 +178,37 @@ try {
   await reader.goto(`${origin}/share.html#short`);
   await reader.locator('#share-missing-text', { hasText: '链接不完整' }).waitFor();
   mark('stopping the share ends the link at once, and a damaged link explains itself');
+
+  const community = await postRun({ page }, input('community'));
+  await finished(page, community.id);
+  const session = (await owner.cookies()).find(cookie => cookie.name === 'theoremos_session')!;
+  const communityRun = service.jobs.get(session.value, community.id)!;
+  const communitySource = { id: 'res_0123456789abcdef01234567', version: 3, contentSha256: 'b'.repeat(64) };
+  communityRun.formalization = {
+    id: 'fixture-formalization',
+    original: 'Prove True.',
+    evidenceSha256: 'a'.repeat(64),
+    confirmedAt: new Date().toISOString(),
+    confirmation: 'manual',
+    communitySource,
+  };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, community.id);
+  await page.locator('[data-action="share-run"]').click();
+  const communityLink = page.locator('#share-to-huggingmath');
+  await communityLink.waitFor({ state: 'hidden' });
+  await page.locator('#create-share').click();
+  await communityLink.waitFor();
+  const target = new URL((await communityLink.getAttribute('href'))!);
+  const share = new URL(await page.locator('#share-url').inputValue());
+  assert.equal(target.origin, 'https://huggingmath.com');
+  assert.equal(target.pathname, `/problems/${communitySource.id}/results/new`);
+  assert.equal(target.searchParams.get('version'), '3');
+  assert.equal(target.searchParams.get('share'), share.hash.slice(1));
+  await page.locator('#stop-share').click();
+  await communityLink.waitFor({ state: 'hidden' });
+  mark('an accepted community result can open its exact Statement discussion form while the share is active');
+
 
   // Public snapshots may have automatic, manual or legacy confirmation. Render each without upgrading its meaning.
   const original = '证明真命题 True 成立。 <img src=x onerror="window.shareInjected=true">';

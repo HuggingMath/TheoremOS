@@ -69,7 +69,7 @@ import type {
 } from '../shared';
 import { accountLogin, loginHref, retiredResearchCoordinationCode } from '../shared';
 import { webTaskEnvironment } from '../environment';
-import { readHuggingMathProblem } from '../huggingMathProblem';
+import { huggingMathOrigin, readHuggingMathProblem, type HuggingMathProblemSource } from '../huggingMathProblem';
 import { showHuggingMathEntry } from './huggingMathEntry';
 import { configurationRefs, ResearchSelection } from './researchSelection';
 import type { ResearchAsset } from '../researchAssetTypes';
@@ -914,7 +914,14 @@ let editorClosePosition:
 let deletionTarget: { id: string; title: string; csrfToken: string } | undefined;
 /** The active run the cancel confirmation names; confirming acts on this id even if the selection moved meanwhile. */
 let cancellationTarget: { id: string; title: string; csrfToken: string } | undefined;
-let sharing: { id: string; link?: WebShareLink | null; busy: boolean } | undefined;
+let sharing:
+  | {
+      id: string;
+      link?: WebShareLink | null;
+      communitySource?: HuggingMathProblemSource;
+      busy: boolean;
+    }
+  | undefined;
 let submissionSequence = 0;
 let draftReady = false;
 let draftDirty = false;
@@ -5564,11 +5571,11 @@ function initialize(): Promise<void> {
         communityProblemOpened = true;
         showHuggingMathEntry(communityProblem, {
           close: clearCommunityProblem,
-          openDraft: statement => {
+          openDraft: (statement, source) => {
             clearCommunityProblem();
             chooseEntry('natural');
             startDraft(false, 'replace');
-            chatWorkspace?.prepareOriginal(statement, webTaskEnvironment);
+            chatWorkspace?.prepareOriginal(statement, webTaskEnvironment, source);
           },
         });
       }
@@ -6796,6 +6803,17 @@ function renderShareState(error = '') {
   const open = element<HTMLAnchorElement>('#open-share');
   open.hidden = !link;
   if (link) open.href = link.url;
+  const send = element<HTMLAnchorElement>('#share-to-huggingmath');
+  const source = sharing.communitySource;
+  send.hidden = !link || !source;
+  if (link && source) {
+    const target = new URL(`/problems/${source.id}/results/new`, huggingMathOrigin);
+    target.search = new URLSearchParams({
+      version: String(source.version),
+      share: link.token,
+    }).toString();
+    send.href = target.href;
+  } else send.removeAttribute('href');
   element('#stop-share').hidden = !link;
   element('#create-share').hidden = Boolean(link);
   element<HTMLButtonElement>('#create-share').disabled = sharing.busy || loading || !state.connected;
@@ -6812,7 +6830,11 @@ function renderShareState(error = '') {
 }
 async function openSharing(run: WebRun) {
   if (!state.connected || !isAcceptedRun(run)) return;
-  sharing = { id: run.id, busy: false };
+  sharing = {
+    id: run.id,
+    busy: false,
+    communitySource: run.formalization?.communitySource,
+  };
   element('#share-run-title').textContent = run.title;
   const tx = (zh: string, en: string) => (locale === 'en' ? en : zh);
   const scopes = element('#share-dialog').querySelectorAll<HTMLElement>('.share-scope');
