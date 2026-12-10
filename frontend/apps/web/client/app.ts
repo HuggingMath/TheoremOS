@@ -69,6 +69,8 @@ import type {
 } from '../shared';
 import { accountLogin, loginHref, retiredResearchCoordinationCode } from '../shared';
 import { webTaskEnvironment } from '../environment';
+import { readHuggingMathProblem } from '../huggingMathProblem';
+import { showHuggingMathEntry } from './huggingMathEntry';
 import { configurationRefs, ResearchSelection } from './researchSelection';
 import type { ResearchAsset } from '../researchAssetTypes';
 import type {
@@ -406,6 +408,15 @@ const entryStorageKey = researchEntryStorageKey;
 const productEntrySearch = location.search,
   productEntry = readResearchEntry(productEntrySearch);
 const productTarget = new URLSearchParams(productEntrySearch);
+let communityProblem = readHuggingMathProblem(productTarget);
+let communityProblemOpened = false;
+function clearCommunityProblem() {
+  communityProblem = undefined;
+  const address = new URL(location.href);
+  address.searchParams.delete('communityProblem');
+  address.searchParams.delete('communityVersion');
+  if (address.href !== location.href) history.replaceState(null, '', address);
+}
 const problemDraftId = productTarget.get('accountDraft'),
   problemDraftVersion = productTarget.get('draftVersion');
 let problemDraftTarget =
@@ -438,6 +449,10 @@ function withAddressLanguage(search: string) {
   const language = new URLSearchParams(location.search).get('lang');
   const parameters = new URLSearchParams(search);
   if (language === 'zh' || language === 'en') parameters.set('lang', language);
+  if (!search && communityProblem) {
+    parameters.set('communityProblem', communityProblem.id);
+    parameters.set('communityVersion', String(communityProblem.version));
+  }
   if (!search && problemDraftTarget) {
     parameters.set('accountDraft', problemDraftTarget.id);
     if (problemDraftTarget.version) parameters.set('draftVersion', problemDraftTarget.version);
@@ -5543,6 +5558,20 @@ function initialize(): Promise<void> {
       await openSharedProofDraft();
       showClassicOrigin();
       await openRecoveryEntry();
+      if (communityProblem && !communityProblemOpened) {
+        await naturalPage;
+        if (!currentConnection(epoch)) return;
+        communityProblemOpened = true;
+        showHuggingMathEntry(communityProblem, {
+          close: clearCommunityProblem,
+          openDraft: statement => {
+            clearCommunityProblem();
+            chooseEntry('natural');
+            startDraft(false, 'replace');
+            chatWorkspace?.prepareOriginal(statement, webTaskEnvironment);
+          },
+        });
+      }
       if (!productEntryHandled) {
         productEntryHandled = true;
         if (productEntry) {
@@ -5595,6 +5624,7 @@ function initialize(): Promise<void> {
         (budgetDraftOrigin || draftSharedProofOrigin || draftClassicOrigin || resumeLeanDraft) &&
         state.composing &&
         !productEntry &&
+        !communityProblem &&
         !problemDraftTarget &&
         !readResearchProblemDraft(productTarget) &&
         !readLibraryReference(productTarget) &&

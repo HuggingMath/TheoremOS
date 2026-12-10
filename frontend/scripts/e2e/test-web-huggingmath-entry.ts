@@ -1,0 +1,137 @@
+#!/usr/bin/env bun
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { readWebConfig } from '../../apps/web/config';
+import { huggingMathOrigin } from '../../apps/web/huggingMathProblem';
+import { createWebService } from '../../apps/web/server';
+import { freePort, startBrowser } from './web-scenario';
+
+const root = path.resolve(import.meta.dirname, '../..');
+const staticRoot = process.env.THEOREMOS_FRONTEND_TEST_STATIC_ROOT ?? path.join(root, 'out/web');
+await fs.access(path.join(staticRoot, 'login.js'));
+const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-huggingmath-entry-'));
+const port = await freePort();
+const origin = `http://127.0.0.1:${port}`;
+const address = 'community-entry@example.org';
+const problemId = 'res_0123456789abcdef01234567';
+const statement = 'For every natural number n, prove that n + 0 = n.';
+const entry = (version: number) => `${origin}/?communityProblem=${problemId}&communityVersion=${version}&lang=en`;
+const mail: string[] = [];
+const writes: string[] = [];
+const reads: string[] = [];
+let starts = 0;
+const unexpectedStart = async (): Promise<never> => {
+  starts++;
+  throw new Error('Opening a draft must never start research');
+};
+const service = createWebService(
+  readWebConfig({
+    THEOREMOS_WEB_PORT: String(port),
+    THEOREMOS_WEB_PUBLIC_URL: origin,
+    THEOREMOS_WEB_STATIC_ROOT: staticRoot,
+    THEOREMOS_WEB_DATA_ROOT: dataRoot,
+    THEOREMOS_WEB_AUTH: 'email',
+    THEOREMOS_WEB_SMTP_URL: 'log:',
+    THEOREMOS_WEB_ALLOWLIST: address,
+  }),
+  {
+    async readiness() {
+      return { ready: true, message: 'Community entry fixture' };
+    },
+    run: unexpectedStart,
+    formalize: unexpectedStart,
+    check: unexpectedStart,
+  },
+  {
+    sample: null,
+    captchaAnswer: () => '24680',
+    mailer: async message => {
+      mail.push(message.text);
+    },
+  },
+);
+const browser = await startBrowser(service.server, port);
+
+try {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+  });
+  await context.route('**/*', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin === huggingMathOrigin) {
+      reads.push(url.pathname);
+      assert.equal(request.headers().cookie, undefined);
+      const headers = { 'access-control-allow-origin': '*' };
+      if (!url.pathname.endsWith('/1')) return route.fulfill({ status: 404, headers, json: {} });
+      return route.fulfill({
+        headers,
+        json: {
+          schema: 'huggingmath-problem-statement/1',
+          problem_id: problemId,
+          version: 1,
+          title: 'Addition of zero',
+          statement,
+          sources: 'HuggingMath fixture source',
+          content_sha256: 'a'.repeat(64),
+        },
+      });
+    }
+    if (url.origin !== origin) return route.abort();
+    if (request.method() === 'POST' && !url.pathname.startsWith('/api/auth/')) {
+      writes.push(url.pathname);
+      return route.abort();
+    }
+    return route.continue();
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12_000);
+  await page.goto(entry(1) + '&statement=ignore-me');
+  await page.waitForURL(url => url.pathname === '/login.html');
+  assert.equal(new URL(page.url()).search, new URL(entry(1)).search);
+  assert.deepEqual(reads, []);
+  await page.locator('#login-email').fill(address);
+  await page.locator('#login-captcha').fill('24680');
+  if (await page.locator('#terms-option').isVisible()) await page.locator('#accept-terms').check();
+  await page.locator('#send-code').click();
+  await page.locator('#code-step:visible').waitFor();
+  const code = mail.at(-1)?.match(/\b\d{6}\b/u)?.[0];
+  assert.ok(code);
+  await page.locator('#login-code').fill(code);
+  await page.locator('#verify-code').click();
+
+  const dialog = page.locator('#huggingmath-entry');
+  await dialog.getByRole('heading', { name: 'Addition of zero' }).waitFor();
+  assert.equal(await dialog.locator('[data-statement]').textContent(), statement);
+  assert.match(
+    (await dialog.getByRole('link', { name: /Statement v1/u }).getAttribute('href'))!,
+    /preview=statement-v1/u,
+  );
+  assert.notEqual(await page.locator('#formalize-original').inputValue(), statement);
+  await dialog.getByRole('button', { name: 'Open research draft' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#formalize-original').inputValue(), statement);
+  assert.equal(new URL(page.url()).search, '?lang=en');
+
+  await page.goto(entry(2));
+  await dialog.getByText('This statement version is unavailable.').waitFor();
+  assert.equal(await dialog.getByRole('button', { name: 'Open research draft' }).isDisabled(), true);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual(
+    reads,
+    [1, 2].map(version => `/api/v1/problems/${problemId}/versions/${version}`),
+  );
+  assert.deepEqual(writes, []);
+  assert.equal(starts, 0);
+  console.log(
+    'HuggingMath entry retains the version through login, opens a draft after confirmation, and handles an unavailable version.',
+  );
+} finally {
+  await browser.close();
+  await new Promise<void>(resolve => service.server.close(() => resolve()));
+  await fs.rm(dataRoot, { recursive: true, force: true });
+}

@@ -181,6 +181,22 @@
     </div>
   </main>
   <dialog id="history-dialog" class="history-dialog" aria-labelledby="runs-heading"></dialog>
+  <dialog id="huggingmath-entry" class="confirm-dialog" aria-labelledby="huggingmath-heading">
+    <header class="confirm-heading"><h2 id="huggingmath-heading" data-title translate="no">HuggingMath</h2></header>
+    <div class="confirm-content">
+      <p role="status"></p>
+      <div data-contents hidden>
+        <p><a data-version></a></p>
+        <p class="huggingmath-statement" data-statement translate="no"></p>
+        <p class="huggingmath-sources" data-sources translate="no"></p>
+      </div>
+    </div>
+    <form method="dialog" class="confirm-footer">
+      <button class="button" data-cancel autofocus>取消</button>
+      <button type="button" class="button" data-retry hidden>重试</button>
+      <button type="button" class="button button-primary" data-open disabled>打开研究草稿</button>
+    </form>
+  </dialog>
   <dialog id="source-editor" class="source-editor" aria-labelledby="editor-heading">
     <header class="editor-heading"><div><h2 id="editor-heading">Lean 源码</h2><span id="editor-environment"></span></div><button type="button" id="close-editor" class="icon-button" aria-label="关闭源码编辑器" title="关闭源码编辑器"><i data-lucide="x"></i></button></header>
     <div id="editor-toolbar" class="editor-toolbar">
