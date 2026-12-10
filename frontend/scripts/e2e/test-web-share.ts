@@ -217,6 +217,26 @@ try {
   await communityLink.waitFor({ state: 'hidden' });
   mark('an accepted community result can open its exact Statement discussion form while the share is active');
 
+  await page.locator('#close-share').click();
+  const lean = await postRun({ page }, input('community Lean'));
+  await finished(page, lean.id);
+  service.jobs.get(session.value, lean.id)!.communityLean = {
+    ...communitySource,
+    original: 'Prove True.',
+    leanVersion: 4,
+    leanSha256: 'c'.repeat(64),
+  };
+  await open(page, lean.id);
+  await page.locator('[data-action="share-run"]').click();
+  await page.locator('#create-share').click();
+  await communityLink.waitFor();
+  const leanTarget = new URL((await communityLink.getAttribute('href'))!);
+  assert.equal(leanTarget.searchParams.get('version'), '3');
+  assert.equal(leanTarget.searchParams.get('lean'), '4');
+  await reader.goto(await page.locator('#share-url').inputValue());
+  const leanLink = reader.locator('#share-community-lean a');
+  await leanLink.waitFor();
+  assert.equal(await leanLink.getAttribute('href'), `https://huggingmath.com/problems/${communitySource.id}/formalizations/4`);
 
   // Public snapshots may have automatic, manual or legacy confirmation. Render each without upgrading its meaning.
   const original = '证明真命题 True 成立。 <img src=x onerror="window.shareInjected=true">';
