@@ -120,6 +120,10 @@ try {
     (await dialog.getByRole('link', { name: /Statement v1/u }).getAttribute('href'))!,
     /preview=statement-v1/u,
   );
+  assert.equal(
+    await dialog.getByRole('link', { name: 'View discussion on HuggingMath' }).getAttribute('href'),
+    `https://huggingmath.com/problems/${problemId}/community?version=1`,
+  );
   assert.notEqual(await page.locator('#formalize-original').inputValue(), statement);
   await dialog.getByRole('button', { name: 'Open research draft' }).click();
   await dialog.waitFor({ state: 'hidden' });
@@ -128,6 +132,7 @@ try {
 
   await page.goto(entry(2));
   await dialog.getByText('This statement version is unavailable.').waitFor();
+  assert.equal(await dialog.locator('[data-discussion]').isVisible(), false);
   assert.equal(await dialog.getByRole('button', { name: 'Open research draft' }).isDisabled(), true);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await page.waitForURL(url => url.search === '?lang=en');
