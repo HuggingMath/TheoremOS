@@ -69,8 +69,8 @@ import type {
 } from '../shared';
 import { accountLogin, loginHref, retiredResearchCoordinationCode } from '../shared';
 import { webTaskEnvironment } from '../environment';
-import { huggingMathOrigin, readHuggingMathProblem, type HuggingMathProblemSource } from '../huggingMathProblem';
-import { showHuggingMathEntry } from './huggingMathEntry';
+import { huggingMathOrigin, readHuggingMathProblem, type HuggingMathProblemRef } from '../huggingMathProblem';
+import { exactLeanUrl, matchesLeanSource, showHuggingMathEntry } from './huggingMathEntry';
 import { configurationRefs, ResearchSelection } from './researchSelection';
 import type { ResearchAsset } from '../researchAssetTypes';
 import type {
@@ -415,6 +415,7 @@ function clearCommunityProblem() {
   const address = new URL(location.href);
   address.searchParams.delete('communityProblem');
   address.searchParams.delete('communityVersion');
+  address.searchParams.delete('communityLean');
   if (address.href !== location.href) history.replaceState(null, '', address);
 }
 const problemDraftId = productTarget.get('accountDraft'),
@@ -452,6 +453,8 @@ function withAddressLanguage(search: string) {
   if (!search && communityProblem) {
     parameters.set('communityProblem', communityProblem.id);
     parameters.set('communityVersion', String(communityProblem.version));
+    if (communityProblem.leanVersion !== undefined)
+      parameters.set('communityLean', String(communityProblem.leanVersion));
   }
   if (!search && problemDraftTarget) {
     parameters.set('accountDraft', problemDraftTarget.id);
@@ -918,7 +921,7 @@ let sharing:
   | {
       id: string;
       link?: WebShareLink | null;
-      communitySource?: HuggingMathProblemSource;
+      communitySource?: HuggingMathProblemRef;
       busy: boolean;
     }
   | undefined;
@@ -1012,6 +1015,7 @@ function clearOwnedDrafts() {
   sharedDraftHandled = false;
   document.querySelector('[data-shared-proof-origin]')?.remove();
   draftSharedProofOrigin = undefined;
+  draftCommunityLean = undefined;
   sharedProofOriginRead = undefined;
   document.querySelector('[data-classic-origin]')?.remove();
   draftClassicOrigin = undefined;
@@ -1079,6 +1083,7 @@ let draftContinuation: WebContinuation | undefined;
 let continuationPreview: ContinuationPreview | undefined;
 let budgetDraftOrigin: { runId: string; projectId?: string; source: string; environment: WebEnvironment } | undefined;
 let draftSharedProofOrigin: TaskDraft['sharedProofOrigin'];
+let draftCommunityLean: { pin: NonNullable<TaskDraft['communityLean']>; source: string } | undefined;
 let draftClassicOrigin: TaskDraft['classicOrigin'];
 let draftLibraryProposalOrigin: TaskDraft['libraryProposalOrigin'];
 let sharedProofOriginRead: { key: string; status: 'loading' | 'available' | 'unavailable' } | undefined;
@@ -2314,6 +2319,7 @@ function captureDraft(): TaskDraft {
       ? { formalization: { id: draftFormalization.id, evidenceSha256: draftFormalization.evidenceSha256 } }
       : {}),
     ...(draftSharedProofOrigin ? { sharedProofOrigin: { ...draftSharedProofOrigin } } : {}),
+    ...(draftCommunityLean?.source === field('source').value ? { communityLean: draftCommunityLean.pin } : {}),
     ...(draftClassicOrigin ? { classicOrigin: { ...draftClassicOrigin } } : {}),
     ...(draftLibraryProposalOrigin ? { libraryProposalOrigin: { ...draftLibraryProposalOrigin } } : {}),
   };
@@ -2445,6 +2451,7 @@ function replaceDraft(reason: ReplacementReason, change: () => void) {
   if (reason !== 'edit' && reason !== 'reuse') continuationPreview = undefined;
   if (reason !== 'edit' && reason !== 'reuse') budgetDraftOrigin = undefined;
   if (reason !== 'edit') draftFormalization = undefined;
+  if (reason !== 'edit') draftCommunityLean = undefined;
   if (reason !== 'edit') {
     draftSharedProofOrigin = undefined;
     renderSharedProofOrigin();
@@ -2580,6 +2587,7 @@ function syncResearchMode() {
 }
 function draftChanged(persist = true) {
   syncResearchMode();
+  if (draftCommunityLean && field('source').value !== draftCommunityLean.source) draftCommunityLean = undefined;
   if (
     draftFormalization &&
     (field('source').value !== draftFormalization.source ||
@@ -2629,6 +2637,7 @@ function applyTaskDraft(draft: TaskDraft, fixedEnvironment?: WebEnvironment) {
   draftExplanationLanguage = explanation.explanationLanguage;
   continuationPreview = undefined;
   draftSharedProofOrigin = draft.sharedProofOrigin ? { ...draft.sharedProofOrigin } : undefined;
+  draftCommunityLean = draft.communityLean ? { pin: draft.communityLean, source: draft.source } : undefined;
   draftClassicOrigin = draft.classicOrigin ? { ...draft.classicOrigin } : undefined;
   draftLibraryProposalOrigin = draft.libraryProposalOrigin ? { ...draft.libraryProposalOrigin } : undefined;
   renderLibraryProposalOrigin();
@@ -5577,6 +5586,19 @@ function initialize(): Promise<void> {
             startDraft(false, 'replace');
             chatWorkspace?.prepareOriginal(statement, webTaskEnvironment, source);
           },
+          openLeanDraft: (source, pin) => {
+            clearCommunityProblem();
+            replaceDraft('import', () => {
+              draftCommunityLean = { pin, source };
+              field('environment').value = webTaskEnvironment;
+              field('task').value = t('保留原题声明，补全 Lean 证明并通过独立验收。');
+              setCustomSource(source);
+              updateEnvironment();
+            });
+            chooseEntry('lean');
+            startDraft(false, 'replace');
+            saveDraft();
+          },
         });
       }
       if (!productEntryHandled) {
@@ -6491,6 +6513,8 @@ element<HTMLFormElement>('#run-form').addEventListener('submit', async event => 
     closeSettings(false);
     state.submitting = true;
     renderRuntime();
+    if (capturedDraft.communityLean && (await matchesLeanSource(input.source, capturedDraft.communityLean.leanSha256)))
+      input.communityLean = capturedDraft.communityLean;
     requestId = input.requestId = await submissionIdentity.prepare(input);
     if (!currentConnection(epoch)) return;
     saveDraft();
@@ -6538,6 +6562,7 @@ element<HTMLFormElement>('#run-form').addEventListener('submit', async event => 
     field('task').value = '';
     draftContinuation = undefined;
     draftFormalization = undefined;
+    draftCommunityLean = undefined;
     updateCounts();
     draftChanged();
     // Persist the consumed draft before dropping its retry identity, including immediate reloads.
@@ -6805,12 +6830,21 @@ function renderShareState(error = '') {
   if (link) open.href = link.url;
   const send = element<HTMLAnchorElement>('#share-to-huggingmath');
   const source = sharing.communitySource;
+  const leanVersion = source?.leanVersion;
+  const communityLean = element<HTMLAnchorElement>('#share-lean-origin a');
+  communityLean.parentElement!.hidden = leanVersion === undefined;
+  if (source && leanVersion !== undefined) {
+    communityLean.href = exactLeanUrl({ ...source, leanVersion });
+    communityLean.textContent =
+      locale === 'en' ? `HuggingMath · Lean statement v${leanVersion}` : `HuggingMath · Lean 陈述 v${leanVersion}`;
+  }
   send.hidden = !link || !source;
   if (link && source) {
     const target = new URL(`/problems/${source.id}/results/new`, huggingMathOrigin);
     target.search = new URLSearchParams({
       version: String(source.version),
       share: link.token,
+      ...(leanVersion === undefined ? {} : { lean: String(leanVersion) }),
     }).toString();
     send.href = target.href;
   } else send.removeAttribute('href');
@@ -6833,7 +6867,7 @@ async function openSharing(run: WebRun) {
   sharing = {
     id: run.id,
     busy: false,
-    communitySource: run.formalization?.communitySource,
+    communitySource: run.communityLean ?? run.formalization?.communitySource,
   };
   element('#share-run-title').textContent = run.title;
   const tx = (zh: string, en: string) => (locale === 'en' ? en : zh);

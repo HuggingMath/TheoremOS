@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,11 +18,15 @@ const origin = `http://127.0.0.1:${port}`;
 const address = 'community-entry@example.org';
 const problemId = 'res_0123456789abcdef01234567';
 const statement = 'For every natural number n, prove that n + 0 = n.';
-const entry = (version: number) => `${origin}/?communityProblem=${problemId}&communityVersion=${version}&lang=en`;
+const leanSource = 'import Mathlib\n\ntheorem communityPinned (n : ℕ) : n + 0 = n := by\n  sorry\n';
+const leanSha256 = createHash('sha256').update(leanSource).digest('hex');
+const entry = (version: number, lean?: number) =>
+  `${origin}/?communityProblem=${problemId}&communityVersion=${version}${lean ? `&communityLean=${lean}` : ''}&lang=en`;
 const mail: string[] = [];
 const writes: string[] = [];
 const reads: string[] = [];
 const submissions: { original: string; communitySource?: unknown }[] = [];
+const runs: { source: string; communityLean?: unknown }[] = [];
 let starts = 0;
 const unexpectedStart = async (): Promise<never> => {
   starts++;
@@ -37,15 +42,21 @@ const service = createWebService(
     THEOREMOS_WEB_SMTP_URL: 'log:',
     THEOREMOS_WEB_ALLOWLIST: address,
     THEOREMOS_WEB_ADMINS: address,
-    THEOREMOS_WEB_ADMIN_KEYS: JSON.stringify({ openai: 'sk-draft-test-fixture', sub2api: 'sk-draft-test-fixture' }),
+    THEOREMOS_WEB_ADMIN_KEYS: JSON.stringify({
+      openai: 'sk-draft-test-fixture',
+      sub2api: 'sk-draft-test-fixture',
+    }),
   }),
   {
     async readiness() {
-      return { ready: true, nativeTeam: true, message: 'Community entry fixture' };
+      return {
+        ready: true,
+        nativeTeam: true,
+        message: 'Community entry fixture',
+      };
     },
     run: unexpectedStart,
     formalize: unexpectedStart,
-    check: unexpectedStart,
   },
   {
     sample: null,
@@ -70,6 +81,8 @@ try {
       assert.equal(request.headers().cookie, undefined);
       const headers = { 'access-control-allow-origin': '*' };
       if (!url.pathname.endsWith('/1')) return route.fulfill({ status: 404, headers, json: {} });
+      const lean = url.searchParams.get('lean');
+      if (lean && lean !== '3') return route.fulfill({ status: 404, headers, json: {} });
       return route.fulfill({
         headers,
         json: {
@@ -80,6 +93,13 @@ try {
           statement,
           sources: 'HuggingMath fixture source',
           content_sha256: 'a'.repeat(64),
+          ...(lean
+            ? {
+                lean_version: 3,
+                lean_statement: leanSource,
+                lean_sha256: leanSha256,
+              }
+            : {}),
         },
       });
     }
@@ -91,6 +111,13 @@ try {
         json: { error: 'Stopped at the submission fixture' },
       });
     }
+    if (request.method() === 'POST' && url.pathname === '/api/runs') {
+      runs.push(request.postDataJSON());
+      return route.fulfill({
+        status: 400,
+        json: { error: 'Stopped at the Lean submission fixture' },
+      });
+    }
     if (request.method() === 'POST' && !url.pathname.startsWith('/api/auth/')) {
       writes.push(url.pathname);
       return route.abort();
@@ -99,6 +126,8 @@ try {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
+  const redirect = await context.request.get(entry(1, 3), { maxRedirects: 0 });
+  assert.equal(new URL(redirect.headers().location, origin).search, new URL(entry(1, 3)).search);
   await page.goto(entry(1) + '&statement=ignore-me');
   await page.waitForURL(url => url.pathname === '/login.html');
   assert.equal(new URL(page.url()).search, new URL(entry(1)).search);
@@ -170,6 +199,47 @@ try {
   await start();
   assert.equal(submissions[1].original, 'Prove a different problem.');
   assert.equal(submissions[1].communitySource, undefined);
+
+  const openLean = dialog.getByRole('button', { name: 'Open Lean draft' });
+  await page.goto(entry(1, 4));
+  await dialog.getByText('This Lean statement version is unavailable.').waitFor();
+  assert.equal(await openLean.isDisabled(), true);
+  await page.goto(entry(1, 3));
+  await dialog.locator('[data-lean]:visible').waitFor();
+  assert.equal(await dialog.locator('[data-lean]').textContent(), leanSource);
+  assert.equal(
+    await dialog.getByRole('link', { name: 'HuggingMath · Lean statement v3' }).getAttribute('href'),
+    `${huggingMathOrigin}/problems/${problemId}/formalizations/3`,
+  );
+  await openLean.click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(new URL(page.url()).search, '?lang=en');
+  await page.reload();
+  await page.locator('body[data-entry="lean"]').waitFor();
+  assert.equal(await page.locator('#source').inputValue(), leanSource);
+  assert.deepEqual(runs, []);
+  async function startLean() {
+    await page.locator('#submit-run').click();
+    await page
+      .locator('#form-error', {
+        hasText: 'Stopped at the Lean submission fixture',
+      })
+      .waitFor();
+  }
+  await startLean();
+  assert.deepEqual(runs[0].communityLean, {
+    id: problemId,
+    version: 1,
+    contentSha256: 'a'.repeat(64),
+    leanVersion: 3,
+    leanSha256,
+  });
+  assert.equal(runs[0].source, leanSource);
+  await page.locator('#source').fill(leanSource + '-- edit\n');
+  await startLean();
+  assert.equal(runs[1].source, leanSource + '-- edit\n');
+  assert.equal(runs[1].communityLean, undefined);
+  assert.deepEqual(writes, []);
   assert.equal(starts, 0);
   console.log(
     'HuggingMath entry retains the version through login, opens a draft after confirmation, and handles an unavailable version.',

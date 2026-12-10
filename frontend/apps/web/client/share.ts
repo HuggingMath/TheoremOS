@@ -2,7 +2,12 @@ import { createIcons, Copy, Download, ShieldCheck } from 'lucide';
 import { h, render } from 'preact';
 import { effortLabels, formatDateTime, readableMetric, statementConfirmation } from '../presentation';
 import { webShareToken, type WebShareSnapshot } from '../shareTypes';
-import { huggingMathDiscussionUrl, huggingMathProblemSourceSchema } from '../huggingMathProblem';
+import {
+  huggingMathDiscussionUrl,
+  huggingMathLeanSourceSchema,
+  huggingMathProblemSourceSchema,
+} from '../huggingMathProblem';
+import { exactLeanUrl } from './huggingMathEntry';
 import { locale, localizeMessage, localizeText, mountLocaleSwitch, t } from '../i18n';
 import type { WebSession } from '../shared';
 import type { SharedProofReading } from '../sharedProofTypes';
@@ -105,13 +110,33 @@ function show(share: WebShareSnapshot, context: { token?: string; readingId?: st
     [t('完成时间'), formatDateTime(share.finishedAt ?? share.createdAt)],
     [t('分享时间'), formatDateTime(share.sharedAt)],
   ]);
-  prose($('#share-task'), share.formalization?.original ?? share.task);
+  prose($('#share-task'), share.communityLean?.original ?? share.formalization?.original ?? share.task);
   const formalization = share.formalization;
-  const source = huggingMathProblemSourceSchema.safeParse(formalization?.communitySource);
+  const leanOrigin = share.communityLean;
+  const lean = huggingMathLeanSourceSchema.safeParse(
+    leanOrigin && {
+      id: leanOrigin.id,
+      version: leanOrigin.version,
+      contentSha256: leanOrigin.contentSha256,
+      leanVersion: leanOrigin.leanVersion,
+      leanSha256: leanOrigin.leanSha256,
+    },
+  );
+  const source = lean.success ? lean : huggingMathProblemSourceSchema.safeParse(formalization?.communitySource);
   const discussion = $('#share-community-discussion');
   if (source.success) {
     $<HTMLAnchorElement>('#share-community-discussion a').href = huggingMathDiscussionUrl(source.data);
     discussion.hidden = false;
+  }
+  if (lean.success) {
+    const link = $<HTMLAnchorElement>('#share-community-lean a');
+    link.href = exactLeanUrl(lean.data);
+    link.textContent = tx(
+      `HuggingMath · Lean 陈述 v${lean.data.leanVersion}`,
+      `HuggingMath · Lean statement v${lean.data.leanVersion}`,
+    );
+    $('#share-community-lean').hidden = false;
+    $('#share-task-heading').textContent = t('自然语言原题');
   }
   $('#share-verdict').textContent = t('Lean 陈述证明通过');
   $('#share-confirmation').textContent = formalization
