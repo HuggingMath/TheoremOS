@@ -1,4 +1,9 @@
-import { huggingMathOrigin, type HuggingMathProblemRef, type HuggingMathProblemSource } from '../huggingMathProblem';
+import {
+  huggingMathDiscussionUrl,
+  huggingMathOrigin,
+  type HuggingMathProblemRef,
+  type HuggingMathProblemSource,
+} from '../huggingMathProblem';
 import { tx } from './researchShared';
 
 type Statement = {
@@ -22,6 +27,7 @@ export function showHuggingMathEntry(
   const title = dialog.querySelector<HTMLElement>('[data-title]')!;
   const contents = dialog.querySelector<HTMLElement>('[data-contents]')!;
   const version = dialog.querySelector<HTMLAnchorElement>('[data-version]')!;
+  const discussion = dialog.querySelector<HTMLAnchorElement>('[data-discussion]')!;
   const text = dialog.querySelector<HTMLElement>('[data-statement]')!;
   const sources = dialog.querySelector<HTMLElement>('[data-sources]')!;
   const status = dialog.querySelector<HTMLElement>('[role="status"]')!;
@@ -34,6 +40,8 @@ export function showHuggingMathEntry(
 
   version.href = `${huggingMathOrigin}${path}/files?preview=statement-v${problem.version}#preview`;
   version.textContent = tx(`HuggingMath · 题面 v${problem.version}`, `HuggingMath · Statement v${problem.version}`);
+  discussion.href = huggingMathDiscussionUrl(problem);
+  discussion.textContent = tx('查看 HuggingMath 讨论', 'View discussion on HuggingMath');
   cancel.textContent = tx('取消', 'Cancel');
   retry.textContent = tx('重试', 'Try again');
   open.textContent = tx('打开研究草稿', 'Open research draft');

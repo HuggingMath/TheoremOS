@@ -138,6 +138,7 @@ try {
   reader.on('pageerror', error => errors.push(error.message));
   await reader.goto(url);
   await reader.locator('#share-content:not([hidden])').waitFor();
+  assert.equal(await reader.locator('#share-community-discussion').isVisible(), false);
   const text = await reader.locator('body').innerText();
   assert.match(text, /Lean 陈述证明通过/u);
   assert.match(text, /Lean 内核 · 全部目标/u);
@@ -205,6 +206,13 @@ try {
   assert.equal(target.pathname, `/problems/${communitySource.id}/results/new`);
   assert.equal(target.searchParams.get('version'), '3');
   assert.equal(target.searchParams.get('share'), share.hash.slice(1));
+  await reader.goto(share.href);
+  const discussion = reader.getByRole('link', { name: '查看 HuggingMath 讨论' });
+  await discussion.waitFor();
+  assert.equal(
+    await discussion.getAttribute('href'),
+    `https://huggingmath.com/problems/${communitySource.id}/community?version=3`,
+  );
   await page.locator('#stop-share').click();
   await communityLink.waitFor({ state: 'hidden' });
   mark('an accepted community result can open its exact Statement discussion form while the share is active');

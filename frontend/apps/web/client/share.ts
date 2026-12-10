@@ -2,6 +2,7 @@ import { createIcons, Copy, Download, ShieldCheck } from 'lucide';
 import { h, render } from 'preact';
 import { effortLabels, formatDateTime, readableMetric, statementConfirmation } from '../presentation';
 import { webShareToken, type WebShareSnapshot } from '../shareTypes';
+import { huggingMathDiscussionUrl, huggingMathProblemSourceSchema } from '../huggingMathProblem';
 import { locale, localizeMessage, localizeText, mountLocaleSwitch, t } from '../i18n';
 import type { WebSession } from '../shared';
 import type { SharedProofReading } from '../sharedProofTypes';
@@ -106,6 +107,12 @@ function show(share: WebShareSnapshot, context: { token?: string; readingId?: st
   ]);
   prose($('#share-task'), share.formalization?.original ?? share.task);
   const formalization = share.formalization;
+  const source = huggingMathProblemSourceSchema.safeParse(formalization?.communitySource);
+  const discussion = $('#share-community-discussion');
+  if (source.success) {
+    $<HTMLAnchorElement>('#share-community-discussion a').href = huggingMathDiscussionUrl(source.data);
+    discussion.hidden = false;
+  }
   $('#share-verdict').textContent = t('Lean 陈述证明通过');
   $('#share-confirmation').textContent = formalization
     ? formalization.reviewMode === 'direct'
