@@ -1,4 +1,4 @@
-import { huggingMathOrigin, type HuggingMathProblemRef } from '../huggingMathProblem';
+import { huggingMathOrigin, type HuggingMathProblemRef, type HuggingMathProblemSource } from '../huggingMathProblem';
 import { tx } from './researchShared';
 
 type Statement = {
@@ -13,7 +13,10 @@ type Statement = {
 
 export function showHuggingMathEntry(
   problem: HuggingMathProblemRef,
-  actions: { close(): void; openDraft(statement: string): void },
+  actions: {
+    close(): void;
+    openDraft(statement: string, source: HuggingMathProblemSource): void;
+  },
 ) {
   const dialog = document.querySelector<HTMLDialogElement>('#huggingmath-entry')!;
   const title = dialog.querySelector<HTMLElement>('[data-title]')!;
@@ -27,7 +30,7 @@ export function showHuggingMathEntry(
   const cancel = dialog.querySelector<HTMLButtonElement>('[data-cancel]')!;
   const path = `/problems/${problem.id}`;
   const controller = new AbortController();
-  let original: string | undefined;
+  let current: Statement | undefined;
 
   version.href = `${huggingMathOrigin}${path}/files?preview=statement-v${problem.version}#preview`;
   version.textContent = tx(`HuggingMath · 题面 v${problem.version}`, `HuggingMath · Statement v${problem.version}`);
@@ -43,13 +46,16 @@ export function showHuggingMathEntry(
     { once: true },
   );
   open.onclick = () => {
-    if (original === undefined) return;
+    if (!current) return;
     dialog.close();
-    actions.openDraft(original);
+    actions.openDraft(current.statement, {
+      ...problem,
+      contentSha256: current.content_sha256,
+    });
   };
 
   async function load() {
-    original = undefined;
+    current = undefined;
     contents.hidden = true;
     retry.hidden = true;
     open.disabled = true;
@@ -81,7 +87,7 @@ export function showHuggingMathEntry(
       )
         throw new Error('Invalid statement response');
       if (controller.signal.aborted) return;
-      original = item.statement;
+      current = item as Statement;
       title.textContent = item.title;
       text.textContent = item.statement;
       sources.textContent = item.sources;

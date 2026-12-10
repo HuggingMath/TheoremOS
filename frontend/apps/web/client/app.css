@@ -1112,6 +1112,7 @@ textarea.expanded-source:focus-visible{outline-width:1px;outline-offset:-1px}
 .confirm-content .inline-error{margin:14px 0 0}
 .confirm-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:13px 20px;border-top:1px solid var(--line)}
 .confirm-footer .button{min-width:78px}
+#share-dialog .confirm-footer{flex-wrap:wrap}
 #stop-share{margin-right:auto}
 .import-dialog{max-width:680px;overflow:hidden}
 .import-dialog[open]{display:flex;flex-direction:column}

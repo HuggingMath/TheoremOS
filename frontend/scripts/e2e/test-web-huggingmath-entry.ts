@@ -21,6 +21,7 @@ const entry = (version: number) => `${origin}/?communityProblem=${problemId}&com
 const mail: string[] = [];
 const writes: string[] = [];
 const reads: string[] = [];
+const submissions: { original: string; communitySource?: unknown }[] = [];
 let starts = 0;
 const unexpectedStart = async (): Promise<never> => {
   starts++;
@@ -35,10 +36,12 @@ const service = createWebService(
     THEOREMOS_WEB_AUTH: 'email',
     THEOREMOS_WEB_SMTP_URL: 'log:',
     THEOREMOS_WEB_ALLOWLIST: address,
+    THEOREMOS_WEB_ADMINS: address,
+    THEOREMOS_WEB_ADMIN_KEYS: JSON.stringify({ openai: 'sk-draft-test-fixture', sub2api: 'sk-draft-test-fixture' }),
   }),
   {
     async readiness() {
-      return { ready: true, message: 'Community entry fixture' };
+      return { ready: true, nativeTeam: true, message: 'Community entry fixture' };
     },
     run: unexpectedStart,
     formalize: unexpectedStart,
@@ -81,6 +84,13 @@ try {
       });
     }
     if (url.origin !== origin) return route.abort();
+    if (request.method() === 'POST' && url.pathname === '/api/formalizations') {
+      submissions.push(request.postDataJSON());
+      return route.fulfill({
+        status: 503,
+        json: { error: 'Stopped at the submission fixture' },
+      });
+    }
     if (request.method() === 'POST' && !url.pathname.startsWith('/api/auth/')) {
       writes.push(url.pathname);
       return route.abort();
@@ -120,12 +130,41 @@ try {
   await dialog.getByText('This statement version is unavailable.').waitFor();
   assert.equal(await dialog.getByRole('button', { name: 'Open research draft' }).isDisabled(), true);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.waitForURL(url => url.search === '?lang=en');
   await dialog.waitFor({ state: 'hidden' });
   assert.deepEqual(
     reads,
     [1, 2].map(version => `/api/v1/problems/${problemId}/versions/${version}`),
   );
   assert.deepEqual(writes, []);
+  assert.deepEqual(submissions, []);
+  assert.equal(starts, 0);
+
+  await page.reload();
+  await page.waitForFunction(
+    text => document.querySelector<HTMLTextAreaElement>('#formalize-original')?.value === text,
+    statement,
+  );
+  async function start() {
+    await page.locator('#formalize-start').click();
+    await page.locator('.chat-error', { hasText: 'Stopped at the submission fixture' }).waitFor();
+  }
+  await start();
+  assert.equal(submissions[0].original, statement);
+  assert.deepEqual(submissions[0].communitySource, {
+    id: problemId,
+    version: 1,
+    contentSha256: 'a'.repeat(64),
+  });
+
+  await page.locator('#topbar-draft').click();
+  await page.goto(entry(1));
+  await dialog.getByRole('button', { name: 'Open research draft' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  await page.locator('#formalize-original').fill('Prove a different problem.');
+  await start();
+  assert.equal(submissions[1].original, 'Prove a different problem.');
+  assert.equal(submissions[1].communitySource, undefined);
   assert.equal(starts, 0);
   console.log(
     'HuggingMath entry retains the version through login, opens a draft after confirmation, and handles an unavailable version.',
