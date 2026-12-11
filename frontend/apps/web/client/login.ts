@@ -269,6 +269,10 @@ function showPasswordStep() {
   passwordLogin.focus();
 }
 
+email.addEventListener('input', () => {
+  // Editing the visible form before the first session reply takes precedence over saved progress.
+  if (!csrf) stepRevision++;
+});
 emailStep.addEventListener('submit', event => {
   event.preventDefault();
   if (sendCode.disabled) return;

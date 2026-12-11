@@ -207,6 +207,26 @@ try {
   }
   {
     const { page, context } = await loginPage();
+    await page.locator('#login-email').fill('alice@example.org');
+    await page.locator('#use-password').click();
+    const release = deferred();
+    releases.push(release.resolve);
+    await page.route('**/api/session', async route => {
+      await release.promise;
+      await route.continue();
+    }, { times: 1 });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#login-email').fill('bob@example.org');
+    release.resolve();
+    await page.locator('#send-code:enabled').waitFor({ state: 'attached' });
+    assert.deepEqual(await forms(page), ['email-step'], 'An edit during session loading selects the visible email form.');
+    assert.equal(await page.locator('#login-email').inputValue(), 'bob@example.org');
+    assert.equal(await page.locator('#login-email').evaluate(input => document.activeElement === input), true);
+    checks.push({ name: 'Editing the visible email field during session loading retains the new address and focus' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage();
     const old = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!), progressKey);
     old.step = 'code';
     old.email = 'alice@example.org';
