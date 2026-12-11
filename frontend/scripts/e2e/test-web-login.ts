@@ -72,6 +72,13 @@ try {
       return { lang: doc.documentElement.lang, heading: doc.querySelector('h1')?.textContent?.trim() };
     }, markup);
     assert.deepEqual(initial, { lang: 'en-US', heading }, `English initial document for ${name}`);
+    if (name === 'login') {
+      const hrefs = await page.evaluate(html => Array.from(
+        new DOMParser().parseFromString(html, 'text/html').querySelectorAll('a[data-en-href]'),
+        link => link.getAttribute('href'),
+      ), markup);
+      assert.deepEqual(hrefs, ['terms.html?lang=en', 'privacy.html?lang=en', 'terms.html?lang=en', 'privacy.html?lang=en']);
+    }
   }
   const recordFirstVisit = (request: { url(): string }) => firstVisit.push(new URL(request.url()).pathname);
   page.on('request', recordFirstVisit);
@@ -135,6 +142,8 @@ try {
   await page.locator('#send-code:enabled').waitFor();
   assert.equal(await access.locator('span').innerText(), 'Need beta access?');
   assert.equal(await accessLink.innerText(), 'Request access');
+  assert.deepEqual(await page.locator('a[data-en-href]').evaluateAll(links => links.map(link => link.getAttribute('href'))),
+    ['terms.html?lang=en', 'privacy.html?lang=en', 'terms.html?lang=en', 'privacy.html?lang=en']);
   assert.equal(await accessLink.getAttribute('href'), 'https://theoremos.huggingmath.com/en/#start');
   assert.equal(
     await page.getByRole('link', { name: 'HuggingMath community' }).getAttribute('href'),

@@ -90,6 +90,7 @@ async function englishPage(markup: string) {
   let text = '';
   return new HTMLRewriter()
     .on('html', { element(element) { element.setAttribute('lang', 'en-US'); } })
+    .on('a[data-en-href]', { element(element) { element.setAttribute('href', element.getAttribute('data-en-href')!); } })
     .on('title[data-en]', { element(element) { element.setInnerContent(element.getAttribute('data-en')!); } })
     .on('*', {
       element(element) {

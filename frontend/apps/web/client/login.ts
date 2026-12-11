@@ -12,6 +12,11 @@ createIcons({ icons: { LogIn, MailCheck, RefreshCw }, attrs: { 'aria-hidden': 't
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 mountLocaleSwitch($<HTMLButtonElement>('#locale-switch'), rememberLogin);
 localizeSiteLinks();
+if (locale === 'en') {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-en-href]')) {
+    link.href = link.dataset.enHref!;
+  }
+}
 const emailStep = $<HTMLFormElement>('#email-step'),
   codeStep = $<HTMLFormElement>('#code-step'),
   passwordStep = $<HTMLFormElement>('#password-step');
