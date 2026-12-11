@@ -1,6 +1,8 @@
 import { createIcons, LogIn, MailCheck, RefreshCw } from 'lucide';
 import { accountLogin, loginReturn, type WebSession } from '../shared';
-import { localizeMessage, mountLocaleSwitch, t } from '../i18n';
+import { locale, localizeMessage, mountLocaleSwitch, t } from '../i18n';
+import { readHuggingMathProblem } from '../huggingMathProblem';
+import { exactLeanUrl, statementPreviewUrl } from './huggingMathRevision';
 import { localizeSiteLinks } from './feedback';
 import { forgetKey } from './keyMemory';
 import { OwnedDrafts } from './ownedDrafts';
@@ -39,6 +41,18 @@ let step: LoginStep = 'email',
   challenge: CodeChallenge | undefined;
 // Keep a research page's filters and intended action, or an existing workbench run/chat, through every login method.
 const destination = shareLoginDestination(location.search) ?? loginReturn(location.search);
+const community = readHuggingMathProblem(new URLSearchParams(location.search));
+if (community) {
+  const link = $<HTMLAnchorElement>('[data-community-return]');
+  const { leanVersion } = community;
+  if (leanVersion === undefined) {
+    link.href = statementPreviewUrl(community);
+    link.textContent = locale === 'en' ? `Back to Statement v${community.version}` : `返回题面 v${community.version}`;
+  } else {
+    link.href = exactLeanUrl({ ...community, leanVersion });
+    link.textContent = locale === 'en' ? `Back to Lean revision v${leanVersion}` : `返回 Lean 修订 v${leanVersion}`;
+  }
+}
 
 /** `message` is what the visitor sees; `reason` keeps the server's own text for the session check. */
 class LoginError extends Error {

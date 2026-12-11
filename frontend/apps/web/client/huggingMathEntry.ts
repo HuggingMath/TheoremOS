@@ -1,12 +1,14 @@
 import {
   huggingMathDiscussionUrl,
-  huggingMathOrigin,
   huggingMathStatementUrl,
   type HuggingMathLeanSource,
   type HuggingMathProblemRef,
   type HuggingMathProblemSource,
 } from '../huggingMathProblem';
 import { tx } from './researchShared';
+import { exactLeanUrl, statementPreviewUrl } from './huggingMathRevision';
+
+export { exactLeanUrl } from './huggingMathRevision';
 
 type Statement = {
   schema: 'huggingmath-problem-statement/1';
@@ -20,10 +22,6 @@ type Statement = {
   lean_statement?: string;
   lean_sha256?: string;
 };
-
-export function exactLeanUrl(problem: HuggingMathProblemRef & { leanVersion: number }): string {
-  return `${huggingMathOrigin}/problems/${problem.id}/formalizations/${problem.leanVersion}`;
-}
 
 export async function matchesLeanSource(source: string, sha256: string): Promise<boolean> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
@@ -51,12 +49,11 @@ export function showHuggingMathEntry(
   const retry = dialog.querySelector<HTMLButtonElement>('[data-retry]')!;
   const open = dialog.querySelector<HTMLButtonElement>('[data-open]')!;
   const cancel = dialog.querySelector<HTMLButtonElement>('[data-cancel]')!;
-  const path = `/problems/${problem.id}`;
   const controller = new AbortController();
   let current: Statement | undefined;
   const pinnedLean = problem.leanVersion;
 
-  version.href = `${huggingMathOrigin}${path}/files?preview=statement-v${problem.version}#preview`;
+  version.href = statementPreviewUrl(problem);
   version.textContent = tx(`HuggingMath · 题面 v${problem.version}`, `HuggingMath · Statement v${problem.version}`);
   leanVersion.parentElement!.hidden = pinnedLean === undefined;
   lean.hidden = pinnedLean === undefined;

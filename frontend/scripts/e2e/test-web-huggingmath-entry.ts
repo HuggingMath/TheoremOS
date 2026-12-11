@@ -130,9 +130,19 @@ try {
   page.setDefaultTimeout(12_000);
   const redirect = await context.request.get(entry(1, 3), { maxRedirects: 0 });
   assert.equal(new URL(redirect.headers().location, origin).search, new URL(entry(1, 3)).search);
+  await page.goto(`${origin}/login.html?lang=en`);
+  assert.equal(await page.getByRole('link', { name: 'HuggingMath community' }).getAttribute('href'), `${huggingMathOrigin}/`);
+  await page.goto(entry(1, 3));
+  await page.reload();
+  const leanReturn = `${huggingMathOrigin}/problems/${problemId}/formalizations/3`;
+  assert.equal(await page.getByRole('link', { name: 'Back to Lean revision v3' }).getAttribute('href'), leanReturn);
+  await page.locator('#locale-switch').click();
+  assert.equal(await page.getByRole('link', { name: '返回 Lean 修订 v3' }).getAttribute('href'), leanReturn);
   await page.goto(entry(1) + '&statement=ignore-me');
   await page.waitForURL(url => url.pathname === '/login.html');
   assert.equal(new URL(page.url()).search, new URL(entry(1)).search);
+  assert.equal(await page.getByRole('link', { name: 'Back to Statement v1' }).getAttribute('href'),
+    `${huggingMathOrigin}/problems/${problemId}/files?preview=statement-v1#preview`);
   assert.deepEqual(reads, []);
   await page.locator('#login-email').fill(address);
   await page.locator('#login-captcha').fill('24680');
