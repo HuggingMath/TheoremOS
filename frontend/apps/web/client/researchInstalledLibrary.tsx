@@ -104,7 +104,16 @@ export function InstalledLibraryDirectory({
   const directory = result.data;
   const tokens = query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
   useEffect(() => {
-    if (directory && location.hash.startsWith('#installed-module-')) {
+    if (!directory) return;
+    const saved = history.state?.installedLibraryReturn;
+    if (saved?.url === location.href && Number.isFinite(saved.top)) {
+      const row = document.getElementById(moduleAnchor(saved.file));
+      if (row) {
+        window.scrollBy({ top: row.getBoundingClientRect().top - saved.top, behavior: 'instant' });
+        return;
+      }
+    }
+    if (location.hash.startsWith('#installed-module-')) {
       const module = directory.items.find(item => `#${enc(moduleAnchor(item.file))}` === location.hash);
       if (module) document.getElementById(moduleAnchor(module.file))?.scrollIntoView({ block: 'center' });
     }
@@ -209,6 +218,12 @@ export function InstalledLibraryDirectory({
                     class="research-installed-row"
                     id={moduleAnchor(module.file)}
                     data-installed-library-module={module.file}
+                    onClick={event => {
+                      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+                      if (!(event.target instanceof Element) || !event.target.closest('a[href]')) return;
+                      const top = event.currentTarget.getBoundingClientRect().top;
+                      history.replaceState({ ...history.state, installedLibraryReturn: { url: location.href, file: module.file, top } }, '');
+                    }}
                   >
                     <div class="research-installed-row-heading">
                       <h3 class="research-installed-title">

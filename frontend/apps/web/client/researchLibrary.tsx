@@ -282,7 +282,7 @@ export function LibraryPage({ context }: { context: ResearchContext }) {
       if (value) next.searchParams.set(key, value);
       else next.searchParams.delete(key);
     }
-    history.replaceState(null, '', next);
+    if (next.href !== location.href) history.replaceState(null, '', next);
     rememberLibraryView(currentView, filterOwner);
   }, [filterQuery, legacyOpenAI]);
   const candidates =
