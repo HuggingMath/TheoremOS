@@ -20,6 +20,8 @@ const problemId = 'res_0123456789abcdef01234567';
 const statement = 'For every natural number n, prove that n + 0 = n.';
 const leanSource = 'import Mathlib\n\ntheorem communityPinned (n : ℕ) : n + 0 = n := by\n  sorry\n';
 const leanSha256 = createHash('sha256').update(leanSource).digest('hex');
+const replacementSource = 'theorem alternative (n : Nat) : n + 0 = n := by simp\n';
+const replacementSha256 = createHash('sha256').update(replacementSource).digest('hex');
 const entry = (version: number, lean?: number) =>
   `${origin}/?communityProblem=${problemId}&communityVersion=${version}${lean ? `&communityLean=${lean}` : ''}&lang=en`;
 const mail: string[] = [];
@@ -82,7 +84,7 @@ try {
       const headers = { 'access-control-allow-origin': '*' };
       if (!url.pathname.endsWith('/1')) return route.fulfill({ status: 404, headers, json: {} });
       const lean = url.searchParams.get('lean');
-      if (lean && lean !== '3') return route.fulfill({ status: 404, headers, json: {} });
+      if (lean && lean !== '3' && lean !== '5') return route.fulfill({ status: 404, headers, json: {} });
       return route.fulfill({
         headers,
         json: {
@@ -95,9 +97,9 @@ try {
           content_sha256: 'a'.repeat(64),
           ...(lean
             ? {
-                lean_version: 3,
-                lean_statement: leanSource,
-                lean_sha256: leanSha256,
+                lean_version: Number(lean),
+                lean_statement: lean === '5' ? replacementSource : leanSource,
+                lean_sha256: lean === '5' ? replacementSha256 : leanSha256,
               }
             : {}),
         },
@@ -140,7 +142,12 @@ try {
   const code = mail.at(-1)?.match(/\b\d{6}\b/u)?.[0];
   assert.ok(code);
   await page.locator('#login-code').fill(code);
-  await page.locator('#verify-code').click();
+  const [verification] = await Promise.all([
+    page.waitForResponse(response => response.url() === `${origin}/api/auth/verify` && response.request().method() === 'POST'),
+    page.locator('#verify-code').click(),
+  ]);
+  assert.ok(verification.ok(), `Community entry sign-in returned HTTP ${verification.status()}`);
+  await page.waitForURL(entry(1));
 
   const dialog = page.locator('#huggingmath-entry');
   await dialog.getByRole('heading', { name: 'Addition of zero' }).waitFor();
@@ -218,6 +225,18 @@ try {
   await page.locator('body[data-entry="lean"]').waitFor();
   assert.equal(await page.locator('#source').inputValue(), leanSource);
   assert.deepEqual(runs, []);
+  async function replaceAndUndo(expectedSource: string) {
+    await page.goto(entry(1, 5));
+    await openLean.click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('#source').inputValue(), replacementSource);
+    await page.reload();
+    await page.locator('#restore-draft').click();
+    await page.waitForFunction(text => document.querySelector<HTMLTextAreaElement>('#source')?.value === text, expectedSource);
+    await page.reload();
+    await page.locator('body[data-entry="lean"]').waitFor();
+    assert.equal(await page.locator('#source').inputValue(), expectedSource);
+  }
   async function startLean() {
     await page.locator('#submit-run').click();
     await page
@@ -226,6 +245,7 @@ try {
       })
       .waitFor();
   }
+  await replaceAndUndo(leanSource);
   await startLean();
   assert.deepEqual(runs[0].communityLean, {
     id: problemId,
@@ -236,6 +256,7 @@ try {
   });
   assert.equal(runs[0].source, leanSource);
   await page.locator('#source').fill(leanSource + '-- edit\n');
+  await replaceAndUndo(leanSource + '-- edit\n');
   await startLean();
   assert.equal(runs[1].source, leanSource + '-- edit\n');
   assert.equal(runs[1].communityLean, undefined);
