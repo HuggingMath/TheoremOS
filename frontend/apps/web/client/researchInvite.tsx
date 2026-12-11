@@ -252,7 +252,7 @@ export function ResearchInvitePage({ context }: { context: ResearchContext }) {
                 {preview.author?.displayName}
               </p>
               <p>
-                {tx('加入角色：', 'Your role: ')}
+                {tx('邀请角色：', 'Invitation role: ')}
                 <strong>{roleName(preview.role!)}</strong>
               </p>
               {preview.note && <RichProse text={preview.note} />}
