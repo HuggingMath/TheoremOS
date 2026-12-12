@@ -135,6 +135,10 @@ try {
   await page.goto(entry(1, 3));
   await page.reload();
   const leanReturn = `${huggingMathOrigin}/problems/${problemId}/formalizations/3`;
+  await page.getByRole('link', { name: 'Guide', exact: true }).click();
+  await page.getByRole('link', { name: 'Open the workbench', exact: true }).click();
+  await page.waitForURL(url => url.pathname === '/login.html');
+  assert.equal(new URL(page.url()).searchParams.get('lang'), 'en');
   assert.equal(await page.getByRole('link', { name: 'Back to Lean revision v3' }).getAttribute('href'), leanReturn);
   await page.locator('#locale-switch').click();
   assert.equal(await page.getByRole('link', { name: '返回 Lean 修订 v3' }).getAttribute('href'), leanReturn);

@@ -2,7 +2,7 @@ import { createIcons, LogIn, MailCheck, RefreshCw } from 'lucide';
 import { accountLogin, loginReturn, type WebSession } from '../shared';
 import { locale, localizeMessage, mountLocaleSwitch, t } from '../i18n';
 import { readHuggingMathProblem } from '../huggingMathProblem';
-import { exactLeanUrl, statementPreviewUrl } from './huggingMathRevision';
+import { communityGuideLink, exactLeanUrl, statementPreviewUrl } from './huggingMathRevision';
 import { localizeSiteLinks } from './feedback';
 import { forgetKey } from './keyMemory';
 import { OwnedDrafts } from './ownedDrafts';
@@ -46,6 +46,7 @@ let step: LoginStep = 'email',
   challenge: CodeChallenge | undefined;
 // Keep a research page's filters and intended action, or an existing workbench run/chat, through every login method.
 const destination = shareLoginDestination(location.search) ?? loginReturn(location.search);
+$<HTMLAnchorElement>('[data-guide]').href = communityGuideLink('guide.html', location.search, locale);
 const community = readHuggingMathProblem(new URLSearchParams(location.search));
 if (community) {
   const link = $<HTMLAnchorElement>('[data-community-return]');
