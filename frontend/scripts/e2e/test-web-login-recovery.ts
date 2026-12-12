@@ -227,6 +227,22 @@ try {
   }
   {
     const { page, context } = await loginPage();
+    await page.locator('#login-email').fill('alice@example.org');
+    await page.reload();
+    await page.locator('#send-code:enabled').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#login-email').inputValue(), 'alice@example.org');
+    await page.locator('#use-password').click();
+    for (const login of ['bob', '']) {
+      await page.locator('#password-email').fill(login);
+      await page.reload();
+      await page.locator('#password-step:visible').waitFor();
+      assert.equal(await page.locator('#password-email').inputValue(), login);
+    }
+    checks.push({ name: 'Refreshing preserves the latest email, edited username, and explicitly cleared username' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage();
     const old = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!), progressKey);
     old.step = 'code';
     old.email = 'alice@example.org';

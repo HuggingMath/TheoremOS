@@ -277,7 +277,9 @@ function showPasswordStep() {
 email.addEventListener('input', () => {
   // Editing the visible form before the first session reply takes precedence over saved progress.
   if (!csrf) stepRevision++;
+  rememberLogin();
 });
+passwordLogin.addEventListener('input', rememberLogin);
 emailStep.addEventListener('submit', event => {
   event.preventDefault();
   if (sendCode.disabled) return;
