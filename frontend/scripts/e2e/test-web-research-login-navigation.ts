@@ -285,7 +285,10 @@ try {
     await page.locator('#formalize-original').fill(draft);
     for (const destination of ['workspace', 'theorems', 'people', 'library'] as const) {
       const nav = await navigation();
-      assert.deepEqual(await nav.locator('a:not(#open-classics)').allTextContents(), labels.slice(1));
+      assert.deepEqual(await nav.locator('a:not(#open-classics)').allTextContents(), [
+        ...labels.slice(1),
+        'HuggingMath 社区',
+      ]);
       assert.equal(
         new URL((await page.locator('#workbench-home').getAttribute('href')) ?? '', origin).searchParams.get('chat'),
         chatId,
@@ -294,6 +297,10 @@ try {
         .locator('a:not(#open-classics)')
         .evaluateAll(nodes => nodes.map(node => ({ text: node.textContent, href: (node as HTMLAnchorElement).href })));
       for (const link of links) {
+        if (link.text === 'HuggingMath 社区') {
+          assert.equal(link.href, 'https://huggingmath.com/');
+          continue;
+        }
         const url = new URL(link.href);
         assert.equal(url.origin, origin);
         assert.equal(url.searchParams.get(link.text === '工作台' ? 'chat' : 'workbenchChat'), chatId);

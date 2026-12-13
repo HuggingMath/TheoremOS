@@ -185,6 +185,7 @@ function Row({ row, ctx }: { row: ProcessRow; ctx: Ctx }) {
         )}
         {row.at && <time dateTime={row.at}>{ctx.time(row.at)}</time>}
       </span>
+      {!jump && expandable && <Icon name={open ? 'chevron-up' : 'chevron-down'} />}
     </>
   );
   const id = `solve-row-${row.id.replace(/[^\w-]/gu, '_')}`;
@@ -293,11 +294,16 @@ export function SolveProcessView(props: SolveProcessProps) {
       }}
     >
       <summary>
-        <span class="solve-process-title">{t('解题过程')}</span>
-        <span class="solve-process-facts">
-          {facts.map(fact => (
-            <span key={fact}>{fact}</span>
-          ))}
+        <span class="solve-process-heading">
+          <span class="solve-process-title">{t('解题过程')}</span>
+          {!open && <span class="solve-process-status">{process.label}</span>}
+          {facts.length > 0 && (
+            <span class="solve-process-facts">
+              {facts.map(fact => (
+                <span key={fact}>{fact}</span>
+              ))}
+            </span>
+          )}
         </span>
         <Icon name="chevron-down" />
       </summary>
@@ -307,9 +313,10 @@ export function SolveProcessView(props: SolveProcessProps) {
             {process.stages.map(stage => (
               <li key={stage.id} class="solve-stage" data-stage={stage.id} data-tone={stage.tone}>
                 <p class="solve-stage-head">
-                  <ToneMark tone={stage.tone} />
+                  <span class="solve-stage-node" aria-hidden="true"><ToneMark tone={stage.tone} /></span>
                   <strong>{stage.label}</strong>
-                  {stage.summary && <span>{stage.summary}</span>}
+                  <span class="solve-stage-status">{toneLabels[stage.tone]}</span>
+                  {stage.summary && <span class="solve-stage-summary">{stage.summary}</span>}
                 </p>
                 {stage.rows.length > 0 && (
                   <ol class="solve-rows">

@@ -37,6 +37,19 @@ const envelope = (value: TaskDraft = draft(), reason = 'template') => ({
 });
 
 describe('one recoverable draft replacement', () => {
+  it('recovers the community revision even when only its source reference changed', () => {
+    const saved = storage();
+    const first = {
+      id: 'res_0607bc5d24d83c663d6abe16', version: 1, contentSha256: 'a'.repeat(64),
+      leanVersion: 1, leanSha256: 'b'.repeat(64),
+    };
+    const second = { ...first, leanVersion: 2 };
+    new DraftRecovery(() => saved).remember(draft({ communityLean: first }), draft({ communityLean: second }), 'import');
+    const restored = new DraftRecovery(() => saved);
+    restored.load();
+    expect(restored.current?.draft.communityLean).toEqual(first);
+  });
+
   it('restores expert release references together with their native team settings', () => {
     const saved = storage(),
       original = draft({

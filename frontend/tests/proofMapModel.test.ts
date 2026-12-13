@@ -196,7 +196,7 @@ describe('proof map model', () => {
         taskId: live.id,
         tone: live.tone,
         kindLabel: live.kind,
-        statusLabel: live.status,
+        statusLabel: live.waits?.length ? '等待上游' : live.status,
         title: live.label,
         reason: live.reason,
         finding: live.finding,
@@ -246,7 +246,48 @@ describe('proof map model', () => {
     expect(model.reduction.map(step => step.step)).toEqual(['01', '02', '03', '04']);
     expect(model.reduction[0]!.value).toBe('5 项任务 · 5 条依赖');
     expect(model.reduction[1]!.value).toBe('1 项已核验 · 1 次 Lean 检查通过');
-    expect(model.reduction[2]!.value).toBe('1 项推进中 · 2 项等待 · 1 项有条件');
+    const check = input.process.checks[0]!;
+    const summary = (checks: SolveProcess['checks']) =>
+      buildProofMap({ ...input, process: { ...input.process, checks }, locale: 'zh' }).reduction[1]!.value;
+    expect(summary([])).toBe('1 项已核验');
+    expect(summary([{ ...check, state: 'running' }])).toBe('1 项已核验');
+    expect(summary([{ ...check, state: 'failed' }])).toBe('1 项已核验 · 0 次 Lean 检查通过');
+    const incomplete = {
+      ...check,
+      id: 'incomplete',
+      state: 'passed' as const,
+      lean: { passed: true, messages: [{ severity: 'warning' as const, text: 'declaration uses `sorry`' }] },
+    };
+    expect(summary([incomplete])).toBe('1 项已核验 · 0 次 Lean 检查通过');
+    expect(summary([{
+      ...incomplete,
+      lean: { passed: true, messages: [{ severity: 'warning', text: 'unused variable in example: -- replace sorry' }] },
+    }])).toBe('1 项已核验 · 1 次 Lean 检查通过');
+    const mixed: SolveProcess['checks'] = [
+      incomplete,
+      { ...incomplete, id: 'ordinary', lean: { passed: true, messages: [{ severity: 'warning', text: 'unused variable' }] } },
+      { ...check, id: 'failed', state: 'failed' },
+      { ...check, id: 'pending', state: 'running' },
+    ];
+    const process = { ...input.process, checks: mixed };
+    const zh = buildProofMap({ ...input, process, locale: 'zh' }).reduction[1]!;
+    const en = buildProofMap({ ...input, process, locale: 'en' }).reduction[1]!;
+    expect(zh.value).toBe('1 项已核验 · 1 次 Lean 检查通过');
+    expect(zh.detail).toContain('1 次含 sorry');
+    expect(en.value).toBe('1 verified · 1 passed Lean check');
+    expect(en.detail).toContain('1 with sorry');
+    for (const locale of ['zh', 'en'] as const) {
+      const checks = buildProofMap({ ...input, process, locale }).external.checks;
+      const warning = checks.find(item => item.id === 'incomplete')!;
+      expect(warning.outcomeText).toContain('sorry');
+      expect(warning.outcomeTone).toBe('muted');
+      expect(checks.find(item => item.id === 'ordinary')!.outcomeText).not.toContain('sorry');
+    }
+    expect(model.reduction[2]).toMatchObject({
+      value: '1 项推进中 · 2 项等待',
+      detail: '等待中有 1 项仍需证明前提',
+    });
+    expect(buildProofMap({ ...input, locale: 'en' }).reduction[2]!.detail).toBe('1 waiting task has open premises');
     expect(model.reduction[3]).toMatchObject({
       title: '当前核心瓶颈',
       value: 'Lemma B',
@@ -316,7 +357,7 @@ describe('proof map model', () => {
     input.process.tasks[3] = { ...input.process.tasks[3]!, tone: 'pending', reason: undefined };
     input.run.observation!.inspection.tasks[3]!.status = 'pending';
     expect(buildProofMap({ ...input, locale: 'en' }).reduction[3]).toMatchObject({
-      title: 'Current bottleneck',
+      title: 'Current task',
       value: 'Lemma A',
       tone: 'active',
     });
@@ -409,13 +450,19 @@ describe('proof map model', () => {
     },
   );
 
-  it('reports completed planned tasks while keeping independent acceptance explicit', () => {
-    const model = buildProofMap({
-      process: processFixture({ tasks: [liveTask('goal', 'goal', 'done')], checks: [] }),
-      locale: 'en',
-    });
-    expect(model.reduction[3]).toMatchObject({ title: 'Target theorem closed', tone: 'done' });
-    expect(model.reduction[3]!.detail).toContain('still requires independent Lean acceptance');
+  it.each([
+    ['proving', 'pending', '等待独立 Lean 验收', 'Waiting for independent Lean acceptance'],
+    ['verifying', 'active', '独立 Lean 验收中', 'Independent Lean verification in progress'],
+    ['cancelled', 'stopped', '解题已取消', 'Run cancelled'],
+    ['stopped', 'stopped', '解题已停止', 'Run stopped'],
+    ['failed', 'failed', '主定理未通过验收', 'Target theorem not accepted'],
+    ['accepted', 'done', '主定理已闭合', 'Target theorem closed'],
+  ] as const)('separates completed tasks from acceptance while %s', (state, tone, zh, en) => {
+    const process = processFixture({ state, tasks: [liveTask('goal', 'goal', 'done')], checks: [] });
+    expect(buildProofMap({ process, locale: 'zh' }).reduction[3]).toMatchObject({ title: zh, tone });
+    const summary = buildProofMap({ process, locale: 'en' }).reduction;
+    expect(summary[2]!.tone).toBe('done');
+    expect(summary[3]).toMatchObject({ title: en, tone });
   });
 
   it('shows current agents, latest checks, and deduplicated bounded references in the external rail', () => {
@@ -682,6 +729,46 @@ describe('proof map edge routing', () => {
       expect(route.path).toMatch(/ L 270 160$/u);
       expect(route.path).toContain('Q');
     }
+  });
+
+  it('keeps the aligned branch straight and bends only twice for a side branch', () => {
+    const layout = { ...boxes, aligned: { ...boxes.target!, x: 0 } };
+    const edges = [edge, { ...edge, id: 'aligned', to: 'aligned' }];
+    const routes = routeProofMapEdges(layout, {}, [], edges);
+    expect(routes[0]!.path.match(/ Q /gu)).toHaveLength(2);
+    expect(routes[1]!.path).toBe('M 50 50 L 50 160');
+  });
+
+  it('leaves before a stacked sibling and reenters below the last expanded task', () => {
+    const layout = {
+      ...boxes,
+      sibling: { x: 0, y: 66, width: 320, height: 150 },
+      middle: { x: 0, y: 250, width: 320, height: 140 },
+      target: { ...boxes.target!, y: 400 },
+    };
+    const [route] = routeProofMapEdges(layout, { root: 0, sibling: 0, middle: 1, target: 2 },
+      [{ afterStage: 0, y: 232 }], [edge]);
+    expect(route!.path).toContain('Q 50 58');
+    expect(route!.path).toContain('Q 270 395');
+  });
+
+  it('routes wrapped branches on the nearer side when there is room before the next heading', () => {
+    const layout = {
+      root: { x: 8, y: 0, width: 140, height: 50 },
+      expanded: { x: 8, y: 75, width: 300, height: 150 },
+      target: { x: 8, y: 290, width: 300, height: 50 },
+    };
+    const route = (x: number, channel = 240, headingRight?: number) => routeProofMapEdges(
+      { ...layout, root: { ...layout.root, x } }, { root: 0, expanded: 0, target: 1 },
+      [{ afterStage: 0, y: channel, headingRight }], [edge],
+    )[0]!.path;
+    expect(route(8)).toContain('Q 2 240');
+    expect(route(8)).toMatch(/^M 22 50 .* L 22 290$/u);
+    expect(route(8, 240, 80)).toMatch(/^M 22 50 .* L 90 290$/u);
+    expect(route(168)).toMatch(/^M 294 50 .* L 294 290$/u);
+    expect(route(168)).toContain('Q 316 ');
+    expect(route(0)).toContain('Q 316 ');
+    expect(route(8, 180)).toContain('Q 316 ');
   });
 
   it('routes multi-stage dependencies outside intermediate cards without changing inputs', () => {

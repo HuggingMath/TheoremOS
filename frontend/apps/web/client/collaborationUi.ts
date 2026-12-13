@@ -18,16 +18,16 @@ export function observedTime(value: string | number) {
       }).format(date)
     : String(value);
 }
+const clockFormatter = new Intl.DateTimeFormat(localeTag, {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
 export function clockTime(value: string) {
   const date = new Date(value);
-  return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat(localeTag, {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      }).format(date)
-    : value;
+  return Number.isFinite(date.getTime()) ? clockFormatter.format(date) : value;
 }
 export const coverageLabel = (value: 'recorded' | 'partial') =>
   value === 'recorded' ? t('已完整记录') : t('仅部分记录');

@@ -1,11 +1,13 @@
 import { render, type ComponentChildren } from 'preact';
+import { DiagnosticText } from './DiagnosticText';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { WebFormalization } from '../../formalizationTypes';
 import type { WebAgentLeanCheck, WebRun } from '../../shared';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 import { buildProofMap, type ProofMapModel } from '../proofMapModel';
 import {
   checkOutcome,
+  hasSorryWarning,
   type LiveCheck,
   type LiveTask,
   type ProcessTone,
@@ -16,7 +18,7 @@ import { leanLines } from './DetailPanel';
 import { LeanReport, base } from './AgentRoute';
 import { Elapsed, ToneMark } from './SolveProcess';
 import { Icon, Spinner } from './Icon';
-import { ProofMap } from './ProofMap';
+import { agentTrace, ProofMap, revealBelowHeader } from './ProofMap';
 
 export type LiveWorkspaceProps = {
   process?: SolveProcess;
@@ -34,7 +36,7 @@ export type LiveWorkspaceProps = {
   onOriginal?(): void;
 };
 
-type Mark = { severity: 'error' | 'warning'; text: string };
+type Mark = { severity: 'error' | 'warning'; text: string; column?: number };
 /** Lean's errors, or its warnings when there are none, by the line of `file` they are about; `elsewhere` counts the rest. */
 function leanMarks(lean: WebAgentLeanCheck | undefined, file: string, count: number) {
   const lines = new Map<number, Mark[]>();
@@ -64,35 +66,34 @@ function leanMarks(lean: WebAgentLeanCheck | undefined, file: string, count: num
       continue;
     }
     const items = lines.get(line) ?? [];
-    items.push({ severity: message.severity as Mark['severity'], text: message.text });
+    items.push({ severity: message.severity as Mark['severity'], text: message.text, column: message.column });
     lines.set(line, items);
   }
   return { lines, elsewhere };
 }
-const markRows = (line: number, items: readonly Mark[]) => (
+const markRows = (line: number, items: readonly Mark[], compact: boolean) => (
   <span key={`marks-${line}`} class="lean-marks" data-marks={line}>
     {items.map((item, index) => (
-      <span key={index} class="lean-mark" data-severity={item.severity}>
+      <span key={index} class="lean-mark" data-severity={item.severity} data-compact={compact || undefined}>
         <span class="lean-mark-title">
           <Icon name={item.severity === 'error' ? 'circle-alert' : 'triangle-alert'} />
-          {item.severity === 'error' ? t('第 {0} 行 · Lean 报错', line) : t('第 {0} 行 · Lean 警告', line)}
-        </span>
-        {item.text.split('\n').map((text, row) => (
-          <span key={row} class="lean-mark-row">
-            {text || ' '}
+          <span class={compact ? 'sr-only' : undefined}>
+            {item.severity === 'error' ? t('第 {0} 行 · Lean 报错', line) : t('第 {0} 行 · Lean 警告', line)}
           </span>
-        ))}
+        </span>
+        <DiagnosticText key={item.text} text={item.text} />
       </span>
     ))}
   </span>
 );
 
 /** What the file view shows for a check: its own file, or the task's current file when the check kept none. */
-type FileView = { file: string; source: string; clipped?: boolean; caption: string; note?: string; inline: boolean };
+type FileView = { file: string; source: string; clipped?: boolean; caption: string; inline: boolean };
 function fileView(
   process: SolveProcess,
   check: LiveCheck | undefined,
   time: (at: string) => string,
+  checkSuffix: string,
 ): FileView | undefined {
   const current = process.current;
   const kinds = { statement: t('当前 Lean 陈述'), candidate: t('当前候选'), proof: t('验收证明') };
@@ -103,12 +104,14 @@ function fileView(
         ? kinds[current.kind]
         : '';
   if (check?.source !== undefined) {
+    const file = check.file ?? 'Submission.lean';
+    const label = check.label.endsWith(` ${file}`) ? check.label.slice(0, -file.length - 1) : check.label;
     return {
-      file: check.file ?? 'Submission.lean',
+      file,
       source: check.source,
       ...(check.sourceClipped ? { clipped: true } : {}),
       inline: true,
-      caption: `${check.label} · ${time(check.at)}`,
+      caption: `${label}${checkSuffix} · ${time(check.at)}`,
     };
   }
   if (!current) return;
@@ -118,7 +121,6 @@ function fileView(
     ...(current.clipped ? { clipped: true } : {}),
     inline: false,
     caption: current.at ? `${own} · ${time(current.at)}` : own,
-    ...(check ? { note: t('这次检查的文件没有单独保存，下面是任务当前的文件。') } : {}),
   };
 }
 
@@ -197,44 +199,94 @@ function FileActions({ view }: { view: FileView }) {
   );
 }
 
-function Code({ view, lean }: { view: FileView; lean?: WebAgentLeanCheck }) {
+function Code({ view, lean, visible, traceRequest }: {
+  view: FileView;
+  lean?: WebAgentLeanCheck;
+  visible: boolean;
+  traceRequest?: { id: string };
+}) {
   const box = useRef<HTMLDivElement>(null);
+  const [selectedLine, setSelectedLine] = useState<number>();
   const built = useMemo(() => {
     const text = view.source.replace(/\r\n?/gu, '\n'),
       count = text.split('\n').length;
     const marks = view.inline ? leanMarks(lean, view.file, count) : { lines: new Map<number, Mark[]>(), elsewhere: 0 };
     // With a map, even an empty one, every line carries its number; a line with marks also has them below it.
     const below = new Map<number, ComponentChildren>(
-      [...marks.lines].map(([line, items]) => [line, markRows(line, items)]),
+      [...marks.lines].map(([line, items]) => [line, markRows(line, items, marks.lines.size > 1)]),
     );
-    return { rows: leanLines(text, below), marks };
+    const columns = new Map<number, number[]>();
+    for (const [line, items] of marks.lines) {
+      const starts = items.flatMap(item => item.column === undefined ? [] : [item.column]);
+      if (starts.length) columns.set(line, starts);
+    }
+    return { rows: leanLines(text, below, columns), marks, lines: [...marks.lines.keys()].sort((a, b) => a - b) };
   }, [view.source, view.file, view.inline, lean]);
   const first = [...built.marks.lines.keys()][0],
     warning = first !== undefined && built.marks.lines.get(first)![0]!.severity === 'warning';
+  const currentLine = selectedLine !== undefined && built.marks.lines.has(selectedLine) ? selectedLine : first;
+  const position = currentLine === undefined ? -1 : built.lines.indexOf(currentLine);
+  useLayoutEffect(() => {
+    if (built.lines.length < 2 || currentLine === undefined) return;
+    const row = box.current?.querySelector(`[data-line="${currentLine}"]`);
+    row?.setAttribute('aria-current', 'location');
+    return () => row?.removeAttribute('aria-current');
+  }, [built, currentLine]);
   const jump = (line: number) => {
     const element = box.current,
       target = element?.querySelector<HTMLElement>(`[data-line="${line}"]`);
     if (!element || !target) return;
+    setSelectedLine(line);
+    element.scrollLeft = 0;
     element.scrollTop +=
       target.getBoundingClientRect().top - element.getBoundingClientRect().top - element.clientHeight / 3;
   };
-  // A newly shown check opens at the first line Lean is about; the same check redrawn keeps where the reader is.
-  const shown = useRef('');
+  // Each explicit trace visit refocuses the diagnostic. Tab switches keep the reading position.
+  const shown = useRef<{ file: string; source: string; first: number | undefined; request?: { id: string } }>();
   useLayoutEffect(() => {
-    const key = `${view.caption}\u0000${first ?? ''}`;
-    if (shown.current === key) return;
-    shown.current = key;
+    if (!visible) return;
+    const previous = shown.current;
+    if (previous?.file === view.file && previous.source === view.source && previous.first === first &&
+        (!traceRequest || previous.request === traceRequest)) return;
+    shown.current = { file: view.file, source: view.source, first, request: traceRequest };
     if (first !== undefined) jump(first);
-    else if (box.current) box.current.scrollTop = 0;
+    else box.current?.scrollTo(0, 0);
   });
   return (
     <>
       {built.marks.lines.size > 1 && (
         <p class="live-marks" data-severity={warning ? 'warning' : 'error'}>
           <Icon name={warning ? 'triangle-alert' : 'circle-alert'} />
-          <span>{warning ? t('Lean 警告在') : t('Lean 报错在')}</span>
-          {[...built.marks.lines.keys()].slice(0, 8).map(line => (
-            <button key={line} type="button" class="text-button" data-live-line={line} onClick={() => jump(line)}>
+          <span>{built.marks.lines.size > 3
+            ? (warning ? t('Lean 警告') : t('Lean 报错')) + (locale === 'en' ? ` · ${built.marks.lines.size} lines` : ` · 共 ${built.marks.lines.size} 行`)
+            : warning ? t('Lean 警告在') : t('Lean 报错在')}</span>
+          {built.marks.lines.size > 3 ? (
+            <span class="live-line-nav">
+              <select
+                value={currentLine}
+                aria-label={locale === 'en' ? 'Jump to Lean diagnostic' : '跳转到 Lean 诊断行'}
+                onChange={event => jump(Number(event.currentTarget.value))}
+              >
+                {built.lines.map(line => (
+                  <option key={line} value={line}>{t('第 {0} 行', line)}</option>
+                ))}
+              </select>
+              {([-1, 1] as const).map(direction => {
+                const line = built.lines[position + direction];
+                const label = direction < 0
+                  ? (locale === 'en' ? 'Previous diagnostic' : '上一处诊断')
+                  : (locale === 'en' ? 'Next diagnostic' : '下一处诊断');
+                return (
+                  <button key={direction} type="button" class="text-button" title={label} aria-label={label}
+                    disabled={line === undefined} onClick={() => line !== undefined && jump(line)}>
+                    <Icon name={direction < 0 ? 'chevron-up' : 'chevron-down'} />
+                  </button>
+                );
+              })}
+            </span>
+          ) : built.lines.map(line => (
+            <button key={line} type="button" class="text-button" data-live-line={line}
+              aria-current={line === currentLine ? 'location' : undefined} onClick={() => jump(line)}>
               {t('第 {0} 行', line)}
             </button>
           ))}
@@ -257,13 +309,24 @@ function Code({ view, lean }: { view: FileView; lean?: WebAgentLeanCheck }) {
 }
 
 /** What runs at this moment: one line per working Agent, or the platform's own step. */
-function Now({ process, onTask }: { process: SolveProcess; onTask?: (id: string) => void }) {
+function Now({ process, onTask, planTaskId }: {
+  process: SolveProcess;
+  onTask?: (id: string) => void;
+  planTaskId?: string;
+}) {
   if (!process.active || !process.now.length) return null;
+  const activities = process.now.filter(item =>
+    item.text !== process.label || item.who || item.code || item.task,
+  );
+  if (!activities.length) return null;
+  const only = activities[0]!;
+  if (activities.length === 1 && planTaskId && only.task?.id === planTaskId &&
+      only.id === `task:${planTaskId}` && !only.code) return null;
   return (
     <section class="live-now" data-live-now aria-labelledby="chat-live-now">
       <h3 id="chat-live-now">{t('正在执行')}</h3>
       <ul>
-        {process.now.map(item => (
+        {activities.map(item => (
           <li key={item.id} data-live-now-item={item.id}>
             <Spinner />
             {item.who && <strong>{item.who}</strong>}
@@ -303,6 +366,7 @@ function Now({ process, onTask }: { process: SolveProcess; onTask?: (id: string)
 /** The research plan's tasks, in plan order, with where each one stands. */
 function Plan({
   process,
+  trace,
   proofMap,
   props,
   hidden,
@@ -310,9 +374,10 @@ function Plan({
 }: {
   process: SolveProcess;
   proofMap: ProofMapModel;
+  trace: ReturnType<typeof agentTrace>;
   props: LiveWorkspaceProps;
   hidden: boolean;
-  onCheck(id: string): void;
+  onCheck(id: string, laneId?: string): void;
 }) {
   const planned = process.tasks.length > 0;
   return (
@@ -327,6 +392,7 @@ function Plan({
       <ProofMap
         key={process.key}
         model={proofMap}
+        trace={trace}
         variant="workspace"
         idPrefix="live-pm"
         time={props.time}
@@ -403,11 +469,13 @@ function LiveWorkspace(props: LiveWorkspaceProps) {
         <p class="live-empty">{t('题目开始后，这里显示正在执行的任务、路线图和 Lean 文件。')}</p>
       </div>
     );
+  const lanes = process.stages.find(stage => stage.id === 'prove')?.rows.filter(row => row.id.startsWith('p:lane:')) ?? [];
+  const trace = agentTrace(lanes, props.time, process.checks);
   const checks = process.checks,
     picked = props.selected ? checks.find(check => check.id === props.selected) : undefined;
   const following = !picked,
     check = picked ?? checks.at(-1),
-    view = fileView(process, check, props.time);
+    view = fileView(process, check, props.time, trace.checkSuffix(check?.id));
   const failedChecks = checks.filter(item => item.state === 'failed').length;
   // Messages the file cannot show under its lines are listed above it.
   const listed =
@@ -435,15 +503,47 @@ function LiveWorkspace(props: LiveWorkspaceProps) {
   const tab: Tab = chosen?.key === process.key ? chosen.tab : planned || proofMap?.mode === 'native' ? 'plan' : 'file';
   const show = (next: Tab) => setChosen({ key: process.key, tab: next });
   const pickedBefore = useRef(props.selected);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const traceOrigin = useRef<{ key: string; id: string; laneId?: string; fromSummary: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const origin = traceOrigin.current;
+    const workspace = workspaceRef.current;
+    if (!workspace || !origin) return;
+    if (origin.key !== process.key) {
+      traceOrigin.current = null;
+      return;
+    }
+    if (tab === 'file') {
+      const fileTab = workspace.querySelector<HTMLButtonElement>('[data-live-tab="file"]');
+      if (fileTab) revealBelowHeader(fileTab);
+      return;
+    }
+    traceOrigin.current = null;
+    if (!origin.laneId) return;
+    const lane = [...workspace.querySelectorAll<HTMLDetailsElement>('[data-agent-trace]')].find(
+      item => item.dataset.agentTrace === origin.laneId,
+    );
+    if (!lane) return;
+    const check = [...lane.querySelectorAll<HTMLButtonElement>('[data-trace-check]')].find(
+      button => button.dataset.traceCheck === origin.id,
+    );
+    const shortcut = lane.querySelector<HTMLButtonElement>('[data-open-latest]');
+    const summary = lane.querySelector('summary');
+    const sameShortcut = origin.fromSummary && shortcut?.dataset.openLatest === origin.id;
+    if (origin.fromSummary && !sameShortcut && check) lane.open = true;
+    const source = sameShortcut
+      ? shortcut
+      : lane.open && check ? check : summary;
+    if (source) revealBelowHeader(source);
+  }, [process.key, tab]);
   useLayoutEffect(() => {
     if (props.selected && props.selected !== pickedBefore.current) show('file');
     pickedBefore.current = props.selected;
   });
-  const latest = checks.at(-1),
-    outcome = latest && latest.state !== 'passed' ? checkOutcome(latest) : undefined;
-  const done = process.tasks.filter(task => task.tone === 'done').length;
+  const warnsAboutSorry = check && hasSorryWarning(check);
+  const outcome = check && (check.state !== 'passed' || warnsAboutSorry) ? checkOutcome(check) : undefined;
   return (
-    <div class="live-workspace" data-live-tab-shown={tab}>
+    <div class="live-workspace" data-live-tab-shown={tab} ref={workspaceRef}>
       <header class="live-head">
         <div class="live-heading">
           <h2 id="chat-live-title" class="sr-only">
@@ -484,7 +584,11 @@ function LiveWorkspace(props: LiveWorkspaceProps) {
         ))}
       </ol>
       <Progress tasks={process.tasks} />
-      <Now process={process} {...(props.onTask && proofMap?.mode !== 'native' ? { onTask: props.onTask } : {})} />
+      <Now
+        process={process}
+        {...(tab === 'plan' && proofMap?.mode === 'planned' ? { planTaskId: proofMap.reduction.at(-1)?.targetNodeId } : {})}
+        {...(props.onTask && proofMap?.mode !== 'native' ? { onTask: props.onTask } : {})}
+      />
       <div class="live-tabs" role="tablist" aria-label={t('实时工作区')}>
         <button
           type="button"
@@ -496,11 +600,6 @@ function LiveWorkspace(props: LiveWorkspaceProps) {
           onClick={() => show('plan')}
         >
           {t('路线图')}
-          {planned && (
-            <span class="live-tab-count">
-              {done}/{process.tasks.length}
-            </span>
-          )}
         </button>
         <button
           type="button"
@@ -512,9 +611,13 @@ function LiveWorkspace(props: LiveWorkspaceProps) {
           onClick={() => show('file')}
         >
           {t('Lean 文件')}
+          {picked && picked.id !== checks.at(-1)?.id && (
+            <span class="live-tab-outcome" data-live-history>{locale === 'en' ? 'History' : '历史记录'}</span>
+          )}
           {outcome && (
-            <span class="live-tab-outcome" data-tone={outcome.tone}>
-              {outcome.text}
+            <span class="live-tab-outcome" data-tone={outcome.tone} data-live-sorry={warnsAboutSorry || undefined} title={outcome.text}>
+              {warnsAboutSorry && <Icon name="triangle-alert" />}
+              {warnsAboutSorry ? (locale === 'en' ? 'Uses sorry' : '含 sorry') : outcome.text}
             </span>
           )}
         </button>
@@ -524,9 +627,11 @@ function LiveWorkspace(props: LiveWorkspaceProps) {
           key={process.key}
           process={process}
           proofMap={proofMap}
+          trace={trace}
           props={props}
           hidden={tab !== 'plan'}
-          onCheck={id => {
+          onCheck={(id, laneId, source) => {
+            traceOrigin.current = { key: process.key, id, laneId, fromSummary: source === 'summary' };
             props.onSelect(id);
             show('file');
           }}
@@ -540,6 +645,16 @@ function LiveWorkspace(props: LiveWorkspaceProps) {
         hidden={tab !== 'file'}
       >
         <section class="live-file" aria-labelledby="chat-live-file">
+          {check && view && !view.inline && (
+            <>
+              <p class="live-check-origin">
+                <strong>{check.label}{trace.checkSuffix(check.id)}</strong>
+                <time dateTime={check.at}>{props.time(check.at)}</time>
+                <span>{locale === 'en' ? 'Source snapshot unavailable' : '本次核验未保存源码'}</span>
+              </p>
+              {listed}
+            </>
+          )}
           {view ? (
             <div class="live-file-toolbar">
               <p class="live-file-head" id="chat-live-file">
@@ -552,12 +667,19 @@ function LiveWorkspace(props: LiveWorkspaceProps) {
             </div>
           ) : (
             <p class="live-file-head" id="chat-live-file">
-              {check ? check.label : t('还没有 Lean 文件。')}
+              {check ? check.label + trace.checkSuffix(check.id) : t('还没有 Lean 文件。')}
             </p>
           )}
-          {view?.note && <p class="route-item-note live-note">{view.note}</p>}
-          {listed}
-          {view && <Code view={view} lean={check?.lean} />}
+          {(!view || view.inline) && listed}
+          {view && (
+            <Code
+              key={`${process.key}\u0000${check?.id ?? 'current'}`}
+              view={view}
+              lean={check?.lean}
+              visible={tab === 'file'}
+              traceRequest={check && traceOrigin.current?.id === check.id ? traceOrigin.current : undefined}
+            />
+          )}
         </section>
         <details class="live-checks" aria-labelledby="chat-live-checks">
           <summary>
@@ -597,8 +719,12 @@ function LiveWorkspace(props: LiveWorkspaceProps) {
                       aria-current={item.id === check?.id || undefined}
                       onClick={() => props.onSelect(item.id)}
                     >
-                      <ToneMark tone={checkTones[item.state]} />
-                      <span class="live-check-label">{item.label}</span>
+                      {hasSorryWarning(item) ? (
+                        <span data-live-sorry aria-hidden="true"><Icon name="triangle-alert" /></span>
+                      ) : (
+                        <ToneMark tone={checkTones[item.state]} />
+                      )}
+                      <span class="live-check-label">{item.label}{trace.checkSuffix(item.id)}</span>
                       <span class="route-item-outcome" data-tone={outcome.tone}>
                         {outcome.text}
                       </span>

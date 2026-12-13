@@ -339,8 +339,8 @@ async function prepareDraft(page: Page) {
     await page.locator('#effort').selectOption('medium');
     await page.locator('#max-turns').fill('4');
     await page.locator('#max-seconds').fill('120');
-    await page.locator('#workers').fill('2');
-    await page.locator('input[name="coordination"][value="independent"]').check();
+    assert.equal(await page.locator('#workers').isDisabled(), true);
+    assert.equal(await page.locator('input[name="coordination"][value="independent"]').isDisabled(), true);
   });
   await page.locator('#task').fill(`Unsent task ${injection}`);
   await showExamples(page);

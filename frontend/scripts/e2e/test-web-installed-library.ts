@@ -1649,8 +1649,22 @@ try {
       next.items.every(module => !reset.items.some(previous => previous.file === module.file)),
       'pages contain distinct modules',
     );
-    const nextModule = next.items[0];
-    await visible(openModule(page, nextModule.name));
+    const nextModule = next.items[Math.floor(next.items.length * 0.75)];
+    const moduleLink = openModule(page, nextModule.name);
+    await visible(moduleLink);
+    await moduleLink.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const originalTop = await moduleLink.evaluate(node => node.getBoundingClientRect().top);
+    assert.ok(await page.evaluate(() => scrollY > 300));
+    const listUrl = page.url();
+    await moduleLink.click();
+    await visible(detail(page).locator('.research-installed-detail-heading h2'));
+    await page.goBack();
+    await page.waitForFunction(({ name, top }) => {
+      const link = document.querySelector(`[data-installed-library-open="${CSS.escape(name)}"]`);
+      return link && Math.abs(link.getBoundingClientRect().top - top) <= 2;
+    }, { name: nextModule.name, top: originalTop }, { timeout: 5000 });
+    assert.equal(page.url(), listUrl);
+    check.assertions.push('Browser Back restores the opened module within two pixels on the same filtered directory page.');
     await openModule(page, nextModule.name).click({ timeout: 0 });
     await visible(detail(page).locator('.research-installed-detail-heading h2'));
     assert.equal(

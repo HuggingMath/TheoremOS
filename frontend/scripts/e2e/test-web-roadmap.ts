@@ -456,8 +456,8 @@ try {
     task: recording.run.task,
     maxTurns: 12,
     maxRunSeconds: 300,
-    workers: 3,
-    coordination: 'cooperative',
+    // Assignment history comes from the recording, not the new run's dispatch settings.
+    researchMode: 'legacy',
   };
   const run = await postRun({ page }, input, 'Recorded roadmap');
   await selectHistoryRun(page, run.id, 'trajectory');

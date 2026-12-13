@@ -1,6 +1,8 @@
 import { createIcons, LogIn, MailCheck, RefreshCw } from 'lucide';
 import { accountLogin, loginReturn, type WebSession } from '../shared';
-import { localizeMessage, mountLocaleSwitch, t } from '../i18n';
+import { locale, localizeMessage, mountLocaleSwitch, t } from '../i18n';
+import { readHuggingMathProblem } from '../huggingMathProblem';
+import { communityGuideLink, exactLeanUrl, statementPreviewUrl } from './huggingMathRevision';
 import { localizeSiteLinks } from './feedback';
 import { forgetKey } from './keyMemory';
 import { OwnedDrafts } from './ownedDrafts';
@@ -10,6 +12,11 @@ createIcons({ icons: { LogIn, MailCheck, RefreshCw }, attrs: { 'aria-hidden': 't
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 mountLocaleSwitch($<HTMLButtonElement>('#locale-switch'), rememberLogin);
 localizeSiteLinks();
+if (locale === 'en') {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-en-href]')) {
+    link.href = link.dataset.enHref!;
+  }
+}
 const emailStep = $<HTMLFormElement>('#email-step'),
   codeStep = $<HTMLFormElement>('#code-step'),
   passwordStep = $<HTMLFormElement>('#password-step');
@@ -17,6 +24,9 @@ const email = $<HTMLInputElement>('#login-email'),
   captcha = $<HTMLInputElement>('#login-captcha'),
   code = $<HTMLInputElement>('#login-code');
 const sendCode = $<HTMLButtonElement>('#send-code'),
+  retrySession = $<HTMLButtonElement>('#retry-session'),
+  refreshCaptcha = $<HTMLButtonElement>('#refresh-captcha'),
+  usePassword = $<HTMLButtonElement>('#use-password'),
   verify = $<HTMLButtonElement>('#verify-code'),
   resend = $<HTMLButtonElement>('#resend-code');
 const passwordLogin = $<HTMLInputElement>('#password-email'),
@@ -39,6 +49,19 @@ let step: LoginStep = 'email',
   challenge: CodeChallenge | undefined;
 // Keep a research page's filters and intended action, or an existing workbench run/chat, through every login method.
 const destination = shareLoginDestination(location.search) ?? loginReturn(location.search);
+$<HTMLAnchorElement>('[data-guide]').href = communityGuideLink('guide.html', location.search, locale);
+const community = readHuggingMathProblem(new URLSearchParams(location.search));
+if (community) {
+  const link = $<HTMLAnchorElement>('[data-community-return]');
+  const { leanVersion } = community;
+  if (leanVersion === undefined) {
+    link.href = statementPreviewUrl(community);
+    link.textContent = locale === 'en' ? `Back to Statement v${community.version}` : `返回题面 v${community.version}`;
+  } else {
+    link.href = exactLeanUrl({ ...community, leanVersion });
+    link.textContent = locale === 'en' ? `Back to Lean revision v${leanVersion}` : `返回 Lean 修订 v${leanVersion}`;
+  }
+}
 
 /** `message` is what the visitor sees; `reason` keeps the server's own text for the session check. */
 class LoginError extends Error {
@@ -50,7 +73,9 @@ class LoginError extends Error {
   }
 }
 async function call<T>(url: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
+  const signal = url === '/api/session' || url === '/api/auth/captcha' ? AbortSignal.timeout(15_000) : undefined;
   const response = await fetch(url, {
+    signal,
     method,
     credentials: 'same-origin',
     cache: 'no-store',
@@ -60,13 +85,17 @@ async function call<T>(url: string, body?: unknown, method = body === undefined 
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   }).catch((error: unknown) => {
-    throw error instanceof TypeError ? new Error(t('暂时无法连接服务，请稍后重试。')) : error;
+    if (signal?.aborted || error instanceof TypeError) throw new Error(t('暂时无法连接服务，请稍后重试。'));
+    throw error;
   });
   const payload = (await response.json().catch(() => undefined)) as { error?: string } | undefined;
+  if (signal?.aborted) throw new Error(t('暂时无法连接服务，请稍后重试。'));
   if (!response.ok) throw new LoginError(payload?.error ?? t('请求失败 ({0})', response.status), response.status);
   return payload as T;
 }
 function showError(text = '') {
+  // Changing sign-in methods cannot resolve a failed session check.
+  if (!retrySession.hidden) return;
   $('#login-error').textContent = text;
   $('#login-error').hidden = !text;
 }
@@ -166,17 +195,51 @@ function restoreLogin() {
     setStep('email');
   }
 }
+const captchaImage = $<HTMLImageElement>('#captcha-image');
+const blankCaptcha = captchaImage.src;
+const captchaNote = $('#captcha-note');
+const captchaHint = captchaNote.textContent;
 async function loadCaptcha() {
+  // The initial session will request the first image once it has a CSRF token.
+  if (!csrf || refreshCaptcha.disabled) return;
+  refreshCaptcha.disabled = true;
+  captchaImage.src = blankCaptcha;
+  captchaNote.textContent = locale === 'en' ? 'Loading image…' : '正在加载图形验证码…';
+  captchaId = '';
   captcha.value = '';
   sendCode.disabled = true;
-  const next = await call<{ id: string; image: string }>('/api/auth/captcha', {});
-  captchaId = next.id;
-  $<HTMLImageElement>('#captcha-image').src = next.image;
-  sendCode.disabled = false;
+  try {
+    const next = await call<{ id: string; image: string }>('/api/auth/captcha', {});
+    if (!next?.id || !next.image) throw new Error(t('暂时无法连接服务，请稍后重试。'));
+    captchaId = next.id;
+    captchaImage.src = next.image;
+    captchaNote.textContent = captchaHint;
+    sendCode.disabled = false;
+  } catch (error) {
+    captchaNote.textContent = locale === 'en' ? 'Refresh the image to try again.' : '请刷新图形验证码后重试。';
+    if (!emailStep.hidden) throw error;
+  } finally {
+    refreshCaptcha.disabled = false;
+  }
 }
 async function start() {
   const revision = stepRevision;
-  const session = await call<WebSession>('/api/session');
+  // Keep edits made before the module loaded or while waiting to retry the first session.
+  const earlyInput = !csrf && (revision > 0 || email.value !== email.defaultValue);
+  let session: WebSession;
+  try {
+    session = await call<WebSession>('/api/session');
+    if (!session?.auth || (session.auth === 'email' && !session.csrfToken))
+      throw new Error(t('暂时无法连接服务，请稍后重试。'));
+  } catch (error) {
+    showError(error instanceof Error ? error.message : t('登录失败，请稍后重试。'));
+    retrySession.hidden = false;
+    return;
+  }
+  if (!retrySession.hidden) {
+    retrySession.hidden = true;
+    showError();
+  }
   if (session.auth !== 'email' || (session.account && !session.termsRequired)) {
     clearLogin();
     location.replace(destination);
@@ -217,8 +280,9 @@ async function start() {
     : t('可使用已分配的用户名和密码，或已获准邮箱的验证码登录。');
   // The password form waits for the session cookie and CSRF token; sent earlier, it reads as an expired page.
   passwordSubmit.disabled = false;
-  if (stepRevision === revision) restoreLogin();
+  if (!earlyInput && stepRevision === revision) restoreLogin();
   else rememberLogin();
+  refreshCaptcha.disabled = false;
   await loadCaptcha();
 }
 /** An expired login-page session is replaced; the visitor only has to repeat the current step. */
@@ -243,18 +307,29 @@ async function guarded(action: () => Promise<void>) {
 function showEmailStep(focus: HTMLInputElement) {
   setStep('email');
   clearInterval(resendTimer);
-  const revision = stepRevision;
-  void guarded(loadCaptcha).then(() => {
-    if (stepRevision === revision) focus.focus();
-  });
+  focus.focus();
+  void guarded(loadCaptcha);
 }
+let emailWhenLeavingPassword: string | undefined;
 function showPasswordStep() {
-  passwordLogin.value = email.value || sentTo || passwordLogin.value;
+  if (email.value !== emailWhenLeavingPassword) {
+    const nextLogin = email.value || sentTo;
+    if (nextLogin !== passwordLogin.value && (nextLogin || emailWhenLeavingPassword !== undefined)) {
+      password.value = '';
+      passwordLogin.value = nextLogin;
+    }
+  }
   setStep('password');
   showError();
   passwordLogin.focus();
 }
 
+email.addEventListener('input', () => {
+  // Editing the visible form before the first session reply takes precedence over saved progress.
+  if (!csrf) stepRevision++;
+  rememberLogin();
+});
+passwordLogin.addEventListener('input', rememberLogin);
 emailStep.addEventListener('submit', event => {
   event.preventDefault();
   if (sendCode.disabled) return;
@@ -440,12 +515,23 @@ code.addEventListener('input', () => {
 captcha.addEventListener('input', () => {
   captcha.value = captcha.value.replace(/\D/gu, '').slice(0, 5);
 });
-$('#refresh-captcha').addEventListener('click', () => void guarded(loadCaptcha).then(() => captcha.focus()));
+retrySession.addEventListener('click', () => {
+  retrySession.hidden = true;
+  if (step === 'password') passwordLogin.focus();
+  else if (step === 'email') email.focus();
+  void guarded(start);
+});
+refreshCaptcha.addEventListener('click', () => {
+  captcha.focus();
+  void guarded(loadCaptcha);
+});
 $('#change-email').addEventListener('click', () => showEmailStep(email));
 resend.addEventListener('click', () => showEmailStep(captcha));
-$('#use-password').addEventListener('click', showPasswordStep);
+usePassword.addEventListener('click', showPasswordStep);
+usePassword.disabled = false;
 $('#use-code').addEventListener('click', () => {
   if (passwordLogin.value.includes('@')) email.value = passwordLogin.value;
+  emailWhenLeavingPassword = email.value;
   showError();
   if (challenge?.email === email.value.trim().toLowerCase() && showCodeStep()) return;
   showEmailStep(email);

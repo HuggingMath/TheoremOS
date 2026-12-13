@@ -36,6 +36,7 @@ function copyDraft(draft: TaskDraft): TaskDraft {
     ...(draft.continueFrom ? { continueFrom: { ...draft.continueFrom } } : {}),
     ...(draft.problemBudget ? { problemBudget: { ...draft.problemBudget } } : {}),
     ...(draft.sharedProofOrigin ? { sharedProofOrigin: { ...draft.sharedProofOrigin } } : {}),
+    ...(draft.communityLean ? { communityLean: { ...draft.communityLean } } : {}),
     ...(draft.classicOrigin ? { classicOrigin: { ...draft.classicOrigin } } : {}),
     ...(draft.libraryProposalOrigin ? { libraryProposalOrigin: { ...draft.libraryProposalOrigin } } : {}),
     ...(draft.modulePlan ? { modulePlan: structuredClone(draft.modulePlan) } : {}),

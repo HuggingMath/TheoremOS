@@ -33,7 +33,7 @@ import { buildThinkingEntries, type ThinkingEntry } from './thinkingProcess';
  * of its own, every row says what a record says.
  */
 export type ProcessTone = 'done' | 'active' | 'pending' | 'failed' | 'stopped' | 'skipped';
-export type ProcessOutcome = { text: string; tone: 'passed' | 'failed' | 'muted' };
+export type ProcessOutcome = { text: string; tone: 'passed' | 'failed' | 'muted'; warning?: 'sorry' };
 export type ProcessDetail =
   | { kind: 'note'; text: string; code?: string }
   | { kind: 'summary'; summary: WebFormalizationRoleSummary }
@@ -52,6 +52,7 @@ export type ProcessRow = {
   details: ProcessDetail[];
   rows?: ProcessRow[];
   /** The Lean check this row opens in the live panel. */ check?: string;
+  /** Edits and checks in event order within a combined step. */ traceRows?: ProcessRow[];
   /** Open unless the reader closed it: the latest round, a live Agent. */ open?: boolean;
 };
 export type ProcessStageId = 'formalize' | 'prove' | 'verify';
@@ -146,9 +147,16 @@ function leanOutcome(lean: WebAgentLeanCheck | undefined, passed: boolean): Proc
   const line = firstError(lean)?.line;
   return { text: line !== undefined ? t('第 {0} 行出错', line) : t('未通过'), tone: 'failed' };
 }
+export const hasSorryWarning = (check: LiveCheck) =>
+  check.state === 'passed' && check.lean?.messages.some(message =>
+    message.severity === 'warning' && /\bdeclaration uses [`']?sorry\b/u.test(message.text),
+  );
+
 /** A check's result as one short phrase, as its row in the live panel's list reads. */
 export const checkOutcome = (check: LiveCheck): ProcessOutcome =>
-  check.state === 'running' ? { text: t('检查中…'), tone: 'muted' } : leanOutcome(check.lean, check.state === 'passed');
+  check.state === 'running' ? { text: t('检查中…'), tone: 'muted' }
+    : hasSorryWarning(check) ? { text: t('没有错误，但用了 sorry'), tone: 'muted', warning: 'sorry' }
+    : leanOutcome(check.lean, check.state === 'passed');
 const roleLabel = (role: WebFormalizationRole, slot: string) => {
   const attempt = Number(/^plan-(\d+)$/u.exec(slot)?.[1] ?? 1);
   const reviewer = /(\d+)$/u.exec(slot)?.[1];
@@ -691,8 +699,8 @@ const selfOutcome = (check: LiveCheck): ProcessOutcome =>
     ? { text: t('检查中…'), tone: 'muted' }
     : check.state === 'failed'
       ? leanOutcome(check.lean, false)
-      : check.lean?.messages.some(message => /\bsorry\b/u.test(message.text))
-        ? { text: t('没有错误，但用了 sorry'), tone: 'muted' }
+      : hasSorryWarning(check)
+        ? { text: t('没有错误，但用了 sorry'), tone: 'muted', warning: 'sorry' }
         : { text: t('自查通过'), tone: 'passed' };
 
 // A lane shows its newest steps; the roadmap has all of them.
@@ -731,13 +739,38 @@ function laneRow(route: AgentRoute, ctx: LaneContext): { row: ProcessRow; attemp
       attempts++;
     }
     for (const file of files) touched.add(file);
+    const traceRows: ProcessRow[] = [];
     for (const action of actions) {
+      if (action.kind === 'edit' && action.changes?.length && code) {
+        const paths = [...new Set(action.changes.map(change => base(change.movedTo ?? change.path)))];
+        let editTone: ProcessTone = action.status === 'done' ? 'done' : 'failed';
+        if (action.status === 'running') editTone = ctx.live ? 'active' : 'stopped';
+        traceRows.push({
+          id: `edit:${action.workerId}:${action.itemId}`,
+          label,
+          code: paths.length > 1 ? `${paths[0]} +${paths.length - 1}` : paths[0]!,
+          tone: editTone,
+          at: action.at,
+          details: [],
+        });
+        continue;
+      }
       const file = checkLeanFile(action);
       if (file === undefined) continue;
       const self = selfCheck(action, file, ctx.name, ctx.live);
       ctx.checks.push(self);
       check = self.id;
       outcome = selfOutcome(self);
+      traceRows.push({
+        id: self.id,
+        check: self.id,
+        label: t('自查'),
+        ...(self.file ? { code: self.file } : {}),
+        at: self.at,
+        tone: self.state === 'running' ? 'active' : self.state === 'failed' ? 'failed' : 'done',
+        outcome,
+        details: [],
+      });
     }
     for (const item of step.items) {
       if (item.type !== 'event') continue;
@@ -763,6 +796,15 @@ function laneRow(route: AgentRoute, ctx: LaneContext): { row: ProcessRow; attemp
         if (step.kind === 'check') {
           check = host.id;
           outcome = passed ? { text: t('通过'), tone: 'passed' } : { text: t('未通过'), tone: 'failed' };
+          traceRows.push({
+            id: host.id,
+            check: host.id,
+            label: host.label,
+            at: host.at,
+            tone: passed ? 'done' : 'failed',
+            outcome,
+            details: [],
+          });
         }
       }
       pending = undefined;
@@ -793,6 +835,7 @@ function laneRow(route: AgentRoute, ctx: LaneContext): { row: ProcessRow; attemp
       ...(code ? { code } : {}),
       ...(outcome ? { outcome } : {}),
       ...(check ? { check } : {}),
+      ...(traceRows.length ? { traceRows } : {}),
     };
   });
   // The host check still running when the lane's records end.
@@ -825,6 +868,7 @@ function laneRow(route: AgentRoute, ctx: LaneContext): { row: ProcessRow; attemp
       meta: latest.code ? `${latest.label} ${latest.code}` : latest.label,
       ...(latest.outcome ? { outcome: latest.outcome } : {}),
       rows: shown,
+      ...(hidden ? { traceRows: rows } : {}),
       open: live,
       details: hidden ? [{ kind: 'note', text: t('更早的 {0} 步见「路线图」。', hidden) }] : [],
     },
@@ -891,7 +935,10 @@ function proveStage(
     attempts += lane.attempts;
     agents++;
   }
-  if (!agents && live && progress.index === 2)
+  const hasTaskProgress = run.observation?.inspection.tasks?.some(task =>
+    ['running', 'completed', 'conditional', 'failed'].includes(task.status),
+  );
+  if (!agents && live && progress.index === 2 && (!hasTaskProgress || planGated(run)))
     rows.push({
       id: 'p:waiting',
       label: planGated(run) ? t('等你批准计划') : t('Agent 正在开始工作'),
@@ -1146,10 +1193,14 @@ export function buildSolveProcess(input: SolveProcessInput): SolveProcess {
   const endedAt = active ? undefined : run ? (run.finishedAt ?? run.updatedAt) : (item?.finishedAt ?? item?.updatedAt);
   checks.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   const tasks = run ? liveTasks(run) : [];
+  const label = stateLabel(state, item, run);
+  const now = active ? liveNow(stages, run, tasks) : [];
+  // A task snapshot can arrive before the platform reports the end of preparation.
+  const proofUnderway = state === 'proving' && label === t('准备证明环境') && tasks.some(task => task.tone === 'active');
   return {
     key: item?.id ?? run?.formalizationId ?? run?.id ?? '',
     state,
-    label: stateLabel(state, item, run),
+    label: proofUnderway ? t('正在证明') : label,
     active,
     ...((item?.createdAt ?? run?.createdAt) ? { startedAt: item?.createdAt ?? run?.createdAt } : {}),
     ...(endedAt ? { endedAt } : {}),
@@ -1160,7 +1211,7 @@ export function buildSolveProcess(input: SolveProcessInput): SolveProcess {
     ...(current ? { current } : {}),
     dropped: (input.activityDropped ?? 0) + (input.actionsDropped ?? 0),
     thinking: buildThinkingEntries(input, checks),
-    now: active ? liveNow(stages, run, tasks) : [],
+    now: proofUnderway ? now.filter(entry => entry.text !== label || entry.who || entry.code || entry.task) : now,
     tasks,
     nativeTeam: run?.observation?.inspection.nativeTeam,
   };

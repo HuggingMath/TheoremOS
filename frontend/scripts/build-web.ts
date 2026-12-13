@@ -85,6 +85,40 @@ await bundle(['theme', 'explain', 'math'], output);
 await bundle(['formalization'], reports);
 await bundle(['paper'], output);
 assets('stage');
+// Localize the initial document before the asset tool hashes and compresses it.
+async function englishPage(markup: string) {
+  let text = '';
+  return new HTMLRewriter()
+    .on('html', { element(element) { element.setAttribute('lang', 'en-US'); } })
+    .on('a[data-en-href]', { element(element) { element.setAttribute('href', element.getAttribute('data-en-href')!); } })
+    .on('title[data-en]', { element(element) { element.setInnerContent(element.getAttribute('data-en')!); } })
+    .on('*', {
+      element(element) {
+        for (const name of ['aria-label', 'title', 'placeholder', 'alt', 'content', 'aria-description', 'data-label']) {
+          const value = element.getAttribute(name);
+          if (value && en[value]) element.setAttribute(name, en[value]);
+        }
+      },
+    })
+    .onDocument({
+      text(chunk) {
+        text += chunk.text;
+        if (!chunk.lastInTextNode) {
+          chunk.remove();
+          return;
+        }
+        const translation = en[text.trim().replace(/\s+/gu, ' ')];
+        if (translation) chunk.replace(text.replace(/\S[\s\S]*\S|\S/u, () => translation));
+        else chunk.replace(text, { html: true });
+        text = '';
+      },
+    })
+    .transform(new Response(markup)).text();
+}
+for (const page of ['login', 'terms', 'privacy']) {
+  const markup = fs.readFileSync(path.join(output, `${page}.html`), 'utf8');
+  fs.writeFileSync(path.join(output, `${page}.en.html`), await englishPage(markup));
+}
 const classics = await buildWorkbenchClassics(root, output);
 assets('finish');
 console.log(

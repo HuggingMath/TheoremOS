@@ -12,6 +12,7 @@ import { freePort, settled, startBrowser, ready } from './web-scenario';
 import { clickWorkbenchAction, openNavigationMenu } from './web-ui-controls';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const staticRoot = path.join(root, 'out/web');
 const output = process.env.THEOREMOS_TEST_OUTPUT ?? path.join(root, 'out/web-ui-smoke');
 await fs.access(path.join(root, 'out/web/login.js')).catch(() => {
   throw new Error('Run bun run build:web before the login check.');
@@ -30,7 +31,7 @@ const mail: { to: string; text: string }[] = [];
 const config = readWebConfig({
   THEOREMOS_WEB_PORT: String(port),
   THEOREMOS_WEB_PUBLIC_URL: origin,
-  THEOREMOS_WEB_STATIC_ROOT: path.join(root, 'out/web'),
+  THEOREMOS_WEB_STATIC_ROOT: staticRoot,
   THEOREMOS_WEB_AUTH: 'email',
   THEOREMOS_WEB_SMTP_URL: 'log:',
   THEOREMOS_WEB_ALLOWLIST: 'alice@example.org',
@@ -59,6 +60,26 @@ try {
   });
 
   const firstVisit: string[] = [];
+  // The production server selects these built documents before client-side translation starts.
+  for (const [name, heading] of [
+    ['login', 'Sign in to the research workbench'],
+    ['privacy', 'Privacy notice'],
+    ['terms', 'Terms of Use'],
+  ]) {
+    const markup = await fs.readFile(path.join(staticRoot, `${name}.en.html`), 'utf8');
+    const initial = await page.evaluate(html => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      return { lang: doc.documentElement.lang, heading: doc.querySelector('h1')?.textContent?.trim() };
+    }, markup);
+    assert.deepEqual(initial, { lang: 'en-US', heading }, `English initial document for ${name}`);
+    if (name === 'login') {
+      const hrefs = await page.evaluate(html => Array.from(
+        new DOMParser().parseFromString(html, 'text/html').querySelectorAll('a[data-en-href]'),
+        link => link.getAttribute('href'),
+      ), markup);
+      assert.deepEqual(hrefs, ['terms.html?lang=en', 'privacy.html?lang=en', 'terms.html?lang=en', 'privacy.html?lang=en']);
+    }
+  }
   const recordFirstVisit = (request: { url(): string }) => firstVisit.push(new URL(request.url()).pathname);
   page.on('request', recordFirstVisit);
   await page.goto(origin);
@@ -121,6 +142,8 @@ try {
   await page.locator('#send-code:enabled').waitFor();
   assert.equal(await access.locator('span').innerText(), 'Need beta access?');
   assert.equal(await accessLink.innerText(), 'Request access');
+  assert.deepEqual(await page.locator('a[data-en-href]').evaluateAll(links => links.map(link => link.getAttribute('href'))),
+    ['terms.html?lang=en', 'privacy.html?lang=en', 'terms.html?lang=en', 'privacy.html?lang=en']);
   assert.equal(await accessLink.getAttribute('href'), 'https://theoremos.huggingmath.com/en/#start');
   assert.equal(
     await page.getByRole('link', { name: 'HuggingMath community' }).getAttribute('href'),

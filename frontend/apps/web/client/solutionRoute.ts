@@ -175,6 +175,11 @@ export function recordedSolutionRoute(input: RecordedSolutionRouteInput): Soluti
     evaluation: 'acceptance',
     end: 'outcome',
   } as const;
+  const statement = input.problem?.statement;
+  const generatedPrompt = /^Prove every frozen target of [\da-f-]+\.\s+Original SHA256:/iu.test(statement ?? '');
+  const problemText = generatedPrompt ? undefined : statement;
+  const sourceType = input.originalSource ? leanTheoremTypeLookup(input.originalSource) : undefined;
+  const targetPreview = (target: string) => sourceType?.(target)?.trim().replace(/\s+/gu, ' ') || target;
   for (const node of roadmap.nodes) {
     const detail = node.taskId ? details.get(node.taskId) : undefined,
       item = node.taskId ? (current.get(node.taskId) ?? history.get(node.taskId)) : undefined;
@@ -193,7 +198,7 @@ export function recordedSolutionRoute(input: RecordedSolutionRouteInput): Soluti
         node.kind === 'task'
           ? (node.statement ?? node.type ?? node.objective)
           : node.kind === 'problem'
-            ? input.problem?.statement
+            ? (problemText || strings(data.context.targets.map(targetPreview)))
             : (guidance?.text ?? node.detail),
       at: node.at === undefined ? undefined : at(node.at),
       sections:
@@ -205,7 +210,7 @@ export function recordedSolutionRoute(input: RecordedSolutionRouteInput): Soluti
             ]
           : node.kind === 'problem'
             ? [
-                ...section(t('原题'), input.problem?.statement),
+                ...section(t('原题'), problemText),
                 ...section(t('完整目标'), input.problem?.formalStatement, true),
                 ...section(t('假设'), strings(input.problem?.assumptions)),
                 ...section(t('要证明的目标'), strings(data.context.targets), true),
@@ -226,7 +231,7 @@ export function recordedSolutionRoute(input: RecordedSolutionRouteInput): Soluti
     });
   }
   // A run without a plan still shows every original target, including ones never attempted.
-  const sourceType = input.originalSource ? leanTheoremTypeLookup(input.originalSource) : undefined;
+  const accepted = byId.get('evaluation')?.status === 'passed';
   for (const target of data.context.targets)
     if (!roadmap.nodes.some(node => node.theoremName === target)) {
       const targetType = sourceType?.(target);
@@ -234,7 +239,8 @@ export function recordedSolutionRoute(input: RecordedSolutionRouteInput): Soluti
         id: `target:${target}`,
         kind: 'task',
         title: target.split('.').at(-1) ?? target,
-        status: 'pending',
+        summary: targetType?.trim().replace(/\s+/gu, ' '),
+        status: accepted ? 'passed' : 'pending',
         sections: [...section(t('目标'), target, true), ...section(t('Lean 声明'), targetType, true)],
       });
       connect(byId.has('plan') ? 'plan' : 'problem', `target:${target}`, 'sequence');

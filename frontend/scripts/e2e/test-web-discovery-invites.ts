@@ -334,6 +334,16 @@ try {
     await noOverflow(page, `Invitation management ${width}`);
     const token = new URL(href).searchParams.get('invite')!;
     assert.match(token, /^[A-Za-z0-9_-]{43}$/u);
+    phase = `invite-owner-preview-${width}`;
+    const ownerPreview = await ownerContext.newPage();
+    await ownerPreview.goto(href);
+    await ownerPreview.locator('[data-invitation-member]').waitFor();
+    const invitationRole = ownerPreview.locator('[data-research-invite] p').filter({
+      has: ownerPreview.getByText(tx('只读成员', 'Reader'), { exact: true }),
+    });
+    assert.equal(await invitationRole.innerText(), tx('邀请角色：只读成员', 'Invitation role: Reader'));
+    assert.equal(await ownerPreview.locator('[data-accept-invitation-link]').count(), 0);
+    await ownerPreview.close();
     phase = `invite-registration-${width}`;
     active = peer;
     await peer.goto(href);
@@ -405,6 +415,7 @@ try {
       detailReloadAndLoginKeepContext: true,
       directoryBeyondFirstHundred: true,
       explicitPrivateProfileRegistrationAndAcceptance: true,
+      ownerPreviewShowsInvitationRole: true,
       singleUseAndRevocation: true,
       runtimeGrantsUnchanged: true,
       runUnchanged: true,

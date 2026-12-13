@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WebObservation } from '../apps/web/collaboration';
 import { recordedSolutionRoute } from '../apps/web/client/solutionRoute';
+import { solutionRouteLayout } from '../apps/web/solutionRouteView';
 import { explanationSolutionRoute } from '../apps/web/client/explainSolutionRoute';
 import { buildTrajectory, emptyTrajectory, trajectoryTally, type TrajectoryStep } from '../apps/web/client/trajectory';
 import type { WebExplanationDocument } from '../apps/web/shared';
@@ -210,6 +211,49 @@ describe('universal workbench solution route', () => {
     ]);
     expect(route.edges.filter(edge => edge.kind === 'dependency')).toEqual([]);
     expect(route.nodes.find(node => node.id === 'evaluation')?.status).toBe('pending');
+  });
+
+  it('previews the original Lean statements for frozen goals without a separate plan', () => {
+    const data = emptyTrajectory();
+    data.context.targets = ['bound', 'equality'];
+    const route = recordedSolutionRoute({
+      id: 'preview', data, steps: [], status: 'running',
+      originalSource: 'theorem bound (x : Nat) : 0 ≤ x := by sorry\ntheorem equality (x : Nat) :\n  x = x := by rfl',
+    });
+    expect(route.nodes.find(node => node.id === 'problem')?.summary).toContain('0 ≤ x');
+    expect(route.nodes.find(node => node.id === 'target:equality')?.summary).toContain('x = x');
+  });
+
+  it('only marks unplanned targets passed after independent acceptance and hides the frozen job prompt', () => {
+    const data = emptyTrajectory();
+    data.context.targets = ['Example.bound', 'Example.equality'];
+    for (const result of ['failed', 'passed'] as const) {
+      const route = recordedSolutionRoute({
+        id: 'frozen',
+        data,
+        status: 'completed',
+        problem: {
+          statement: 'Prove every frozen target of 883d286e-ae11-42d1-ad3c-32d2bf464dcd. Original SHA256: abc',
+          formalStatement: 'theorem bound : True := by trivial',
+          assumptions: [],
+        },
+        steps: [{ kind: 'evaluation', at: epoch, status: result, outcome: result }],
+      });
+      const problem = route.nodes.find(node => node.id === 'problem');
+      expect(problem?.summary).toBe('Example.bound\nExample.equality');
+      expect(JSON.stringify(problem)).not.toContain('SHA256');
+      const expected = result === 'passed' ? 'passed' : 'pending';
+      expect(route.nodes.filter(node => node.kind === 'task').map(node => node.status)).toEqual([expected, expected]);
+      const visible = route.nodes.filter(node => !node.parentId);
+      const layout = solutionRouteLayout(route, visible, true);
+      expect(layout.width).toBeLessThanOrEqual(550);
+      const boxes = [...layout.boxes.values()];
+      for (const [index, a] of boxes.entries()) {
+        for (const b of boxes.slice(index + 1)) {
+          expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+        }
+      }
+    }
   });
 
   it('keeps alternative proof routes as planned references and record IDs stable as more events arrive', () => {

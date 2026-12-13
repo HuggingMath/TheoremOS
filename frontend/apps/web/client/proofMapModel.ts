@@ -8,7 +8,7 @@ import type {
 import type { WebFormalization } from '../formalizationTypes';
 import type { WebRun } from '../shared';
 import { locale as currentLocale, t, translator } from '../i18n';
-import { checkOutcome, type LiveTask, type ProcessTone, type SolveProcess } from './solveProcess';
+import { checkOutcome, hasSorryWarning, type LiveTask, type ProcessTone, type SolveProcess } from './solveProcess';
 
 export type ProofMapOrigin = 'checked' | 'conditional' | 'active' | 'blocked' | 'pending';
 export type ProofMapNodeKind = 'research' | 'sketch' | 'lemma' | 'goal' | 'pipeline';
@@ -27,6 +27,7 @@ export type ProofMapGoalBridge = {
 
 export type ProofMapReductionStep = {
   step: string;
+  targetNodeId?: string;
   title: string;
   value: string;
   detail: string;
@@ -61,6 +62,7 @@ export type ProofMapNode = {
   reason?: string;
   finding?: string;
   note?: string;
+  waits?: string[];
   who?: string;
   attempts?: number;
   canGuide: boolean;
@@ -77,6 +79,7 @@ export type ProofMapStage = {
   index: number;
   number: string;
   title: string;
+  shortTitle?: string;
   subtitle?: string;
   tone: ProcessTone;
   nodeIds: string[];
@@ -130,7 +133,7 @@ export type ProofMapModel = {
 };
 
 export type ProofMapBox = { x: number; y: number; width: number; height: number };
-export type ProofMapChannel = { afterStage: number; y: number };
+export type ProofMapChannel = { afterStage: number; y: number; headingRight?: number };
 export type RoutedProofEdge = {
   id: string;
   from: string;
@@ -161,6 +164,10 @@ const short = (value: string, length = 260) => {
   const line = value.trim().replace(/\s+/gu, ' ');
   return line.length > length ? `${line.slice(0, length - 1)}…` : line;
 };
+
+export function repeatsTaskStatement(node: ProofMapNode) {
+  return !!node.statement && (node.proveSummary === node.statement.trim() || node.proveSummary === short(node.statement));
+}
 const cleanLean = (source: string) =>
   source
     .replace(/\/-[\s\S]*?-\//gu, '')
@@ -425,14 +432,16 @@ function nativeTeamMap(process: SolveProcess, theoremNames: string[], tx: (zh: s
         : noTask,
       detail: team?.taskOmissions
         ? tx(`另有 ${team.taskOmissions} 项历史任务`, `${team.taskOmissions} earlier assignments`)
-        : tx('成员由 Lead 按缺口派工。', 'Lead assigns members to proof gaps.'),
+        : '',
       tone: stages[0]!.tone,
     },
     {
       step: '02',
       title: tx('成员交付与采纳', 'Deliveries and adoptions'),
-      value: `${deliveries.filter(item => item.native.delivery.proof).length} ${tx('项交付已核验', 'deliveries checked')} · ${team?.adoptions.filter(item => item.receiptId).length ?? 0} ${tx('项已采纳', 'adoptions')}`,
-      detail: tx('采纳以宿主保存的整合回执为准。', 'Adoption is shown when its integration receipt is recorded.'),
+      value: team
+        ? `${deliveries.filter(item => item.native.delivery.proof).length} ${tx('项交付已核验', 'deliveries checked')} · ${team.adoptions.filter(item => item.receiptId).length} ${tx('项已采纳', 'adoptions')}`
+        : tx('交付记录未提供', 'Delivery records unavailable'),
+      detail: '',
       tone: deliveries.some(item => item.tone === 'done') ? 'done' : 'pending',
     },
     { step: '03', title: finalTitle, value: finalStatus, detail: theoremNames.join(', '), tone: final.tone },
@@ -634,7 +643,9 @@ export function buildProofMap(input: BuildProofMapInput): ProofMapModel {
         statusLabel:
           origin === 'conditional' && conditionalCheck
             ? tx('条件核验通过', 'Checked with open premises')
-            : liveTask.status,
+            : liveTask.tone === 'pending' && liveTask.waits?.length
+              ? tx('等待上游', 'Waiting on inputs')
+              : liveTask.status,
         title: liveTask.label,
         codeName:
           agentTask?.theorem ?? planTask?.theoremName ?? (declaration ? declarationNames(declaration)[0] : undefined),
@@ -654,6 +665,7 @@ export function buildProofMap(input: BuildProofMapInput): ProofMapModel {
         reason: liveTask.reason,
         finding: liveTask.finding,
         note: taskNote(liveTask, noteTranslator),
+        waits: liveTask.waits,
         who: liveTask.who,
         attempts: liveTask.attempts,
         canGuide: liveTask.tone !== 'done' && liveTask.tone !== 'skipped',
@@ -684,6 +696,7 @@ export function buildProofMap(input: BuildProofMapInput): ProofMapModel {
       lemma: tx('关键引理攻关', 'Key lemma verification'),
       goal: tx('主定理闭合与验收', 'Target theorem closure'),
     };
+    const shortTitles = { research: 'Research', sketch: 'Proof sketch', lemma: 'Lemmas', goal: 'Main theorem' };
     stages = [...new Set(nodes.map(node => node.stageIndex))]
       .sort((a, b) => a - b)
       .map(index => {
@@ -696,6 +709,7 @@ export function buildProofMap(input: BuildProofMapInput): ProofMapModel {
           index,
           number: String(index + 1).padStart(2, '0'),
           title: titles[dominant],
+          shortTitle: activeLocale === 'en' ? shortTitles[dominant] : undefined,
           subtitle: `${members.length} ${members.length === 1 ? tx('项证明任务', 'proof task') : tx('项证明任务', 'proof tasks')}`,
           tone: aggregateTone(members),
           nodeIds: members.map(node => node.id),
@@ -810,13 +824,31 @@ export function buildProofMap(input: BuildProofMapInput): ProofMapModel {
 
   const done = nodes.filter(node => node.tone === 'done').length,
     checked = nodes.filter(node => node.origin === 'checked').length;
-  const passed = process.checks.filter(check => check.state === 'passed').length,
+  const completedChecks = process.checks.filter(check => check.state === 'passed' || check.state === 'failed');
+  const incomplete = completedChecks.filter(hasSorryWarning).length;
+  const passed = completedChecks.filter(check => check.state === 'passed').length - incomplete,
     active = nodes.filter(node => node.tone === 'active').length;
   const conditional = nodes.filter(node => node.origin === 'conditional').length;
   const waiting = nodes.filter(
     node => node.tone === 'pending' || node.origin === 'conditional' || liveById.get(node.id)?.waits?.length,
   ).length;
-  const closed = process.state === 'accepted' || done === nodes.length;
+  const planDone = process.state === 'accepted' || done === nodes.length;
+  function finalStatus(): { title: string; tone: ProcessTone } {
+    switch (process.state) {
+      case 'accepted':
+        return { title: tx('主定理已闭合', 'Target theorem closed'), tone: 'done' };
+      case 'verifying':
+        return { title: tx('独立 Lean 验收中', 'Independent Lean verification in progress'), tone: 'active' };
+      case 'failed':
+        return { title: tx('主定理未通过验收', 'Target theorem not accepted'), tone: 'failed' };
+      case 'stopped':
+        return { title: tx('解题已停止', 'Run stopped'), tone: 'stopped' };
+      case 'cancelled':
+        return { title: tx('解题已取消', 'Run cancelled'), tone: 'stopped' };
+      default:
+        return { title: tx('等待独立 Lean 验收', 'Waiting for independent Lean acceptance'), tone: 'pending' };
+    }
+  }
   const deepest = [...nodes].sort((a, b) => b.stageIndex - a.stageIndex);
   const bottleneck =
     deepest.find(node => node.origin === 'blocked') ??
@@ -830,44 +862,60 @@ export function buildProofMap(input: BuildProofMapInput): ProofMapModel {
       title: tx('全局证明义务', 'Planned obligations'),
       value: `${nodes.length} ${mode === 'planned' ? (nodes.length === 1 ? tx('项任务', 'task') : tx('项任务', 'tasks')) : nodes.length === 1 ? tx('个证明阶段', 'proof stage') : tx('个证明阶段', 'proof stages')} · ${edges.length} ${edges.length === 1 ? tx('条依赖', 'dependency') : tx('条依赖', 'dependencies')}`,
       detail: tx('按依赖组织输入、引理与目标定理。', 'Inputs, lemmas, and the target theorem organized by dependency.'),
-      tone: closed ? 'done' : 'pending',
+      tone: planDone ? 'done' : 'pending',
     },
     {
       step: '02',
       title: tx('已核验供给', 'Verified supply'),
-      value: `${checked} ${tx('项已核验', 'verified')} · ${passed} ${passed === 1 ? tx('次 Lean 检查通过', 'passed Lean check') : tx('次 Lean 检查通过', 'passed Lean checks')}`,
-      detail: `${done} ${tx('项已完成；条件结果仍保留其待证前提。', 'done; conditional results retain their open premises.')}`,
+      value: completedChecks.length
+        ? `${checked} ${tx('项已核验', 'verified')} · ${passed} ${passed === 1 ? tx('次 Lean 检查通过', 'passed Lean check') : tx('次 Lean 检查通过', 'passed Lean checks')}`
+        : `${checked} ${tx('项已核验', 'verified')}`,
+      detail: [
+        `${done} ${tx('项已完成', 'completed')}`,
+        incomplete ? tx(`${incomplete} 次含 sorry`, `${incomplete} with sorry`) : '',
+      ].filter(Boolean).join(' · '),
       tone: checked || passed ? 'done' : 'pending',
     },
     {
       step: '03',
-      title: tx('推进与条件层', 'Active & conditional'),
-      value: `${active} ${tx('项推进中', 'active')} · ${waiting} ${tx('项等待', 'waiting')} · ${conditional} ${tx('项有条件', 'conditional')}`,
-      detail: tx('前沿只反映当前任务和依赖记录。', 'The frontier reflects the recorded tasks and dependencies.'),
-      tone: closed ? 'done' : active ? 'active' : 'pending',
+      title: tx('执行进度', 'Progress'),
+      value: `${active} ${tx('项推进中', 'active')} · ${waiting} ${tx('项等待', 'waiting')}`,
+      detail: conditional
+        ? tx(
+            `等待中有 ${conditional} 项仍需证明前提`,
+            conditional === 1 ? '1 waiting task has open premises' : `${conditional} waiting tasks have open premises`,
+          )
+        : '',
+      tone: planDone ? 'done' : active ? 'active' : 'pending',
     },
     {
       step: '04',
-      title: closed ? tx('主定理已闭合', 'Target theorem closed') : tx('当前核心瓶颈', 'Current bottleneck'),
-      value: closed
+      ...(planDone
+        ? finalStatus()
+        : {
+            title: bottleneck?.origin === 'blocked' || bottleneck?.tone === 'failed'
+              ? tx('当前核心瓶颈', 'Current bottleneck')
+              : bottleneck?.tone === 'active'
+                ? tx('当前任务', 'Current task')
+                : tx('待处理', 'Pending'),
+            tone: bottleneck?.tone ?? 'pending',
+            targetNodeId: bottleneck?.id,
+          }),
+      value: planDone
         ? theoremNames.join(', ') ||
           nodes.find(node => node.kind === 'goal')?.title ||
           tx('完整目标证明', 'Complete target proof')
         : (bottleneck?.title ?? tx('等待独立 Lean 验收', 'Waiting for independent Lean acceptance')),
-      detail: closed
+      detail: planDone
         ? process.state === 'accepted'
           ? tx('完整目标已通过独立 Lean 验收。', 'The complete target passed independent Lean acceptance.')
-          : tx(
-              '计划任务均已完成；完整证明仍需独立 Lean 验收。',
-              'All planned tasks are done; the complete proof still requires independent Lean acceptance.',
-            )
+          : tx('计划任务已全部完成。', 'All planned tasks are complete.')
         : short(
             bottleneck?.reason ||
               bottleneck?.conditions.join(' · ') ||
               bottleneck?.proveSummary ||
               tx('核对完整目标与依赖供给。', 'Check the complete target and its dependency supply.'),
           ),
-      tone: closed ? 'done' : (bottleneck?.tone ?? 'pending'),
     },
   ];
 
@@ -902,7 +950,9 @@ export function buildProofMap(input: BuildProofMapInput): ProofMapModel {
           : check.state === 'running'
             ? tx('检查中…', 'Checking…')
             : check.state === 'passed'
-              ? tx('通过', 'Passed')
+              ? hasSorryWarning(check)
+                ? tx('没有错误，但用了 sorry', 'No errors, but uses sorry')
+                : tx('通过', 'Passed')
               : check.lean?.timedOut
                 ? tx('超时', 'Timed out')
                 : line !== undefined
@@ -976,12 +1026,9 @@ export function routeProofMapEdges(
   edges: readonly ProofMapEdge[],
 ): RoutedProofEdge[] {
   const routes = edges.filter(edge => visibleBox(boxes[edge.from]) && visibleBox(boxes[edge.to]));
-  const right = Math.max(
-    0,
-    ...Object.values(boxes)
-      .filter(visibleBox)
-      .map(box => box.x + box.width),
-  );
+  const visible = Object.values(boxes).filter(visibleBox);
+  const left = Math.min(...visible.map(box => box.x));
+  const right = Math.max(0, ...visible.map(box => box.x + box.width));
   return routes.map(edge => {
     const src = boxes[edge.from]!,
       dst = boxes[edge.to]!,
@@ -991,7 +1038,8 @@ export function routeProofMapEdges(
       y1 = src.y + src.height,
       x2 = dst.x + dst.width / 2,
       y2 = dst.y;
-    const channel = channels.find(item => item.afterStage === fromStage)?.y ?? (y1 + y2) / 2;
+    const gap = channels.find(item => item.afterStage === fromStage);
+    const channel = gap?.y ?? (y1 + y2) / 2;
     const sourcePeers = routes.filter(item => item.from === edge.from),
       targetPeers = routes.filter(item => item.to === edge.to);
     const channelPeers = routes.filter(item => (stageByNode[item.from] ?? 0) === fromStage);
@@ -1001,12 +1049,39 @@ export function routeProofMapEdges(
     const start: Point = [x1, y1],
       end: Point = [x2, y2];
     let path: string;
-    if (toStage - fromStage > 1 || y2 <= y1) {
+    // A stage can wrap into multiple rows. Leave the column before the next card.
+    const obstacles = visible.filter(box =>
+      box !== src && box !== dst && box.y >= y1 && box.y + box.height <= y2 &&
+      [x1, x2].some(x => box.x <= x && x <= box.x + box.width),
+    );
+    const parallel = sourcePeers.some(other => other !== edge && other.to === edge.to);
+    if (toStage === fromStage + 1 && obstacles.length) {
+      const exitY = y1 + Math.min(12, (Math.min(...obstacles.map(box => box.y)) - y1) / 2);
+      const bottom = Math.max(...obstacles.map(box => box.y + box.height));
+      const leftLane = left - 6 - index * 4;
+      // For stacked cards, send the outgoing branch left and keep the incoming branch on the right.
+      const useLeft = leftLane >= 2 && x1 + x2 <= left + right && channel > bottom && channel < y2;
+      const entryY = useLeft ? channel : y2 - Math.min(12, (y2 - bottom) / 2);
+      const lane = useLeft ? leftLane : right + 8 + index * 4;
+      // Keep wrapped branches near the rail so the centre remains clear for direct dependencies.
+      const port = (box: ProofMapBox) => {
+        const inset = Math.min(14, box.width / 2);
+        return useLeft ? box.x + inset : box.x + box.width - inset;
+      };
+      const exitX = port(src);
+      const entryX = useLeft && gap?.headingRight !== undefined
+        ? Math.min(x2, Math.max(port(dst), gap.headingRight + 10))
+        : port(dst);
+      path = roundedPath([[exitX, y1], [exitX, exitY], [lane, exitY], [lane, entryY], [entryX, entryY], [entryX, y2]]);
+    } else if (toStage - fromStage > 1 || y2 <= y1) {
       // Long dependencies pass outside intermediate cards, including expanded details.
       const lane = right + 16 + (peers.length - 1) * 3 + offset;
-      const entryY = y2 - 12;
-      path = roundedPath([start, [x1, channel + offset], [lane, channel + offset], [lane, entryY], [x2, entryY], end]);
-    } else if (Math.abs(x2 - x1) <= 2 && offset === 0) {
+      const firstTop = Math.min(y2, ...obstacles.map(box => box.y));
+      const lastBottom = Math.max(y1, ...obstacles.map(box => box.y + box.height));
+      const exitY = y2 > y1 ? Math.min(Math.max(y1 + 8, channel + offset), (y1 + firstTop) / 2) : channel + offset;
+      const entryY = y2 > y1 ? Math.max(y2 - 12, (lastBottom + y2) / 2) : y2 - 12;
+      path = roundedPath([start, [x1, exitY], [lane, exitY], [lane, entryY], [x2, entryY], end]);
+    } else if (Math.abs(x2 - x1) <= 2 && !parallel) {
       path =
         x1 === x2
           ? `M ${pointText(start)} L ${pointText(end)}`
@@ -1015,7 +1090,7 @@ export function routeProofMapEdges(
       const laneY = Math.max(y1 + (y2 - y1) / 4, Math.min(y2 - (y2 - y1) / 4, channel + offset));
       const exitY = y1 + Math.min(12, (laneY - y1) / 2),
         entryY = y2 - Math.min(12, (y2 - laneY) / 2);
-      path = roundedPath([
+      path = parallel ? roundedPath([
         start,
         [x1, exitY],
         [x1 + offset, exitY],
@@ -1024,7 +1099,7 @@ export function routeProofMapEdges(
         [x2 + offset, entryY],
         [x2, entryY],
         end,
-      ]);
+      ]) : roundedPath([start, [x1, laneY], [x2, laneY], end]);
     }
     return { ...edge, path };
   });
