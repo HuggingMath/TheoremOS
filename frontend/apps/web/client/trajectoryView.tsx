@@ -35,6 +35,7 @@ import { SideViewer } from './ui/SideViewer';
 import { localizeText, t } from '../i18n';
 import { buildResearchRoadmap } from './researchRoadmap';
 import { ResearchRoadmap } from './ui/ResearchRoadmap';
+import { webSkillWithoutCooperation } from '../researchMode';
 import { recordedSolutionRoute } from './solutionRoute';
 import { SolutionRouteGraph } from './ui/SolutionRouteGraph';
 
@@ -2396,7 +2397,7 @@ export class TrajectoryView {
       ctx.state.code = { key, lines, gaps, numbers: lineNumbers(lines.length, gaps), parts: leanLines(text, below) };
     }
     const code = ctx.state.code,
-      guiding = Boolean(this.guide) && ctx.run.status === 'running';
+      guiding = Boolean(this.guide) && ctx.run.status === 'running' && !webSkillWithoutCooperation(ctx.run);
     const add = (line: number) => {
       const text = code.lines[line - 1]!.trim();
       this.guide?.(

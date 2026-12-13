@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import type net from 'node:net';
@@ -7,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from 'playwright';
 import { readWebConfig } from '../../apps/web/config';
+import { webSkillWithoutCooperation } from '../../apps/web/researchMode';
 import { createWebService } from '../../apps/web/server';
 import { loadWebSample } from '../../apps/web/sample';
 import type { WebRunner } from '../../apps/web/runner';
@@ -65,6 +67,17 @@ const gates = new Map([
   [5, gate()],
 ]);
 const continued: WorkerInput[] = [];
+// The recorded sample predates skill-mode runs. Replay its observations with the fixture's current mode.
+for (const frame of recording.observations) {
+  const configuration = frame.inspection.configuration;
+  if (!configuration) throw new Error('Missing trajectory sample configuration');
+  configuration.researchMode = 'skill';
+  configuration.researchSkill = {
+    name: 'theoremos-research',
+    digest: createHash('sha256').update('trajectory fixture').digest('hex'),
+    loading: 'native',
+  };
+}
 // The recording replays at its own pace, about eleven seconds from the first event to the result, plus the pauses.
 const runner: WebRunner = {
   async readiness() {
@@ -178,8 +191,9 @@ const input: WebRunInput = {
   task: sample.run.task,
   maxTurns: 12,
   maxRunSeconds: 300,
-  workers: 3,
-  coordination: 'cooperative',
+  researchMode: 'skill',
+  workers: 1,
+  coordination: 'independent',
 };
 const mark = (check: string) => console.log(`PASS ${check}`);
 /** The account's line for each Agent, as one line of text. */
@@ -393,15 +407,22 @@ try {
   await viewer(page).locator('.trajectory-code-text').waitFor();
   const gutter = viewer(page).locator('.trajectory-gutter button');
   const lines = (await viewer(page).locator('.trajectory-code-text').innerText()).split('\n');
+  assert.equal(lines[0], 'namespace Tutorial');
+  assert.equal(lines[1], '');
+  assert.match(lines[2]!, /^theorem add_zero/u);
+  assert.deepEqual(await audit(page, { scope: '#detail-panel' }), [], 'Live trajectory accessibility');
+  if (webSkillWithoutCooperation(run)) {
+    assert.equal(await gutter.count(), 0, 'independent runs have no hidden guidance destination');
+    await shot(page, 'trajectory-line-1440.png');
+    await openTab(page, 'collaboration');
+    assert.equal(await page.locator('#detail-panel [data-guidance-text]').isVisible(), false);
+    mark('independent runs show the source without offering unavailable guidance');
+  } else {
   assert.deepEqual(
     await gutter.evaluateAll(items => items.map(item => item.getAttribute('data-line'))),
     lines.flatMap((line, index) => (line.trim() ? [String(index + 1)] : [])),
     'every line of the running attempt with code on it has a guidance button',
   );
-  assert.equal(lines[0], 'namespace Tutorial');
-  assert.equal(lines[1], '');
-  assert.match(lines[2]!, /^theorem add_zero/u);
-  assert.deepEqual(await audit(page, { scope: '#detail-panel' }), [], 'Live trajectory accessibility');
   await gutter.first().focus();
   await page.keyboard.press('ArrowDown');
   assert.equal(
@@ -428,6 +449,7 @@ try {
   assert.equal(await draft.evaluate(text => text === document.activeElement), true, 'the draft takes focus');
   await shot(page, 'trajectory-line-draft-1440.png');
   mark('a line of a running attempt goes into the guidance draft, unsent, addressed to its task');
+  }
 
   await openTab(page, 'trajectory');
   await first.waitFor();
@@ -793,12 +815,18 @@ try {
   await page.locator('#api-key').fill(input.apiKey);
   await page.locator('#settings-submit').click();
   await page.locator('body[data-view="run"]').waitFor({ state: 'attached' });
+  const continuedHeading = page.locator(`.detail-heading[data-run]:not([data-run="${run.id}"])`);
+  await continuedHeading.waitFor({ state: 'attached' });
+  const continuedId = (await continuedHeading.getAttribute('data-run'))!;
+  await waitForRun({ page }, continuedId, run => run.status === 'completed');
+  await continuedHeading.getByText('运行结束', { exact: true }).waitFor({ state: 'attached' });
+  // The expanded live workspace hides the conversation containing the roadmap link.
+  const collapse = page.locator('body[data-results-expanded="true"] #expand-research-output');
+  if (await collapse.isVisible()) await collapse.click();
   await showArtifacts(page);
   const note = page.locator('[data-run-continuation]');
   await note.waitFor();
-  const continuedId = (await page.locator('.detail-heading').getAttribute('data-run'))!;
-  await waitForRun({ page }, continuedId, run => run.status === 'completed');
-  await page.locator(`.detail-heading[data-run="${continuedId}"]`).getByText('运行结束', { exact: true }).waitFor();
+  await continuedHeading.getByText('运行结束', { exact: true }).waitFor();
   assert.match(await note.innerText(), /从「zero_add · 第 2 次」继续/u);
   assert.equal(continued.length, 1);
   assert.equal(continued[0]!.continuation?.runId, run.id);

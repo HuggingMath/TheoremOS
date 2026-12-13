@@ -140,7 +140,7 @@ export function visibleSolutionRouteSelection(
 }
 
 /** All main nodes keep their dependency ranks; the recorded work expands beneath its owning node. */
-export function solutionRouteLayout(model: SolutionRoute, nodes: readonly SolutionRouteNode[]) {
+export function solutionRouteLayout(model: SolutionRoute, nodes: readonly SolutionRouteNode[], compact = false) {
   const present = new Set(nodes.map(node => node.id));
   const main = nodes.filter(node => !node.parentId || !present.has(node.parentId));
   const mainIds = new Set(main.map(node => node.id)),
@@ -179,20 +179,43 @@ export function solutionRouteLayout(model: SolutionRoute, nodes: readonly Soluti
     columns.set(rank, members);
   }
   const boxes = new Map<string, Box>();
+  // A direct proof leaves the space below acceptance free for the original goals.
+  const directProof = compact && columns.size === 3 && children.size === 0 &&
+    columns.get(0)?.length === 1 && columns.get(0)?.[0]?.kind === 'problem' &&
+    columns.get(1)?.[0]?.kind === 'proof' && columns.get(2)?.length === 1 &&
+    columns.get(2)?.[0]?.kind === 'acceptance' &&
+    columns.get(1)?.slice(1).every(node => node.kind === 'task' && !outgoing.has(node.id));
+  if (directProof) {
+    for (const [rank, members] of columns) {
+      members.forEach((node, row) => {
+        boxes.set(node.id, {
+          x: 12 + rank * 178,
+          y: 16 + row * 150,
+          width: row === 0 ? 148 : 326,
+          height: 128,
+        });
+      });
+    }
+    return { boxes, width: 528, height: 150 * columns.get(1)!.length + 10, directProof: true };
+  }
+  const margin = compact ? 16 : 30;
+  const column = compact ? 262 : 308;
+  const width = compact ? 214 : 238;
+  const height = compact ? 128 : 144;
   for (const [rank, members] of columns) {
-    let y = 34;
+    let y = compact ? 18 : 34;
     for (const node of members) {
       const pending = [{ node, depth: 0 }];
       while (pending.length) {
         const item = pending.pop()!;
         if (boxes.has(item.node.id)) continue;
         const inset = Math.min(42, item.depth * 14);
-        boxes.set(item.node.id, { x: 30 + rank * 308 + inset, y, width: 238 - inset, height: 144 });
-        y += 168;
+        boxes.set(item.node.id, { x: margin + rank * column + inset, y, width: width - inset, height });
+        y += height + 24;
         for (const child of [...(children.get(item.node.id) ?? [])].reverse())
           pending.push({ node: child, depth: item.depth + 1 });
       }
-      y += 22;
+      y += compact ? 8 : 22;
     }
   }
   // A nested record can outlive its parent in a bounded trajectory page.
@@ -419,7 +442,7 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
   function draw() {
     if (destroyed) return;
     const visible = shown(),
-      layout = solutionRouteLayout(model, visible),
+      layout = solutionRouteLayout(model, visible, options.compact && !expanded),
       ids = new Set(visible.map(node => node.id));
     const adjacent = new Set([
       state.selected,
@@ -444,6 +467,7 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
       root.removeAttribute('aria-modal');
       root.removeAttribute('aria-label');
     }
+    const goals = layout.directProof ? visible.filter(node => node.kind === 'task') : [];
     root.innerHTML = `<header class="solution-route-heading"><div><h3 data-solution-prose="inline">${html(model.title)}</h3><p>${model.basis === 'source' ? word('证明声明与源码引用', 'Proof declarations and source references') : model.basis === 'explanation' ? word('推导步骤与所用结论', 'Derivation steps and the results they use') : word('任务依赖、推导、尝试与验收', 'Tasks, reasoning, attempts and acceptance')}</p></div><span data-solution-count>${state.reading ? model.nodes.length : `${visible.length} / ${model.nodes.length}`} ${state.reading ? word('步骤', 'steps') : word('节点', 'nodes')}</span></header>
       ${
         model.overview?.length
@@ -483,7 +507,7 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
             y1 = vertical ? a.y + a.height : a.y + a.height / 2;
           const x2 = vertical ? b.x + b.width / 2 : b.x,
             y2 = vertical ? b.y : b.y + b.height / 2;
-          const bend = Math.max(28, Math.abs(x2 - x1) * 0.52);
+          const bend = Math.max(12, Math.abs(x2 - x1) * 0.52);
           const d = vertical
             ? `M${x1} ${y1} C${x1} ${y1 + 22},${x2} ${y2 - 22},${x2} ${y2}`
             : `M${x1} ${y1} C${x1 + bend} ${y1},${x2 - bend} ${y2},${x2} ${y2}`;
@@ -491,7 +515,19 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
         })
         .join('')}</svg>${visible
         .map((node, index) => {
-          return `<button type="button" class="solution-route-node" data-solution-node="${html(node.id)}" data-roadmap-node="${html(node.id)}" data-node-kind="${node.kind}" data-status="${node.status}"${node.origin ? ` data-origin="${node.origin}"` : ''} data-connected="${adjacent.has(node.id)}" aria-pressed="${node.id === state.selected}"><span class="solution-route-node-meta"><span>${String(index + 1).padStart(2, '0')} · ${node.origin ? originNames[model.locale][node.origin] : kindNames[model.locale][node.kind]}</span><span class="solution-route-node-status">${statusNames[model.locale][node.status]}</span></span><strong data-solution-prose>${html(node.title)}</strong>${node.summary ? `<span class="solution-route-node-summary" data-solution-prose>${html(node.summary)}</span>` : ''}</button>`;
+          const label = node.origin ? originNames[model.locale][node.origin] : kindNames[model.locale][node.kind];
+          const number = String(index + 1).padStart(2, '0');
+          const compact = options.compact && !expanded;
+          const title = layout.directProof && node.kind === 'acceptance' ? label : node.title;
+          const repeatedGoals = node.kind === 'problem' && goals.length > 0 && goals.every(goal => goal.summary) &&
+            node.summary === goals.map(goal => goal.summary).join('\n');
+          const summary = repeatedGoals
+            ? word(`${goals.length} 个证明目标`, `${goals.length} ${goals.length === 1 ? 'goal' : 'goals'}`)
+            : node.summary;
+          const meta = compact && label === title ? number : `${number} · ${label}`;
+          const redundant = compact && (node.summary === node.title ||
+            (node.status === 'passed' && (node.summary === '通过' || node.summary === 'Passed')));
+          return `<button type="button" class="solution-route-node" data-solution-node="${html(node.id)}" data-roadmap-node="${html(node.id)}" data-node-kind="${node.kind}" data-status="${node.status}"${node.origin ? ` data-origin="${node.origin}"` : ''} data-connected="${adjacent.has(node.id)}" aria-pressed="${node.id === state.selected}"><span class="solution-route-node-meta"><span>${html(meta)}</span><span class="solution-route-node-status">${statusNames[model.locale][node.status]}</span></span><strong data-solution-prose>${html(title)}</strong>${summary && !redundant ? `<span class="solution-route-node-summary" data-solution-prose>${html(summary)}</span>` : ''}</button>`;
         })
         .join(
           '',
@@ -601,7 +637,7 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
   function fit(reveal = false) {
     const viewport = root.querySelector<HTMLElement>('.solution-route-viewport');
     if (!viewport) return;
-    const layout = solutionRouteLayout(model, shown());
+    const layout = solutionRouteLayout(model, shown(), options.compact && !expanded);
     const exact = Math.min(1, (viewport.clientWidth - 10) / layout.width, (viewport.clientHeight - 10) / layout.height);
     // Only the narrow workbench panel needs the floor; a full-page route has the width to fit every declaration.
     state.zoom = options.compact && !expanded ? Math.max(readableZoom, exact) : Math.max(0.00001, exact);

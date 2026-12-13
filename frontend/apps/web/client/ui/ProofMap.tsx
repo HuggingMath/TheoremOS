@@ -1,22 +1,63 @@
 import { Fragment } from 'preact';
+import { DiagnosticText } from './DiagnosticText';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { locale, t } from '../../i18n';
-import { routeProofMapEdges } from '../proofMapModel';
+import { repeatsTaskStatement, routeProofMapEdges } from '../proofMapModel';
 import type { ProofMapBox, ProofMapChannel, ProofMapModel, ProofMapNode, RoutedProofEdge } from '../proofMapModel';
 import { Rich } from '../richText';
 import { Icon } from './Icon';
 import type { WebTeamProof } from '../../collaboration';
+import type { LiveCheck, ProcessRow } from '../solveProcess';
 
 const tx = (zh: string, en: string) => (locale === 'en' ? en : zh);
 
+export function agentTrace(lanes: ProcessRow[], time: (at: string) => string, checks: readonly LiveCheck[] = []) {
+  const diagnostics = new Map<string, { preview: string; detail: string; truncated: boolean }>();
+  for (const check of checks) {
+    if (check.state !== 'failed' || !check.lean) continue;
+    const error = check.lean.firstBlocking ?? check.lean.messages.find(message => message.severity === 'error');
+    const message = error?.text.trim().replace(/\r\n?/gu, '\n');
+    if (!message) continue;
+    const firstLine = message.split('\n', 1)[0]!;
+    const prefix = firstLine.match(/^.{1,72}/u)?.[0] ?? firstLine;
+    const truncated = prefix.length < firstLine.length;
+    diagnostics.set(check.id, {
+      preview: truncated ? `${prefix}…` : firstLine,
+      detail: truncated ? message : message.slice(firstLine.length + 1),
+      truncated,
+    });
+  }
+  const suffixes = new Map<string, string>();
+  const traces = lanes.map(lane => {
+    const operations = (lane.traceRows ?? lane.rows ?? []).flatMap(step => step.traceRows ?? [step]);
+    // Number indistinguishable checks oldest first, before filtering or truncating the trace.
+    const groups = new Map<string, string[]>();
+    for (const step of operations) {
+      if (!step.check) continue;
+      const signature = JSON.stringify([step.label, step.code, step.outcome?.text, step.at ? time(step.at) : '']);
+      const group = groups.get(signature);
+      if (!group) {
+        groups.set(signature, [step.check]);
+        continue;
+      }
+      if (group.length === 1) suffixes.set(group[0]!, ' #1');
+      group.push(step.check);
+      suffixes.set(step.check, ` #${group.length}`);
+    }
+    return { lane, operations: operations.reverse() };
+  });
+  return { traces, diagnostics, checkSuffix: (id?: string) => id ? suffixes.get(id) ?? '' : '' };
+}
+
 export type ProofMapProps = {
+  trace?: ReturnType<typeof agentTrace>;
   model: ProofMapModel;
   variant: 'workspace' | 'conversation';
   idPrefix: string;
   time?: (at: string) => string;
   onGuide?(taskId: string): void;
   onTask?(taskId: string): void;
-  onCheck?(checkId: string): void;
+  onCheck?(checkId: string, laneId?: string, source?: 'summary'): void;
   onEditPlan?(): void;
   onOpenWorkspace?(): void;
 };
@@ -221,6 +262,21 @@ function TeamEvidence({
   );
 }
 
+export function revealBelowHeader(target: HTMLElement, container: HTMLElement = target) {
+  target.focus({ preventScroll: true });
+  scrollBelowHeader(target, container);
+}
+
+function scrollBelowHeader(target: HTMLElement, container: HTMLElement) {
+  container.scrollIntoView({ block: 'nearest' });
+  const workspace = target.closest<HTMLElement>('.live-workspace');
+  if (!workspace?.scrollTop) return;
+  const header = workspace.querySelector('.live-head');
+  if (!header) return;
+  const overlap = header.getBoundingClientRect().bottom + 6 - target.getBoundingClientRect().top;
+  if (overlap > 0) workspace.scrollTop -= overlap;
+}
+
 export function ProofMap(props: ProofMapProps) {
   const { model } = props,
     workspace = props.variant === 'workspace';
@@ -237,20 +293,28 @@ export function ProofMap(props: ProofMapProps) {
   const highlighted = new Set(model.nodes.filter(isOpen).map(node => node.id));
   if (hovered) highlighted.add(hovered);
 
-  const toggle = (node: ProofMapNode) => {
+  const toggle = (node: ProofMapNode, head: HTMLButtonElement) => {
     const defaultOpen = workspace ? node.tone === 'failed' : false;
     setExpanded(previous => new Map(previous).set(node.id, !(previous.get(node.id) ?? defaultOpen)));
+    if (!workspace) return;
+    const focusAtToggle = document.activeElement;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== focusAtToggle || !head.isConnected || !head.getClientRects().length) return;
+      scrollBelowHeader(head, head);
+    });
   };
   const jumpTo = (id: string) => {
     if (!nodeById.has(id)) return;
+    const focusAtJump = document.activeElement;
     setExpanded(previous => new Map(previous).set(id, true));
     setHovered(id);
     requestAnimationFrame(() => {
+      if (document.activeElement !== focusAtJump && document.activeElement !== document.body) return;
       const node = [...(mapRef.current?.querySelectorAll<HTMLElement>('[data-pm-node]') ?? [])].find(
         element => element.dataset.pmNode === id,
       );
-      node?.querySelector<HTMLButtonElement>('.pm-node-head')?.focus({ preventScroll: true });
-      node?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      const head = node?.querySelector<HTMLButtonElement>('.pm-node-head');
+      if (head) revealBelowHeader(head, node);
     });
   };
 
@@ -273,7 +337,12 @@ export function ProofMap(props: ProofMapProps) {
       const stageByNode = Object.fromEntries(model.nodes.map(node => [node.id, node.stageIndex]));
       const channels: ProofMapChannel[] = [...map.querySelectorAll<HTMLElement>('[data-pm-channel]')].map(element => {
         const channel = element.getBoundingClientRect();
-        return { afterStage: Number(element.dataset.pmChannel), y: channel.top - rect.top + channel.height / 2 };
+        const heading = element.nextElementSibling?.querySelector('.pm-stage-head')?.getBoundingClientRect();
+        return {
+          afterStage: Number(element.dataset.pmChannel),
+          y: channel.top - rect.top + channel.height / 2,
+          ...(heading && { headingRight: heading.right - rect.left }),
+        };
       });
       const edges = routeProofMapEdges(boxes, stageByNode, channels, model.edges);
       setDrawing(previous =>
@@ -311,6 +380,22 @@ export function ProofMap(props: ProofMapProps) {
   }, [model, expanded]);
 
   const bridge = model.goalBridge;
+  const GoalContainer = workspace ? 'details' : 'div';
+  const focus = workspace && model.mode === 'planned' ? model.reduction.at(-1) : undefined;
+  const focusId = focus?.targetNodeId;
+  const focusedNode = focusId && nodeById.get(focusId);
+  const detailInTask = workspace && focusedNode && isOpen(focusedNode) &&
+    (focusedNode.reason === focus?.detail || focusedNode.statement === focus?.detail);
+  const StatsContainer = focus ? 'details' : 'div';
+  const assignments = workspace ? model.nodes.filter(node => node.taskId || node.native?.task) : [];
+  const edgeKinds = new Set(model.edges.map(edge => edge.kind));
+  const [taskIndexChoice, setTaskIndexChoice] = useState<boolean>();
+  const taskIndexOpen = taskIndexChoice ?? (assignments.length <= 3 || assignments.some(node => node.native?.task));
+  const [expandedLanes, setExpandedLanes] = useState<Record<string, boolean>>({});
+  const [openDiagnostics, setOpenDiagnostics] = useState(new Set<string>());
+  const [traceSelection, setTraceSelection] = useState<{ lane: string; check: string }>();
+  const [failedOnly, setFailedOnly] = useState<Record<string, boolean>>({});
+  const showOverview = !workspace || model.mode !== 'native' || model.nodes.some(node => node.native);
   const externalCount = model.external.agents.length + model.external.checks.length + model.external.citations.length;
   return (
     <section
@@ -319,18 +404,260 @@ export function ProofMap(props: ProofMapProps) {
       data-pm-mode={model.mode}
       aria-label={tx('解题进展证明地图', 'Solving progress proof map')}
     >
+      {workspace && props.trace?.traces.map(({ lane, operations }) => {
+        const { checkSuffix, diagnostics } = props.trace!;
+        const latestCheck = operations.find(step => step.check);
+        const latestId = latestCheck?.check;
+        const recentLimit = 6;
+        const selectedIndex = traceSelection?.lane === lane.id
+          ? operations.findIndex(step => step.check === traceSelection.check)
+          : -1;
+        const expanded = !!expandedLanes[lane.id];
+        const failures = operations.filter(step => step.check && step.outcome?.tone === 'failed');
+        const canFilter = operations.length > recentLimit && failures.length > 0 && failures.length < operations.length;
+        const filtering = canFilter && !!failedOnly[lane.id];
+        const compareFailures = filtering || (!canFilter && latestCheck?.outcome?.tone === 'failed');
+        const selected = operations[selectedIndex];
+        const outsideFilter = filtering && selected?.check && selected.check !== latestId && !failures.includes(selected);
+        const keepVisible = (step: typeof operations[number], index: number) =>
+          index < recentLimit || step === selected || Boolean(step.check && openDiagnostics.has(step.check));
+        const recent = operations.filter(keepVisible);
+        const earlier = operations.length - recent.length;
+        const firstOlder = expanded && !filtering
+          ? operations.find((step, index) => !keepVisible(step, index))
+          : undefined;
+        const visible = filtering ? failures : expanded ? operations : recent;
+        const gaps = new Map<typeof operations[number], number>();
+        if (!expanded && !filtering && earlier > 0 && recent.length > recentLimit) {
+          let skipped = 0;
+          operations.forEach((step, index) => {
+            if (!keepVisible(step, index)) skipped++;
+            else if (skipped) {
+              gaps.set(step, skipped);
+              skipped = 0;
+            }
+          });
+        }
+        const latestAction = tx('查看最近核验源码', 'View latest check source') + checkSuffix(latestId);
+        return (
+        <details key={lane.id} class="pm-trace" data-agent-trace={lane.id}
+          data-single-check={(!earlier && latestCheck?.code && operations.filter(step => step.check).length === 1) || undefined}>
+          <summary>
+            <Icon name="users" />
+            <strong translate={false}>{lane.label}</strong>
+            {latestCheck?.outcome ? (
+              <span data-result={latestCheck.outcome.tone} data-warning={latestCheck.outcome.warning} data-trace-latest style={{ overflowWrap: 'anywhere' }}>
+                <span>
+                  {tx('最近核验', 'Latest check')}{checkSuffix(latestId)} ·{' '}
+                  {latestCheck.code && <><bdi translate={false}>{latestCheck.code}</bdi> · </>}
+                </span>
+                <b style={{ fontWeight: 600 }}>{latestCheck.outcome.text}</b>
+                {latestId && props.onCheck && (
+                  <button
+                    type="button"
+                    data-open-latest={latestId}
+                    title={latestAction}
+                    aria-label={`${latestAction} ${latestCheck.code ?? lane.label}`}
+                    style={{ display: 'inline-flex', verticalAlign: 'middle', padding: '5px', color: 'inherit', background: 'none', border: 0 }}
+                    onClick={event => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setTraceSelection({ lane: lane.id, check: latestId });
+                      props.onCheck?.(latestId, lane.id, 'summary');
+                    }}
+                  >
+                    <Icon name="file-code-2" />
+                  </button>
+                )}
+              </span>
+            ) : (
+              <span>{tx('近期轨迹', 'Recent activity')}</span>
+            )}
+            <span translate={false}>{lane.meta}</span>
+            <Icon name="chevron-down" />
+          </summary>
+          {canFilter && (
+            <label class="pm-trace-filter">
+              <input
+                type="checkbox"
+                checked={filtering}
+                onChange={event => {
+                  const checked = event.currentTarget.checked;
+                  setFailedOnly(current => ({ ...current, [lane.id]: checked }));
+                }}
+              />
+              {tx(`只看失败的 Lean 核验（${failures.length}）`, `Failed Lean checks only (${failures.length})`)}
+            </label>
+          )}
+          {outsideFilter && props.onCheck && (
+            <button
+              type="button"
+              class="pm-action"
+              data-trace-check={selected.check}
+              data-trace-return
+              aria-current="true"
+              style={{ maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+              onClick={() => props.onCheck?.(selected.check!, lane.id)}
+            >
+              <Icon name="file-code-2" />
+              <span>
+                {tx('刚查看', 'Last viewed')}{checkSuffix(selected.check)} ·{' '}
+                {selected.code && <><bdi translate={false}>{selected.code}</bdi> · </>}
+                {selected.outcome?.text ?? selected.label}
+              </span>
+            </button>
+          )}
+          <ol>
+            {visible.map((step, index) => {
+              const check = step.check;
+              const diagnosticOpen = !!check && openDiagnostics.has(check);
+              const diagnostic = check && (compareFailures || step === latestCheck || diagnosticOpen) && diagnostics.get(check);
+              const gap = gaps.get(step);
+              const previous = gap ? undefined : visible[index - 1];
+              const repeatedTime = step !== selected && step.at && previous?.at &&
+                Math.floor(Date.parse(step.at) / 1000) === Math.floor(Date.parse(previous.at) / 1000);
+              const repeatedFile = Boolean(step !== selected && check && previous?.check && step.code &&
+                step.code === previous.code && step.label === previous.label);
+              const content = (
+                <>
+                  {step.outcome?.warning === 'sorry' ? (
+                    <span class="pm-tone-mark" data-warning="sorry" aria-hidden="true"><Icon name="triangle-alert" /></span>
+                  ) : <ToneMark tone={step.tone} />}
+                  <span>{step.label}{checkSuffix(check)} {step.code && (
+                    <code class={repeatedFile ? 'sr-only' : undefined} translate={false}>{step.code}</code>
+                  )}</span>
+                  {step.outcome && <span data-result={step.outcome.tone} data-warning={step.outcome.warning}>{step.outcome.text}</span>}
+                  {step.at && props.time && (
+                    <time dateTime={step.at} data-repeated={repeatedTime || undefined}>{props.time(step.at)}</time>
+                  )}
+                  {diagnostic && !(diagnostic.truncated && diagnosticOpen) && (
+                    <span class="pm-trace-error" translate={false}>{diagnostic.preview}</span>
+                  )}
+                </>
+              );
+              return (
+                <li key={step.id} tabIndex={step === firstOlder ? -1 : undefined}>
+                  {gap && (
+                    <span data-trace-gap={gap}>
+                      {tx(`中间折叠了 ${gap} 条记录`, `${gap} hidden ${gap === 1 ? 'entry' : 'entries'}`)}
+                    </span>
+                  )}
+                  {check && props.onCheck ? (
+                    <button
+                      type="button"
+                      data-trace-check={check}
+                      aria-current={step === selected ? 'true' : undefined}
+                      title={repeatedFile ? `${tx('查看 Lean 检查', 'View Lean check')} · ${step.code}` : tx('查看 Lean 检查', 'View Lean check')}
+                      onClick={() => {
+                        setTraceSelection({ lane: lane.id, check });
+                        props.onCheck?.(check, lane.id);
+                      }}
+                    >
+                      {content}
+                      <Icon name="file-code-2" />
+                    </button>
+                  ) : <div>{content}</div>}
+                  {check && diagnostic && diagnostic.detail && (
+                    <details class="pm-trace-message" key={check} open={diagnosticOpen}
+                      onToggle={event => {
+                        const details = event.currentTarget;
+                        const open = details.open;
+                        if (!open && !compareFailures && step !== latestCheck && details.contains(document.activeElement)) {
+                          const hidden = !expanded && operations.indexOf(step) >= recentLimit;
+                          if (hidden) {
+                            const trace = details.closest('.pm-trace');
+                            // Closing the only pinned row can create the history button.
+                            requestAnimationFrame(() => {
+                              if (document.activeElement === document.body && trace?.isConnected)
+                                trace.querySelector<HTMLElement>('[data-trace-history]')?.focus();
+                            });
+                          } else {
+                            details.parentElement?.querySelector<HTMLElement>('[data-trace-check]')?.focus();
+                          }
+                        }
+                        setOpenDiagnostics(current => {
+                          if (current.has(check) === open) return current;
+                          const next = new Set(current);
+                          if (open) next.add(check);
+                          else next.delete(check);
+                          return next;
+                        });
+                      }}>
+                      <summary>{tx('完整诊断', 'Full diagnostic')}</summary>
+                      <pre translate={false}>{diagnostic.detail}</pre>
+                    </details>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          {earlier > 0 && !filtering && (
+            <button
+              type="button"
+              class="pm-action"
+              data-trace-history
+              aria-expanded={expanded}
+              onClick={event => {
+                if (expanded && selectedIndex >= recentLimit) setTraceSelection(undefined);
+                setExpandedLanes(current => ({ ...current, [lane.id]: !expanded }));
+                if (event.detail !== 0) return;
+                const button = event.currentTarget;
+                requestAnimationFrame(() => {
+                  if (document.activeElement !== button) return;
+                  const firstAdded = button.closest('[data-agent-trace]')?.querySelector<HTMLElement>('ol > li[tabindex="-1"]');
+                  const target = firstAdded?.querySelector('button') ?? firstAdded ?? button;
+                  target.focus({ preventScroll: true });
+                  target.scrollIntoView({ block: 'nearest' });
+                });
+              }}
+            >
+              <Icon name={expanded ? 'chevron-up' : 'chevron-down'} />
+              {expanded ? tx('收起较早记录', 'Hide earlier activity') : tx(`查看较早的 ${earlier} 条记录`, `Show ${earlier} earlier ${earlier === 1 ? 'entry' : 'entries'}`)}
+            </button>
+          )}
+        </details>
+        );
+      })}
+      {assignments.length > 0 && (
+        <details class="pm-trace" data-task-index open={taskIndexOpen}>
+          <summary onClick={event => {
+            event.preventDefault();
+            setTaskIndexChoice(!taskIndexOpen);
+          }}>
+            <Icon name="network" />
+            <strong>{tx('任务进度', 'Task progress')} · {assignments.length}</strong>
+            <Icon name="chevron-down" />
+          </summary>
+          <ol onFocusCapture={() => setTaskIndexChoice(true)}>
+            {assignments.map(node => (
+              <li key={node.id}>
+                <button type="button" title={tx('定位任务', 'Locate task')} onClick={() => jumpTo(node.id)}>
+                  <ToneMark tone={node.tone} />
+                  <span class="pm-task-title" translate={false}>{node.title}</span>
+                  <span class="pm-task-meta">
+                    {(node.who || node.native?.task?.memberId) && <strong translate={false}>{node.who || node.native?.task?.memberId}</strong>}
+                    {!!node.attempts && <span>{tx(`尝试 ${node.attempts} 次`, `Attempts: ${node.attempts}`)}</span>}
+                    <span data-result={node.tone}>{node.statusLabel}</span>
+                  </span>
+                  <Icon name="locate-fixed" />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
       <header class="pm-header">
         <div class="pm-heading">
           <span class="pm-eyebrow">{tx('证明结构', 'Structure of the argument')}</span>
-          <h3>{tx('解题进展地图', 'Solving progress map')}</h3>
+          <h3>{focus ? tx('证明依赖', 'Proof dependencies') : tx('解题进展地图', 'Solving progress map')}</h3>
         </div>
-        <span class="pm-mode">
+        {!focus && <span class="pm-mode">
           {model.mode === 'native'
             ? tx('Codex 团队', 'Codex team')
             : model.mode === 'planned'
               ? tx('依赖归约图', 'Dependency reduction DAG')
               : tx('三阶段验证管线', '3-stage verification pipeline')}
-        </span>
+        </span>}
         {!workspace && props.onOpenWorkspace && (
           <button type="button" class="pm-action" data-pm-open-workspace onClick={props.onOpenWorkspace}>
             <Icon name="panel-right" />
@@ -345,7 +672,34 @@ export function ProofMap(props: ProofMapProps) {
         )}
       </header>
 
+      {focus && (
+        <div class="pm-current" data-pm-tone={focus.tone} data-pm-step={focus.step}>
+          <ToneMark tone={focus.tone} />
+          <span>{focus.title}</span>
+          {focusId && nodeById.has(focusId) ? (
+            <button
+              type="button"
+              class="pm-rail-target"
+              title={tx('定位任务', 'Locate task')}
+              aria-label={`${tx('定位任务', 'Locate task')} ${focus.value}`}
+              onClick={() => jumpTo(focusId)}
+            >
+              <strong translate={false}>{focus.value}</strong>
+              <Icon name="locate-fixed" />
+            </button>
+          ) : (
+            <strong translate={false}>{focus.value}</strong>
+          )}
+          {focus.detail && !detailInTask && (workspace && focus.tone === 'failed' ? (
+            <p class="live-summary-reason" tabIndex={-1}>
+              <DiagnosticText key={focus.detail} text={focus.detail} />
+            </p>
+          ) : <p>{focus.detail}</p>)}
+        </div>
+      )}
       {bridge && (
+        <GoalContainer class="pm-target-context">
+        {workspace && <summary aria-label={tx('原题与声明（Lean）', 'Problem and Lean statement')}>{tx('原题与声明', 'Problem')}</summary>}
         <div class="pm-goal-bridge" data-pm-goal-bridge>
           <div class="pm-goal-original">
             <span class="pm-goal-label">{bridge.originalLabel}</span>
@@ -384,42 +738,49 @@ export function ProofMap(props: ProofMapProps) {
             </div>
           </div>
         </div>
+        </GoalContainer>
       )}
 
-      <section class="pm-reduction" data-pm-reduction>
+      {showOverview && <StatsContainer class="pm-stats-context">
+        {focus && <summary aria-label={tx('任务与核验统计', 'Stats for tasks and verification')}>{tx('核验统计', 'Stats')}</summary>}
+        <section class="pm-reduction" data-pm-reduction>
         <h4>{tx('前沿归约', 'Narrowing the frontier')}</h4>
         <ol class="pm-reduction-list" aria-label={tx('证明瓶颈归约', 'Bottleneck reduction')}>
-          {model.reduction.map(step => (
+          {model.reduction.filter(step => step !== focus).map(step => (
             <li key={step.step} data-pm-tone={step.tone} data-pm-step={step.step}>
               <span class="pm-reduction-heading">
                 <span class="pm-step-number">{step.step}</span>
                 <span>{step.title}</span>
               </span>
               <strong class="pm-reduction-value">{step.value}</strong>
-              <span class="pm-reduction-detail">{step.detail}</span>
+              {step.detail && <span class="pm-reduction-detail">{step.detail}</span>}
             </li>
           ))}
         </ol>
-      </section>
+        </section>
+      </StatsContainer>}
 
-      {model.mode !== 'native' && (
+      {model.mode !== 'native' && (!workspace || edgeKinds.size > 0) && (
+        <GoalContainer class="pm-legend-context">
+        {workspace && <summary aria-label={tx('依赖连线图例', 'Dependency legend')}>{tx('图例', 'Legend')}</summary>}
         <div class="pm-legend">
-          <span>
+          {edgeKinds.has('settled') && <span>
             <i class="pm-legend-line pm-line-settled" aria-hidden="true" />
-            {tx('已核验供给', 'Verified supply')}
-          </span>
-          <span>
+            {tx('依赖已核验', 'Verified dependency')}
+          </span>}
+          {edgeKinds.has('dependency') && <span>
             <i class="pm-legend-line pm-line-dependency" aria-hidden="true" />
             {tx('待完成依赖', 'Pending dependency')}
-          </span>
-          <span>
+          </span>}
+          {edgeKinds.has('conditional') && <span>
             <i class="pm-legend-line pm-line-conditional" aria-hidden="true" />
             {tx('条件性推进', 'Conditional step')}
-          </span>
-          <span class="pm-legend-hint">
+          </span>}
+          {!workspace && <span class="pm-legend-hint">
             {tx('点击节点展开输入前提与待证目标', 'Click a node to inspect inputs and proof obligation')}
-          </span>
+          </span>}
         </div>
+        </GoalContainer>
       )}
 
       <div class="pm-flow" data-has-external={externalCount > 0 ? 'true' : undefined}>
@@ -474,10 +835,19 @@ export function ProofMap(props: ProofMapProps) {
                   <header class="pm-stage-head">
                     <span class="pm-stage-number">{stage.number}</span>
                     <div>
-                      <h4>{stage.title}</h4>
-                      {stage.subtitle && <p>{stage.subtitle}</p>}
+                      {workspace && stage.shortTitle ? (
+                        <h4 title={stage.title} aria-label={stage.title}>
+                          <span class="pm-stage-long">{stage.title}</span>
+                          <span class="pm-stage-short">{stage.shortTitle}</span>
+                        </h4>
+                      ) : <h4>{stage.title}</h4>}
+                      {stage.subtitle && !(workspace && model.mode === 'planned' && stageNodes.length === 1) && (
+                        <p>{stage.subtitle}</p>
+                      )}
                     </div>
-                    <ToneMark tone={stage.tone} />
+                    {(!workspace || !stageNodes.some(node => node.tone === stage.tone)) && (
+                      <ToneMark tone={stage.tone} />
+                    )}
                   </header>
                   <div class="pm-stage-grid" data-node-count={stageNodes.length}>
                     {stageNodes.map(node => {
@@ -485,6 +855,18 @@ export function ProofMap(props: ProofMapProps) {
                         detailId = `${props.idPrefix}-detail-${safeNodeId(node.id)}`;
                       const taskId = node.taskId,
                         preview = node.formulaOrType || node.statement;
+                      const showInputs = !workspace || node.useSummary !== node.checkpointsIn.map(input => input.label).join(', ');
+                      const showGoal = !workspace || !repeatsTaskStatement(node);
+                      const waiting = workspace && model.mode === 'planned' && node.tone === 'pending' && !!node.waits?.length;
+                      const compact = workspace && model.mode === 'planned';
+                      const hasLinks = node.checkpointsIn.length > 0 || node.handoffsOut.length > 0;
+                      const showPorts = !workspace || (hasLinks && !waiting && !(compact && open));
+                      const note = !open && node.note && node.tone !== 'done' && (
+                        <span class="pm-node-note" translate={false}>{node.note}</span>
+                      );
+                      const declaration = workspace && model.mode === 'planned' && node.formulaOrType &&
+                        node.formulaOrType !== node.statement && (node.formulaOrType !== node.proveSummary || !showGoal);
+                      const conditions = node.conditions.filter(condition => condition !== node.reason);
                       return (
                         <article
                           key={node.id}
@@ -513,7 +895,23 @@ export function ProofMap(props: ProofMapProps) {
                             class={props.variant === 'workspace' ? 'pm-node-head live-task-head' : 'pm-node-head'}
                             aria-expanded={open}
                             aria-controls={open ? detailId : undefined}
-                            onClick={() => toggle(node)}
+                            onClick={event => toggle(node, event.currentTarget)}
+                            onKeyDown={event => {
+                              if (!workspace || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                              if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+                              const heads = Array.from(mapRef.current?.querySelectorAll<HTMLButtonElement>('.pm-node-head') ?? []);
+                              const index = heads.indexOf(event.currentTarget);
+                              if (index < 0) return;
+                              event.preventDefault();
+                              const positions = {
+                                ArrowUp: index - 1,
+                                ArrowDown: index + 1,
+                                Home: 0,
+                                End: heads.length - 1,
+                              };
+                              const next = heads[positions[event.key as keyof typeof positions]];
+                              if (next && next !== event.currentTarget) revealBelowHeader(next);
+                            }}
                           >
                             <span class="pm-node-top">
                               <ToneMark tone={node.tone} />
@@ -523,33 +921,44 @@ export function ProofMap(props: ProofMapProps) {
                             </span>
                             <span class="pm-node-title live-task-label" translate={false}>
                               {node.title}
+                              {workspace && model.active && node.tone === 'active' && node.who && node.who !== node.title && (
+                                <span class="pm-active-agent"> · {node.who}</span>
+                              )}
                             </span>
-                            {node.codeName && (
+                            {node.codeName && (!workspace || node.codeName !== node.title) && (
                               <code class="pm-node-code" translate={false}>
                                 {node.codeName}
                               </code>
                             )}
-                            {!open && preview && (
+                            {!open && !waiting && preview && (
                               <span class="pm-node-preview" translate={false}>
                                 <Rich text={preview} />
                               </span>
                             )}
-                            <span class="pm-node-ports">
-                              <span aria-label={`${tx('输入前提', 'Inputs')}: ${node.checkpointsIn.length}`}>
-                                ← {node.checkpointsIn.length}
-                              </span>
-                              <span aria-label={`${tx('下游交付', 'Handoffs')}: ${node.handoffsOut.length}`}>
-                                → {node.handoffsOut.length}
-                              </span>
-                            </span>
-                            {!open && node.note && node.tone !== 'done' && (
-                              <span class="pm-node-note" translate={false}>
-                                {node.note}
+                            {showPorts && (
+                              <span class="pm-node-ports">
+                                {(!workspace || node.checkpointsIn.length > 0) && (
+                                  <span aria-label={`${tx('输入前提', 'Inputs')}: ${node.checkpointsIn.length}`}>
+                                    {workspace ? tx('依赖', 'Inputs') : '←'} {node.checkpointsIn.length}
+                                  </span>
+                                )}
+                                {(!workspace || node.handoffsOut.length > 0) && (
+                                  <span aria-label={`${tx('下游交付', 'Handoffs')}: ${node.handoffsOut.length}`}>
+                                    {workspace ? tx('下游', 'Handoffs') : '→'} {node.handoffsOut.length}
+                                  </span>
+                                )}
+                                {compact && note}
                               </span>
                             )}
+                            {(!compact || !showPorts) && note}
                           </button>
                           {open && (
                             <div class="pm-detail" id={detailId}>
+                              {workspace && node.reason && (
+                                <p class="pm-detail-reason live-task-reason" data-live-task-reason translate={false} tabIndex={-1}>
+                                  <DiagnosticText key={node.reason} text={node.reason} />
+                                </p>
+                              )}
                               {node.statement && (
                                 <div class="pm-detail-statement" translate={false}>
                                   <Rich text={node.statement} />
@@ -558,69 +967,82 @@ export function ProofMap(props: ProofMapProps) {
                               {model.mode === 'native' ? (
                                 node.useSummary && <p class="pm-detail-note">{node.useSummary}</p>
                               ) : (
-                                <dl class="pm-detail-io">
-                                  <div>
+                                (showInputs || showGoal) && <dl class="pm-detail-io">
+                                  {showInputs && <div>
                                     <dt>{tx('输入前提 (Use)', 'Inputs (Use)')}</dt>
                                     <dd translate={false}>{node.useSummary}</dd>
-                                  </div>
-                                  <div>
+                                  </div>}
+                                  {showGoal && <div>
                                     <dt>{tx('待证目标 (Prove)', 'Obligation (Prove)')}</dt>
                                     <dd translate={false}>{node.proveSummary}</dd>
-                                  </div>
+                                  </div>}
                                 </dl>
                               )}
-                              {node.checkpointsIn.length > 0 && (
-                                <section class="pm-detail-transfers">
-                                  <h5>{tx('上游前提', 'Upstream inputs')}</h5>
-                                  <div class="pm-chips">
-                                    {node.checkpointsIn.map(input =>
-                                      nodeById.has(input.id) ? (
+                              <div class="pm-transfer-groups">
+                                {node.checkpointsIn.length > 0 && (
+                                  <section class="pm-detail-transfers">
+                                    <h5>{tx('上游前提', 'Upstream inputs')}</h5>
+                                    <div class="pm-chips">
+                                      {node.checkpointsIn.map(input =>
+                                        nodeById.has(input.id) ? (
+                                          <button
+                                            key={input.id}
+                                            type="button"
+                                            class="pm-chip"
+                                            data-settled={input.settled ? 'true' : undefined}
+                                            onClick={() => jumpTo(input.id)}
+                                          >
+                                            <Icon name={input.settled ? 'circle-check' : 'arrow-up'} />
+                                            <span translate={false}>{input.label}</span>
+                                          </button>
+                                        ) : (
+                                          <span
+                                            key={input.id}
+                                            class="pm-chip"
+                                            data-settled={input.settled ? 'true' : undefined}
+                                          >
+                                            <Icon name={input.settled ? 'circle-check' : 'arrow-up'} />
+                                            <span translate={false}>{input.label}</span>
+                                          </span>
+                                        ),
+                                      )}
+                                    </div>
+                                  </section>
+                                )}
+                                {node.handoffsOut.length > 0 && (
+                                  <section class="pm-detail-transfers">
+                                    <h5>{tx('下游交付', 'Downstream handoffs')}</h5>
+                                    <div class="pm-chips">
+                                      {node.handoffsOut.map(output => workspace && nodeById.has(output.id) ? (
                                         <button
-                                          key={input.id}
+                                          key={output.id}
                                           type="button"
-                                          class="pm-chip"
-                                          data-settled={input.settled ? 'true' : undefined}
-                                          onClick={() => jumpTo(input.id)}
+                                          class="pm-chip pm-handoff"
+                                          data-settled={output.settled ? 'true' : undefined}
+                                          onClick={() => jumpTo(output.id)}
                                         >
-                                          <Icon name={input.settled ? 'circle-check' : 'arrow-up'} />
-                                          <span translate={false}>{input.label}</span>
+                                          <Icon name="arrow-down" />
+                                          <span translate={false}>{output.label}</span>
                                         </button>
                                       ) : (
                                         <span
-                                          key={input.id}
-                                          class="pm-chip"
-                                          data-settled={input.settled ? 'true' : undefined}
+                                          key={output.id}
+                                          class="pm-chip pm-handoff"
+                                          data-settled={output.settled ? 'true' : undefined}
                                         >
-                                          <Icon name={input.settled ? 'circle-check' : 'arrow-up'} />
-                                          <span translate={false}>{input.label}</span>
+                                          <Icon name="arrow-down" />
+                                          <span translate={false}>{output.label}</span>
                                         </span>
-                                      ),
-                                    )}
-                                  </div>
-                                </section>
-                              )}
-                              {node.handoffsOut.length > 0 && (
-                                <section class="pm-detail-transfers">
-                                  <h5>{tx('下游交付', 'Downstream handoffs')}</h5>
-                                  <div class="pm-chips">
-                                    {node.handoffsOut.map(output => (
-                                      <span
-                                        key={output.id}
-                                        class="pm-chip pm-handoff"
-                                        data-settled={output.settled ? 'true' : undefined}
-                                      >
-                                        <Icon name="arrow-down" />
-                                        <span translate={false}>{output.label}</span>
-                                      </span>
-                                    ))}
-                                  </div>
-                                </section>
-                              )}
-                              {node.conditions.length > 0 && (
+                                      ))}
+                                    </div>
+                                  </section>
+                                )}
+                              </div>
+                              {conditions.length > 0 && (
                                 <section class="pm-detail-conditions">
                                   <h5>{tx('仍需满足', 'Open conditions')}</h5>
                                   <ul>
-                                    {node.conditions.map((condition, index) => (
+                                    {conditions.map((condition, index) => (
                                       <li key={index} translate={false}>
                                         <Rich text={condition} />
                                       </li>
@@ -628,16 +1050,11 @@ export function ProofMap(props: ProofMapProps) {
                                   </ul>
                                 </section>
                               )}
-                              {node.reason &&
-                                (workspace ? (
-                                  <p class="pm-detail-reason live-task-reason" data-live-task-reason translate={false}>
-                                    {node.reason}
-                                  </p>
-                                ) : (
-                                  <p class="pm-detail-reason" data-pm-reason translate={false}>
-                                    {node.reason}
-                                  </p>
-                                ))}
+                              {!workspace && node.reason && (
+                                <p class="pm-detail-reason" data-pm-reason translate={false}>
+                                  {node.reason}
+                                </p>
+                              )}
                               {node.finding && (
                                 <section class="pm-detail-finding">
                                   <h5>{tx('研究发现', 'Research finding')}</h5>
@@ -646,40 +1063,50 @@ export function ProofMap(props: ProofMapProps) {
                                   </div>
                                 </section>
                               )}
-                              {node.note && (
-                                <p class="pm-detail-note" translate={false}>
-                                  {node.note}
-                                </p>
-                              )}
-                              {node.native && <TeamEvidence evidence={node.native} onCheck={props.onCheck} />}
-                              {taskId !== undefined && ((props.onGuide && node.canGuide) || props.onTask) && (
-                                <div class="pm-detail-actions">
-                                  {props.onGuide && node.canGuide && (
-                                    <button
-                                      type="button"
-                                      class="pm-action"
-                                      data-live-guide={workspace ? taskId : undefined}
-                                      data-pm-guide={!workspace ? taskId : undefined}
-                                      onClick={() => props.onGuide!(taskId)}
-                                    >
-                                      <Icon name="message-square-text" />
-                                      {t('指导这项任务')}
-                                    </button>
-                                  )}
-                                  {props.onTask && (
-                                    <button
-                                      type="button"
-                                      class="pm-action"
-                                      data-live-task-roadmap={workspace ? taskId : undefined}
-                                      data-pm-roadmap={!workspace ? taskId : undefined}
-                                      onClick={() => props.onTask!(taskId)}
-                                    >
-                                      <Icon name="network" />
-                                      {t('在路线图中查看')}
-                                    </button>
-                                  )}
-                                </div>
-                              )}
+                              <div class="pm-detail-footer">
+                                {declaration && (
+                                  <details class="pm-declaration">
+                                    <summary>{tx('Lean 声明', 'Lean declaration')}</summary>
+                                    <code translate={false}>{node.formulaOrType}</code>
+                                  </details>
+                                )}
+                                {node.note && (
+                                  <p class="pm-detail-note" translate={false}>
+                                    {node.note}
+                                  </p>
+                                )}
+                                {node.native && <TeamEvidence evidence={node.native} onCheck={props.onCheck} />}
+                                {taskId !== undefined && ((props.onGuide && node.canGuide) || props.onTask) && (
+                                  <div class="pm-detail-actions">
+                                    {props.onGuide && node.canGuide && (
+                                      <button
+                                        type="button"
+                                        class="pm-action"
+                                        data-live-guide={workspace ? taskId : undefined}
+                                        data-pm-guide={!workspace ? taskId : undefined}
+                                        onClick={() => props.onGuide!(taskId)}
+                                      >
+                                        <Icon name="message-square-text" />
+                                        {t('指导这项任务')}
+                                      </button>
+                                    )}
+                                    {props.onTask && (
+                                      <button
+                                        type="button"
+                                        class="pm-action"
+                                        data-live-task-roadmap={workspace ? taskId : undefined}
+                                        data-pm-roadmap={!workspace ? taskId : undefined}
+                                        onClick={() => props.onTask!(taskId)}
+                                      >
+                                        <Icon name="network" />
+                                        {workspace
+                                          ? tx('在完整路线图中定位', 'Locate in full roadmap')
+                                          : t('在路线图中查看')}
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           )}
                         </article>

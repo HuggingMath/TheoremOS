@@ -96,6 +96,169 @@ async function secretsAbsent(page: Page, ...secrets: string[]) {
 try {
   browser = await startBrowser(service.server, port);
   {
+    const { page, context } = await loginPage(320);
+    const retry = page.locator('#retry-session');
+    const error = page.locator('#login-error');
+    const secret = 'only-in-the-current-form';
+    let submits = 0;
+    page.on('request', request => {
+      if (request.url().endsWith('/api/auth/password/login')) submits++;
+    });
+    await page.route('**/api/session', route => route.abort(), { times: 2 });
+    await page.reload();
+    await error.waitFor();
+    await page.locator('#use-password').click();
+    await page.locator('#password-email').fill('bob');
+    await page.locator('#login-password').fill(secret);
+    assert.equal(await error.isVisible(), true);
+    assert.equal(await page.locator('#password-submit').isDisabled(), true);
+    await retry.click();
+    await retry.waitFor();
+    await retry.press('Enter');
+    await page.locator('#password-submit:enabled').waitFor();
+    assert.deepEqual(await forms(page), ['password-step']);
+    assert.equal(await page.locator('#password-email').inputValue(), 'bob');
+    assert.equal(await page.locator('#login-password').inputValue(), secret);
+    assert.equal(await retry.isVisible(), false);
+    assert.equal(await error.isVisible(), false);
+    assert.equal(submits, 0);
+    const progress = await page.evaluate(key => sessionStorage.getItem(key), progressKey);
+    assert.ok(progress);
+    assert.equal(progress.includes(secret), false);
+    const saved = JSON.parse(progress);
+    assert.deepEqual(Object.keys(saved).sort(), ['email', 'owner', 'step']);
+    assert.equal(saved.step, 'password');
+    assert.equal(saved.email, 'bob');
+    checks.push({ name: 'Retrying session failures preserves password mode without sending or storing the password' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage(390);
+    const release = deferred();
+    releases.push(release.resolve);
+    await page.route('**/api/auth/captcha', async route => {
+      await release.promise;
+      await route.abort();
+    }, { times: 2 });
+    await page.reload();
+    await page.locator('#password-submit:enabled').waitFor({ state: 'attached' });
+    await page.locator('#use-password').click();
+    release.resolve();
+    await page.locator('#refresh-captcha:enabled').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#login-error').isVisible(), false);
+    await page.locator('#use-code').click();
+    await page.locator('#login-error').waitFor();
+    assert.equal(await page.locator('#retry-session').isVisible(), false);
+    await page.locator('#refresh-captcha').click();
+    await page.locator('#send-code:enabled').waitFor();
+    assert.equal(await page.locator('#login-error').isVisible(), false);
+    checks.push({ name: 'Captcha errors stay on the email form and a new image restores it' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage(320);
+    const email = page.locator('#login-email');
+    const login = page.locator('#password-email');
+    const password = page.locator('#login-password');
+    await email.fill('alice@example.org');
+    await page.locator('#use-password').click();
+    assert.equal(await login.inputValue(), 'alice@example.org');
+    await login.fill('researcher');
+    await password.fill('draft-only');
+    await page.locator('#use-code').click();
+    await page.locator('#use-password').click();
+    assert.equal(await login.inputValue(), 'researcher');
+    assert.equal(await password.inputValue(), 'draft-only');
+    await page.locator('#use-code').click();
+    await email.fill('bob@example.org');
+    await page.locator('#use-password').click();
+    assert.equal(await login.inputValue(), 'bob@example.org');
+    assert.equal(await password.inputValue(), '');
+    checks.push({ name: 'Switching methods preserves a username until the email changes' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage(390);
+    await page.locator('#login-email').fill('alice@example.org');
+    await page.locator('#use-password').click();
+    const release = deferred();
+    releases.push(release.resolve);
+    await page.route(/\/login(?:\.[a-f0-9]+)?\.js$/u, async route => {
+      await release.promise;
+      await route.continue();
+    }, { times: 1 });
+    await page.reload({ waitUntil: 'commit' });
+    const email = page.locator('#login-email');
+    await email.fill('bob@example.org');
+    const usePassword = page.locator('#use-password');
+    const refresh = page.locator('#refresh-captcha');
+    const disabled = [await usePassword.isDisabled(), await refresh.isDisabled()];
+    release.resolve();
+    await page.locator('#send-code:enabled').waitFor({ state: 'attached' });
+    assert.deepEqual(await forms(page), ['email-step'], 'Early input must take priority over saved password mode.');
+    assert.equal(await email.inputValue(), 'bob@example.org');
+    assert.equal(await email.evaluate(input => document.activeElement === input), true);
+    assert.deepEqual(disabled, [true, true], 'Actions must wait for their click handlers.');
+    assert.equal(await refresh.isEnabled(), true);
+    await usePassword.click();
+    assert.deepEqual(await forms(page), ['password-step']);
+    assert.equal(await page.locator('#password-email').inputValue(), 'bob@example.org');
+    assert.equal(await page.locator('#password-email').evaluate(input => document.activeElement === input), true);
+    checks.push({ name: 'A slow login module preserves early input and the first enabled password switch' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage(390);
+    const release = deferred();
+    releases.push(release.resolve);
+    let captchaRequests = 0;
+    page.on('request', request => {
+      if (request.url().endsWith('/api/auth/captcha')) captchaRequests++;
+    });
+    await page.route('**/api/session', async route => {
+      await release.promise;
+      await route.continue();
+    }, { times: 1 });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#use-password').click();
+    await page.locator('#use-code').click();
+    await page.locator('#login-email').fill('bob@example.org');
+    assert.equal(captchaRequests, 0);
+    release.resolve();
+    await page.locator('#send-code:enabled').waitFor();
+    assert.equal(captchaRequests, 1);
+    assert.equal(await page.locator('#login-error').isVisible(), false);
+    assert.equal(await page.locator('#login-email').inputValue(), 'bob@example.org');
+    checks.push({ name: 'Switching back to email during startup waits for the session and loads one captcha' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage();
+    for (const action of ['refresh', 'switch']) {
+      const release = deferred();
+      releases.push(release.resolve);
+      await page.route('**/api/auth/captcha', async route => {
+        await release.promise;
+        await route.continue();
+      }, { times: 1 });
+      if (action === 'refresh') await page.locator('#refresh-captcha').click();
+      else {
+        await page.locator('#use-password').click();
+        await page.locator('#use-code').click();
+      }
+      const field = page.locator(action === 'refresh' ? '#login-email' : '#login-captcha');
+      const value = action === 'refresh' ? 'bob@example.org' : '24';
+      await field.fill(value);
+      assert.equal(await page.locator('#refresh-captcha').isDisabled(), true);
+      release.resolve();
+      await page.locator('#send-code:enabled').waitFor();
+      assert.equal(await field.evaluate(input => document.activeElement === input), true);
+      assert.equal(await field.inputValue(), value);
+    }
+    checks.push({ name: 'Late captcha responses preserve focus and input after refresh and mode changes' });
+    await context.close();
+  }
+  {
     const { page, context } = await loginPage(390);
     const received = deferred(),
       release = deferred();

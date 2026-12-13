@@ -720,22 +720,53 @@ export function leanParts(text: string): ComponentChildren[] {
  * number the lines itself and wrap them on a phone instead of running off the screen. With `below`, each line carries
  * its number, and what `below` has for a line (such as Lean's messages about it) follows that line, which is marked.
  */
-export function leanLines(text: string, below?: ReadonlyMap<number, ComponentChildren>): ComponentChildren[] {
+export function leanLines(
+  text: string,
+  below?: ReadonlyMap<number, ComponentChildren>,
+  columns?: ReadonlyMap<number, readonly number[]>,
+): ComponentChildren[] {
   const rows: ComponentChildren[] = [];
   let marked = false;
   for (const [index, line] of leanLineTokens(text).entries()) {
     const parts: ComponentChildren[] = [];
+    const starts = columns?.get(index + 1);
+    const positions = new Map<number, number>();
+    if (starts?.length) {
+      // Lean counts Unicode code points, while token boundaries use UTF-16 offsets.
+      const requested = new Set(starts);
+      let position = line.start;
+      let column = 0;
+      for (const character of text.slice(line.start, line.end)) {
+        if (requested.has(column)) positions.set(position, column);
+        position += character.length;
+        column++;
+      }
+      if (requested.has(column)) positions.set(line.end, column);
+    }
+    function segment(start: number, end: number) {
+      if (!positions.size) return text.slice(start, end);
+      const content: ComponentChildren[] = [];
+      let cursor = start;
+      for (const [position, column] of positions) {
+        if (position < start || position >= end) continue;
+        content.push(text.slice(cursor, position), <span key={column} data-lean-column={column} aria-hidden="true" />);
+        cursor = position;
+      }
+      content.push(text.slice(cursor, end));
+      return content;
+    }
     let offset = line.start;
     for (const token of line.tokens) {
-      if (token.start > offset) parts.push(text.slice(offset, token.start));
+      if (token.start > offset) parts.push(segment(offset, token.start));
       parts.push(
         <span key={token.start} class={`lean-${token.kind}`}>
-          {text.slice(token.start, token.end)}
+          {segment(token.start, token.end)}
         </span>,
       );
       offset = token.end;
     }
-    if (offset < line.end) parts.push(text.slice(offset, line.end));
+    if (offset < line.end) parts.push(segment(offset, line.end));
+    if (positions.has(line.end)) parts.push(<span data-lean-column={positions.get(line.end)} aria-hidden="true" />);
     // A marked line and what follows it are blocks, which end their own rows.
     if (index && !marked) rows.push('\n');
     const after = below?.get(index + 1);

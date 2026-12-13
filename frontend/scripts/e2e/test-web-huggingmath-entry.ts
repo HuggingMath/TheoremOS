@@ -71,6 +71,28 @@ const service = createWebService(
 const browser = await startBrowser(service.server, port);
 
 try {
+  const staticPage = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    const problemUrl = `${huggingMathOrigin}/problems/${problemId}`;
+    for (const [start, returnUrl] of [
+      [entry(1), `${problemUrl}/files?preview=statement-v1#preview`],
+      [entry(1, 3).replace('lang=en', 'lang=zh'), `${problemUrl}/formalizations/3`],
+    ] as const) {
+      const { search } = new URL(start);
+      await staticPage.goto(start);
+      const loginUrl = `${origin}/login.html${search}`;
+      assert.equal(staticPage.url(), loginUrl);
+      const back = staticPage.locator('[data-community-return]');
+      assert.equal(await back.getAttribute('href'), returnUrl);
+      await staticPage.locator('[data-guide]').click();
+      assert.equal(staticPage.url(), `${origin}/guide.html${search}`);
+      await staticPage.locator('[data-workbench]').click();
+      assert.equal(staticPage.url(), loginUrl);
+      assert.equal(await back.getAttribute('href'), returnUrl);
+    }
+  } finally {
+    await staticPage.close();
+  }
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     reducedMotion: 'reduce',
