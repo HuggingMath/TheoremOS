@@ -6,7 +6,7 @@ const explicit = new URLSearchParams(location.search).get('lang');
 const language = explicit === 'zh' || explicit === 'en' ? explicit : locale;
 const tx = (zh: string, en: string) => (language === 'en' ? en : zh);
 document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
-document.title = tx('社区开放解题 · TheoremOS', 'Community open problems · TheoremOS');
+document.title = tx('社区题库 · TheoremOS', 'Community problems · TheoremOS');
 const root = document.getElementById('community-root');
 if (root) render(h(CommunityBoard, { language }), root);
 const home = document.querySelector<HTMLAnchorElement>('[data-community-home]');
@@ -17,7 +17,12 @@ if (home) {
 const languageLink = document.querySelector<HTMLAnchorElement>('[data-community-language]');
 if (languageLink) {
   languageLink.textContent = otherLocale.label;
-  languageLink.href = `community.html?lang=${otherLocale.locale}${location.hash}`;
+  const syncLanguageLink = () => {
+    languageLink.href = `community.html?lang=${otherLocale.locale}${location.hash}`;
+  };
+  syncLanguageLink();
+  addEventListener('hashchange', syncLanguageLink);
+  languageLink.addEventListener('click', syncLanguageLink);
 }
 const skip = document.querySelector<HTMLAnchorElement>('.skip-link');
 if (skip) skip.textContent = tx('跳到主要内容', 'Skip to main content');
