@@ -190,6 +190,9 @@ function Topbar(props: TopbarProps) {
                 {link.label}
               </a>
             ))}
+            <a data-community-practice href={`community.html?lang=${locale}#research`} target="_blank" rel="noopener">
+              {tx('研究社区', 'Research community')} <Icon name="arrow-up-right" />
+            </a>
             <a id="open-classics" href={classicLibraryUrl} target="_blank" rel="noopener">
               {t('经典题库')} <Icon name="arrow-up-right" />
             </a>
