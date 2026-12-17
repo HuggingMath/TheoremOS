@@ -9,6 +9,7 @@ import { createWebService } from '../../apps/web/server';
 import type { WebRunner } from '../../apps/web/runner';
 import { localeStorageKey } from '../../apps/web/i18n';
 import { deferred, freePort, startBrowser } from './web-scenario';
+import { clickWorkbenchAction } from './web-ui-controls';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const output = path.join(root, 'out/frontend-round2/login');
@@ -34,6 +35,7 @@ const config = readWebConfig({
   THEOREMOS_WEB_DATA_ROOT: data,
   THEOREMOS_WEB_AUTH: 'email',
   THEOREMOS_WEB_SMTP_URL: 'log:',
+  THEOREMOS_WEB_CLIENT_IP_HEADER: 'x-fixture-client-ip',
   THEOREMOS_WEB_ALLOWLIST: 'alice@example.org,bob@example.org',
 });
 const service = createWebService(config, runner, {
@@ -50,9 +52,11 @@ let browser: Awaited<ReturnType<typeof startBrowser>> | undefined;
 let failure: string | undefined;
 const releases: Array<() => void> = [];
 const progressKey = 'theorem-os.login-progress.v1';
+let clientNumber = 0;
 
 async function loginPage(width = 1440) {
   const context = await browser!.newContext({
+    extraHTTPHeaders: { 'x-fixture-client-ip': `192.0.2.${++clientNumber}` },
     viewport: { width, height: 900 },
     locale: 'zh-CN',
     reducedMotion: 'reduce',
@@ -419,6 +423,188 @@ try {
     assert.deepEqual(await forms(page), ['email-step']);
     assert.equal(await page.locator('#login-email').inputValue(), 'alice@example.org');
     checks.push({ name: 'An expired challenge returns to the email step without reviving an expired code' });
+    await context.close();
+  }
+  {
+    config.auth!.signup = 'open';
+    config.auth!.termsVersion = 'signup-v1';
+    const { page, context } = await loginPage(390);
+    const address = 'new.reader+signup@example.net';
+    const secret = 'local-fixture-password';
+    const terms = page.locator('#accept-terms');
+    const submitCode = page.locator('#verify-code');
+    const account = page.locator('#account-dialog');
+    let attempts = 0;
+    page.on('request', request => {
+      if (request.url().endsWith('/api/auth/verify')) attempts++;
+    });
+    assert.match(await page.locator('#login-heading').innerText(), /注册/u);
+    assert.equal(await page.locator('#login-access').isVisible(), false);
+    for (const width of [1440, 1024, 820, 768, 320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (width <= 390) {
+        const smallLinks = await page
+          .locator('.login-footer a, .login-masthead button')
+          .evaluateAll(links =>
+            links.filter(link => link.getBoundingClientRect().height < 44).map(link => link.textContent),
+          );
+        assert.deepEqual(smallLinks, [], `Undersized login links at ${width}px`);
+      }
+      if (width === 390 || width === 1440)
+        await page.screenshot({ path: path.join(output, `signup-${width}.png`), fullPage: true });
+    }
+    await send(page, address);
+    await submitCode.waitFor();
+    assert.equal(mail.at(-1)?.to, address);
+    const otp = mail.at(-1)!.text.match(/\b\d{6}\b/u)![0];
+    await page.locator('#locale-switch').click();
+    await page.locator('html[lang="en-US"] #code-step:visible').waitFor();
+    assert.equal(await terms.isChecked(), false);
+    await page.locator('#login-code').fill(`${otp.slice(0, 3)} ${otp.slice(3)}`);
+    assert.equal(await page.locator('#login-code').inputValue(), otp);
+    await submitCode.click();
+    assert.equal(await terms.getAttribute('aria-invalid'), 'true');
+    assert.equal(attempts, 0);
+    assert.equal(service.auth!.getAccount(address), undefined);
+    await terms.check();
+    await submitCode.click();
+    await page.waitForURL(url => url.pathname === '/');
+    assert.equal(attempts, 1);
+    assert.equal(service.auth!.getAccount(address)?.termsVersion, 'signup-v1');
+    await page.locator('#open-account').waitFor({ state: 'attached' });
+    await clickWorkbenchAction(page, '#open-account');
+    await account.waitFor();
+    assert.equal(await page.locator('#account-email').innerText(), address);
+    assert.equal(await page.locator('#account-current-wrap').isVisible(), false);
+    await page.locator('#account-new-password').fill(secret);
+    await page.locator('#account-repeat-password').fill(secret);
+    await page.locator('#save-password').click();
+    await page.locator('#account-current-wrap').waitFor();
+    await page.locator('#logout').click();
+    await page.locator('#use-password').click();
+    await page.locator('#password-email').fill(address);
+    const password = page.locator('#login-password');
+    await password.fill(secret);
+    await page.locator('#reveal-password').click();
+    assert.equal(await password.getAttribute('type'), 'text');
+    await page.locator('#use-code').click();
+    assert.equal(await password.getAttribute('type'), 'password');
+    await page.locator('#use-password').click();
+    await terms.check();
+    await page.locator('#password-submit').click();
+    await page.waitForURL(url => url.pathname === '/');
+    const beforeReset = await (await page.request.get(`${origin}/api/session`)).json();
+    assert.equal(beforeReset.account.email, address);
+    assert.equal(beforeReset.account.passwordResetAllowed, false);
+    checks.push({
+      name: 'Open signup keeps the code through a language change and password login returns to the same account',
+    });
+    await page.locator('#open-account').waitFor({ state: 'attached' });
+    await clickWorkbenchAction(page, '#open-account');
+    await page.locator('#account-current-password').waitFor();
+    const start = page.locator('#account-reset-start'),
+      captcha = page.locator('#account-captcha'),
+      submit = page.locator('#account-reset-submit'),
+      code = page.locator('#account-code'),
+      error = page.locator('#account-password-error');
+    assert.match(await start.innerText(), /Verify by email/u);
+    await start.click();
+    await page.locator('#account-reset-submit:enabled').waitFor();
+    await captcha.fill('11111');
+    await captcha.press('Enter');
+    await error.waitFor();
+    await page.locator('#account-reset-submit:enabled').waitFor();
+    assert.equal(await captcha.inputValue(), '');
+    await captcha.fill('24680');
+    await submit.click();
+    await code.waitFor();
+    assert.equal(mail.at(-1)?.to, address);
+    assert.match(mail.at(-1)!.text, /reset your TheoremOS password/u);
+    assert.equal(await page.locator('#account-resend-code').isDisabled(), true);
+    const sent = mail.at(-1)!.text.match(/\b\d{6}\b/u)![0];
+    await code.fill(sent === '111111' ? '222222' : '111111');
+    await code.press('Enter');
+    await error.waitFor();
+    assert.match(await error.innerText(), /Wrong code/u);
+    await page.locator('#close-account').click();
+    await account.waitFor({ state: 'hidden' });
+    await clickWorkbenchAction(page, '#open-account');
+    await start.click();
+    await code.waitFor();
+    assert.equal(await code.inputValue(), '');
+    await page.screenshot({ path: path.join(output, 'account-reset-390-en.png'), fullPage: true });
+    await code.fill(`${sent.slice(0, 3)} ${sent.slice(3)}`);
+    await code.press('Enter');
+    await page.locator('#account-new-password').waitFor();
+    assert.equal(await page.locator('#account-current-password').isVisible(), false);
+    const newPassword = 'recovered-local-password';
+    await page.locator('#account-new-password').fill(newPassword);
+    await page.locator('#account-repeat-password').fill(newPassword);
+    await page.locator('#save-password').click();
+    await page.locator('#account-current-password').waitFor();
+    const afterReset = await (await page.request.get(`${origin}/api/session`)).json();
+    assert.equal(afterReset.csrfToken, beforeReset.csrfToken);
+    assert.equal(afterReset.account.email, address);
+    assert.equal(afterReset.account.passwordResetAllowed, false);
+    assert.equal(await account.isVisible(), true);
+    checks.push({ name: 'Email verification resets a forgotten password without leaving the workbench session' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage(390);
+    const address = 'code-only@example.net';
+    await send(page, address);
+    await page.locator('#code-step:visible').waitFor();
+    await page.locator('#login-code').fill(mail.at(-1)!.text.match(/\b\d{6}\b/u)![0]);
+    await page.route('**/api/session*', async route => {
+      const response = await route.fetch();
+      const session = await response.json();
+      if (session.account) session.account.passwordResetAllowed = false;
+      await route.fulfill({ response, json: session });
+    });
+    await page.locator('#verify-code').click();
+    await page.waitForURL(url => url.pathname === '/');
+    await page.locator('#open-account').waitFor({ state: 'attached' });
+    await clickWorkbenchAction(page, '#open-account');
+    await page.locator('#account-dialog').waitFor();
+    assert.equal(await page.locator('#account-password-form').isVisible(), false);
+    assert.match(await page.locator('#account-reset-start').innerText(), /验证邮箱并设置密码/u);
+    assert.equal(await page.locator('#logout').isEnabled(), true);
+    await page.screenshot({ path: path.join(output, 'account-code-only-390.png'), fullPage: true });
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.locator('input[name="theme"][value="dark"] + span').click();
+    await page.locator('#account-reset-start').click();
+    await page.locator('#account-reset-submit:enabled').waitFor();
+    assert.ok(await page.locator('#account-dialog').evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth));
+    await page.screenshot({ path: path.join(output, 'account-reset-320-dark.png'), fullPage: true });
+    await page.locator('#account-captcha').fill('24680');
+    await page.locator('#account-reset-submit').click();
+    await page.locator('#account-code').waitFor();
+    assert.equal(mail.at(-1)?.to, address);
+    await page.locator('#account-code').fill(mail.at(-1)!.text.match(/\b\d{6}\b/u)![0]);
+    await page.locator('#account-reset-submit').click();
+    await page.locator('#account-new-password').waitFor();
+    assert.equal(await page.locator('#account-current-password').isVisible(), false);
+    checks.push({ name: 'A code-only account outside its verification window gets a usable recovery path' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage(390);
+    const address = 'retry@example.net';
+    await send(page, address);
+    await page.locator('#code-step:visible').waitFor();
+    const otp = mail.at(-1)!.text.match(/\b\d{6}\b/u)![0];
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await page.locator('#login-code').fill(otp === '111111' ? '000000' : '111111');
+      await page.locator('#verify-code').click();
+      await page.locator('#login-error:visible').waitFor();
+    }
+    await page.locator('#send-code:enabled').waitFor();
+    assert.equal(await page.locator('#login-email').inputValue(), address);
+    assert.equal(await page.locator('#login-captcha').inputValue(), '');
+    assert.equal(service.auth!.getAccount(address), undefined);
+    checks.push({ name: 'An exhausted code returns to a fresh image with the same email' });
     await context.close();
   }
   assert.deepEqual(errors, []);
