@@ -498,6 +498,30 @@ function joinAtoms(atoms: readonly ProseAtom[]): ProseSegment[] {
 }
 export const proseSegments = (text: string): ProseSegment[] => joinAtoms(proseAtoms(text));
 
+export function proseSpans(text: string) {
+  const spans: ProseAtom[] = [];
+  for (const atom of proseAtoms(text)) {
+    const last = spans.at(-1);
+    if (
+      atom.kind === 'text' &&
+      atom.end - atom.start === atom.text.length &&
+      last?.kind === 'text' &&
+      last.end - last.start === last.text.length
+    ) {
+      last.text += atom.text;
+      last.end = atom.end;
+    } else spans.push(atom);
+  }
+  return spans;
+}
+
+export function proseOffset(span: ProseAtom, offset: number, edge: 'start' | 'end') {
+  if (span.kind === 'text' && span.end - span.start === span.text.length) {
+    return span.start + Math.min(span.text.length, Math.max(0, offset));
+  }
+  return span[edge];
+}
+
 /**
  * Prose segments grouped by the linked phrase they belong to (`link` indexes the links given), unlinked runs between;
  * `marked` when the run lies in a marked range.

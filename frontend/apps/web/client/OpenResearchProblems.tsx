@@ -9,6 +9,7 @@ import { ResearchMap } from './ResearchMap';
 import { PublicProofRoom, type ProofCall } from './PublicProofRoom';
 import { MapJump, ResearchDesk } from './ResearchDesk';
 import type { PaperActivity } from './paperDiscussions';
+import type { ReviewRoute } from './proofReviews';
 import { paperLink, paperStatus, resultKinds, type Milestone } from './researchTimeline';
 import { Rich } from './richText';
 import { Icon } from './ui/Icon';
@@ -23,7 +24,9 @@ type Props = {
   citation?: Milestone;
   signed: boolean;
   proofStep?: string;
+  gapId?: string;
   showGaps: boolean;
+  reviews?: ReviewRoute;
   lemma?: string;
   paper?: LiteraturePaper;
   readingPaper?: LiteraturePaper;
@@ -211,7 +214,9 @@ export function OpenResearchProblems({
   signed,
   citation,
   proofStep,
+  gapId,
   showGaps,
+  reviews,
   lemma,
   paper,
   readingPaper,
@@ -316,6 +321,9 @@ export function OpenResearchProblems({
   }
   if (problemId) {
     const showcase = desk && call && problem?.mapGoal;
+    const focusedProof = problem && desk && call && (gapId || reviews);
+    const overview =
+      !!desk && !!call && !showGaps && !reviews && !proofStep && !lemma && !paper && !readingPaper && !citation;
     const context = problem && (
       <section class="proof-context">
         <h3>{tx('已知结果', 'Known results')}</h3>
@@ -330,35 +338,39 @@ export function OpenResearchProblems({
     );
     return (
       <article class={showcase ? 'research-paper research-detail research-stage' : 'research-paper research-detail'}>
-        {back}
+        {!focusedProof && back}
         {problem ? (
           <>
-            <div class="problem-heading">
-              {desk ? <h1>{problem.title[language]}</h1> : <h2>{problem.title[language]}</h2>}
-              <div class="research-byline">
-                <span>{fields[problem.field][language]}</span>
-                {problem.parent && <span>{relationKinds[problem.parent.kind][language]}</span>}
-                <span>
-                  {tx('开放 · 来源核对于', 'Open · Source checked')}{' '}
-                  <time dateTime={problem.checked}>{problem.checked}</time>
-                </span>
-              </div>
-            </div>
-            <TopicLinks language={language} problem={problem} />
-            {desk && call && !showcase && <MapJump language={language} />}
-            <div class="problem-abstract">
-              <div class="research-prose">
-                <Rich text={problem.statement[language]} />
-              </div>
-              {showcase ? (
-                <details class="problem-background">
-                  <summary>{tx('已知结果与未解部分', 'Known results and open gap')}</summary>
-                  {context}
-                </details>
-              ) : (
-                context
-              )}
-            </div>
+            {!focusedProof && (
+              <>
+                <div class="problem-heading">
+                  {desk ? <h1>{problem.title[language]}</h1> : <h2>{problem.title[language]}</h2>}
+                  <div class="research-byline">
+                    <span>{fields[problem.field][language]}</span>
+                    {problem.parent && <span>{relationKinds[problem.parent.kind][language]}</span>}
+                    <span>
+                      {tx('开放 · 来源核对于', 'Open · Source checked')}{' '}
+                      <time dateTime={problem.checked}>{problem.checked}</time>
+                    </span>
+                  </div>
+                </div>
+                <TopicLinks language={language} problem={problem} />
+                {desk && call && !showcase && <MapJump language={language} />}
+                <div class="problem-abstract">
+                  <div class="research-prose">
+                    <Rich text={problem.statement[language]} />
+                  </div>
+                  {overview ? null : showcase ? (
+                    <details class="problem-background">
+                      <summary>{tx('已知结果与未解部分', 'Known results and open gap')}</summary>
+                      {context}
+                    </details>
+                  ) : (
+                    context
+                  )}
+                </div>
+              </>
+            )}
             {desk && call && (
               <ResearchDesk
                 key={`${proofOwner}:${signed}:${problem.id}`}
@@ -372,7 +384,8 @@ export function OpenResearchProblems({
                 paper={paper}
                 readingPaper={readingPaper}
                 activity={activity?.problemId === problem.id ? activity : undefined}
-                showGaps={showGaps}
+                overview={overview}
+                hidden={showGaps || !!reviews}
               />
             )}
             {call && (
@@ -387,37 +400,43 @@ export function OpenResearchProblems({
                 call={call}
                 refresh={refresh}
                 stepId={proofStep}
+                gapId={desk ? gapId : undefined}
+                reviews={desk ? reviews : undefined}
                 showGaps={!!desk && showGaps}
                 lemma={desk ? lemma : undefined}
                 citation={citation}
               />
             )}
-            <LiteratureTimeline problem={problem} language={language} signed={signed} citation={citation} />
-            <ProblemRelations problem={problem} language={language} />
-            {!call && (
+            {!focusedProof && (
               <>
-                <h3>{tx('研究切入点', 'A possible direction')}</h3>
-                <div class="research-prose">
-                  <Rich text={problem.direction[language]} />
-                </div>
+                <LiteratureTimeline problem={problem} language={language} signed={signed} citation={citation} />
+                <ProblemRelations problem={problem} language={language} />
+                {!call && (
+                  <>
+                    <h3>{tx('研究切入点', 'A possible direction')}</h3>
+                    <div class="research-prose">
+                      <Rich text={problem.direction[language]} />
+                    </div>
+                  </>
+                )}
+                <h3>{tx('问题出处与参考资料', 'Problem source and references')}</h3>
+                <ul>
+                  {[problem.source, ...problem.references].map(source => (
+                    <li key={source.url}>
+                      <a href={source.url} target="_blank" rel="noopener noreferrer">
+                        {source.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <p class="lesson-meta">
+                  {tx(
+                    '开放状态以所列来源的核对日期为准。形式化陈述不等于已验证的证明。',
+                    'Status reflects the sources on the date shown. A formal statement is not a verified proof.',
+                  )}
+                </p>
               </>
             )}
-            <h3>{tx('问题出处与参考资料', 'Problem source and references')}</h3>
-            <ul>
-              {[problem.source, ...problem.references].map(source => (
-                <li key={source.url}>
-                  <a href={source.url} target="_blank" rel="noopener noreferrer">
-                    {source.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p class="lesson-meta">
-              {tx(
-                '开放状态以所列来源的核对日期为准。形式化陈述不等于已验证的证明。',
-                'Status reflects the sources on the date shown. A formal statement is not a verified proof.',
-              )}
-            </p>
           </>
         ) : (
           <p class="community-empty" role="status">
@@ -452,6 +471,11 @@ export function OpenResearchProblems({
         <h2 tabIndex={-1}>
           {tx('开放问题', 'Open problems')} <span aria-live="polite">{matches.length}</span>
         </h2>
+        {call && (
+          <a class="inbox-entry" href="#research-inbox">
+            <Icon name="git-branch" /> {tx('我的研究动态', 'My research updates')}
+          </a>
+        )}
         {groups}
       </div>
       {call && !query && !field && !relation && !withTimeline && !page && (

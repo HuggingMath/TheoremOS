@@ -6,6 +6,9 @@ import { CommunityPractice } from './CommunityPractice';
 import { CommunityGroups } from './CommunityGroups';
 import { OpenResearchProblems } from './OpenResearchProblems';
 import { openProblems } from './openProblems';
+import { reviewRoute } from './proofReviews';
+import { ResearchInbox } from './ResearchInbox';
+import { inboxFilter } from './inboxModel';
 
 type Tx = (zh: string, en: string) => string;
 type Me = {
@@ -50,12 +53,15 @@ function useStatusFocus(text: string | undefined) {
 }
 type Filter = 'open' | 'solved' | 'all';
 const route = () => {
+  const inbox = inboxFilter(location.hash);
   const research = /^#research(?:-(G[a-f0-9]{16})(?:-(Q[a-f0-9]{16}))?)?$/u.exec(location.hash);
   const reading = /^#research-(?:open|(G[a-f0-9]{16})-from)-([a-z0-9-]+)(?:@([a-z0-9./-]+))?$/u.exec(location.hash);
   const source = openProblems.find(item => item.id === reading?.[2]);
   const citation = source?.timeline?.find(item => item.arxiv === reading?.[3]);
   const proofStep = !reading?.[1] && /^s[a-f0-9]{16}$/u.test(reading?.[3] ?? '') ? reading?.[3] : undefined;
-  const showGaps = !reading?.[1] && reading?.[3] === 'gaps';
+  const gapId = !reading?.[1] ? /^gap-(s[a-f0-9]{16})$/u.exec(reading?.[3] ?? '')?.[1] : undefined;
+  const showGaps = !!gapId || (!reading?.[1] && reading?.[3] === 'gaps');
+  const reviews = !reading?.[1] ? reviewRoute(reading?.[3]) : undefined;
   const paperRoute = !reading?.[1] ? /^(cite|paper)-([a-z0-9-]+)$/u.exec(reading?.[3] ?? '') : undefined;
   const paperId = paperRoute?.[2];
   const branch = source?.mapGoal?.branches.find(item => item.papers.some(paper => paper.id === paperId));
@@ -66,13 +72,14 @@ const route = () => {
       ? (branch?.lemma ?? /^lemma-([lt][1-9]\d{0,5})$/u.exec(reading?.[3] ?? '')?.[1]?.toUpperCase())
       : undefined;
   const validSource =
-    reading?.[3] && !citation && !proofStep && !lemma && !readingPaper && !showGaps ? undefined : source;
+    reading?.[3] && !citation && !proofStep && !lemma && !readingPaper && !showGaps && !reviews ? undefined : source;
   const topic = /^#research-topic-([a-z0-9-]+)$/u.exec(location.hash)?.[1];
   const graph = /^#research-map(?:-([a-z0-9-]+))?(@contra)?$/u.exec(location.hash);
   const task = /^#task-(T\d+)$/u.exec(location.hash)?.[1];
   const problem = /^#problem-(P\d{3,6})(?:-(d[a-f0-9]{24}))?$/u.exec(location.hash);
   const seriesProblem = /^#practice-(training|review|plan)-(P\d{3,6})$/u.exec(location.hash);
   return {
+    inbox,
     researchGroup: research?.[1] ?? (validSource && reading?.[1]),
     reading: reading?.[2],
     graph: graph ? (graph[1] ?? 'prime-tuples-asymptotic') : undefined,
@@ -80,14 +87,16 @@ const route = () => {
     topic,
     source: validSource,
     proofStep,
+    gapId,
     showGaps,
+    reviews,
     lemma,
     paper: readingPaper ? undefined : paper,
     readingPaper,
     citation,
     question: research?.[2],
     tab:
-      research || reading || topic || graph || !location.hash
+      research || reading || topic || graph || inbox || !location.hash
         ? 'research'
         : task
           ? 'tasks'
@@ -219,9 +228,11 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
     location.hash = 'tasks';
   };
   const problemPage = tab === 'research' && !selected.researchGroup && selected.source && overview.researchDesk;
+  const inbox = tab === 'research' && overview.publicProofs && selected.inbox;
+  const focusedProof = problemPage && overview.publicProofs && (selected.gapId || selected.reviews);
   const heading =
     tab === 'research' ? (
-      !problemPage && <h1>{tx('数学研究社区', 'Mathematics research')}</h1>
+      !problemPage && !inbox && <h1>{tx('数学研究社区', 'Mathematics research')}</h1>
     ) : tab === 'practice' ? (
       <h1>{tx('社区题库', 'Community problems')}</h1>
     ) : (
@@ -323,7 +334,18 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
         ))}
       </div>
       <div id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${tab}`}>
-        {tab === 'research' && session && (
+        {inbox && session && (
+          <ResearchInbox
+            key={`${signedIn}:${session.draftOwner}`}
+            language={language}
+            filter={inbox}
+            account={signedIn}
+            signed={canDiscuss}
+            owner={session.draftOwner}
+            call={call}
+          />
+        )}
+        {tab === 'research' && !inbox && session && (
           <div
             class={
               problemPage
@@ -344,7 +366,9 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
                 citation={selected.citation}
                 signed={canDiscuss}
                 proofStep={selected.proofStep}
+                gapId={selected.gapId}
                 showGaps={selected.showGaps}
+                reviews={selected.reviews}
                 lemma={selected.lemma}
                 paper={overview.researchDesk ? selected.paper : undefined}
                 readingPaper={selected.readingPaper}
@@ -354,7 +378,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
                 refresh={refresh}
               />
             )}
-            {(selected.researchGroup || canDiscuss) && (
+            {(selected.researchGroup || canDiscuss) && !focusedProof && (
               <CommunityGroups
                 key={`${session.draftOwner}:${selected.researchGroup}:${selected.question}:${selected.researchGroup ? `${selected.source?.id}:${selected.citation?.arxiv}` : ''}`}
                 id={selected.researchGroup}
