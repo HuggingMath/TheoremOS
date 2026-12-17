@@ -733,7 +733,7 @@ export function PublicProofRoom({
         )}
         <small>
           {tx(
-            `将以「${proof?.handle || handle || '公开署名'}」发布，任何人均可阅读。`,
+            `将以「${proof?.handle || handle || tx('公开署名', 'your handle')}」发布，任何人均可阅读。`,
             `Public post by ${proof?.handle || handle || 'your handle'}. Anyone can read it.`,
           )}
         </small>

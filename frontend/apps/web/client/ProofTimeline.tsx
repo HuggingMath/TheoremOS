@@ -142,7 +142,7 @@ export function ProofTimeline({ language, base, view, id, tracking, numbers, sou
               }
             }}
           >
-            {following ? tx('取消关注', 'Unfollow') : tx('＋ 关注这条路线', '＋ Follow approach')}
+            {following ? tx('取消关注', 'Unfollow') : tx('＋ 关注这条路线', '+ Follow approach')}
           </button>
         )}
         <a href={timelineLink(base, { ...view, oldest: !view.oldest }, id)}>

@@ -67,7 +67,7 @@ export function CommunityGroups({
         if ('groups' in data)
           setResult({ ...data, groups: data.groups.filter(group => !!group.research === research) });
         else if (!!data.research === research) setResult(data);
-        else throw new Error('未找到小组。');
+        else throw new Error(language === 'zh' ? '未找到小组。' : 'Group not found.');
         setLoadingError('');
       } catch (failure) {
         if (disposed) return;
