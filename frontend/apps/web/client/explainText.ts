@@ -234,6 +234,7 @@ function bareMath(text: string, start: number): { end: number; math: boolean } |
   )
     return;
   const first = String.fromCodePoint(text.codePointAt(start)!);
+  if (first === '\u00b7') return;
   if (!/[A-Za-z0-9\\([|+\u2016-]/u.test(first) && !mathLetter.test(first) && !mathOperator.test(first)) return;
   let index = start,
     clear = false,
