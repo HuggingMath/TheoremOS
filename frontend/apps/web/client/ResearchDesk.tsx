@@ -6,6 +6,7 @@ import type { LiteraturePaper } from './goldbachSources';
 import type { ProofCall } from './PublicProofRoom';
 import type { OpenProblem } from './openProblems';
 import type { PaperActivity, PaperThread } from './paperDiscussions';
+import { CommunityResearchBrief } from './CommunityResearchBrief';
 import { Rich } from './richText';
 import { Icon } from './ui/Icon';
 
@@ -18,7 +19,8 @@ type Props = {
   paper?: LiteraturePaper;
   readingPaper?: LiteraturePaper;
   activity?: PaperActivity;
-  showGaps: boolean;
+  overview: boolean;
+  hidden: boolean;
   call: ProofCall;
   refresh: () => void;
 };
@@ -502,7 +504,7 @@ function PaperDiscussion({
         {thread.entries.map(({ step, number, citation }) => (
           <a
             key={step.id}
-            href={`#research-open-${problem.id}@${step.id}`}
+            href={`#research-open-${problem.id}@${step.kind === 'gap' ? 'gap-' : ''}${step.id}`}
             onClick={event => {
               if (location.hash === event.currentTarget.hash) {
                 const post = document.getElementById(`proof-${step.id}`);
@@ -722,10 +724,10 @@ export function ResearchDesk(props: Props) {
       </>
     );
   };
-  return (
+  const map = (
     <section
       ref={sheet}
-      hidden={props.showGaps}
+      hidden={props.hidden}
       class="research-desk"
       tabIndex={-1}
       aria-label={tx('共证研究台', 'Research desk')}
@@ -778,6 +780,16 @@ export function ResearchDesk(props: Props) {
                 {diagram ? tx('搜索与筛选', 'Search & filter') : tx('返回依赖图', 'Show map')}
               </button>
             )}
+            <a class="community-link" href={`#research-open-${problem.id}@atlas`}>
+              <Icon name="network" /> {tx('全题证明图谱', 'Proof atlas')}
+            </a>
+            <a class="community-link desk-reviews" href={`#research-open-${problem.id}@reviews`}>
+              <Icon name="git-branch" />
+              {tx('争议地图', 'Review map')}
+              {!!props.activity?.disputed && (
+                <span>{tx(`${props.activity.disputed} 处异议`, `${props.activity.disputed} disputed`)}</span>
+              )}
+            </a>
             <a class="community-link desk-gaps" href={`#research-open-${problem.id}@gaps`}>
               <Icon name="message-circle-question" />
               {tx('论证缺口', 'Proof gaps')}
@@ -1077,5 +1089,18 @@ export function ResearchDesk(props: Props) {
         </>
       )}
     </section>
+  );
+  return (
+    <>
+      {props.overview && (
+        <CommunityResearchBrief
+          problem={problem}
+          language={language}
+          activity={props.activity}
+          tasks={error ? undefined : desk?.tasks}
+        />
+      )}
+      {map}
+    </>
   );
 }

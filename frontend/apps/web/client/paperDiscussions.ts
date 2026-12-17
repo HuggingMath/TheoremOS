@@ -1,5 +1,7 @@
 import type { ProofStep } from '../communityTypes';
 import type { LiteratureBranch, LiteraturePaper } from './goldbachSources';
+import type { routeObstacles } from './proofPriorities';
+import type { discussionFocus } from './researchProgress';
 
 type PaperEntry = { step: ProofStep; number: number; citation: number };
 export type PaperThread = { citations: number; gaps: number; entries: PaperEntry[] };
@@ -7,6 +9,9 @@ export type PaperActivity = {
   problemId: string;
   threads?: Map<string, PaperThread>;
   unanswered?: number;
+  disputed?: number;
+  discussion?: ReturnType<typeof discussionFocus>;
+  obstacles?: ReturnType<typeof routeObstacles>;
   unavailable: boolean;
 };
 export type ProofGap = { step: ProofStep; paper?: LiteraturePaper; replies: ProofStep[] };
@@ -30,7 +35,7 @@ export function proofActivity(steps: ProofStep[], findPaper: ReturnType<typeof p
   const gaps = new Map<string, ProofGap>();
   steps.forEach((step, index) => {
     if (!step.body) return;
-    if (step.parentId) gaps.get(step.parentId)?.replies.push(step);
+    if (step.parentId && !step.supersededBy) gaps.get(step.parentId)?.replies.push(step);
     const number = index + 1;
     const reference = step.reference?.trim();
     const cited = reference ? findPaper(reference) : undefined;
@@ -49,6 +54,11 @@ export function proofActivity(steps: ProofStep[], findPaper: ReturnType<typeof p
   for (const thread of threads.values()) thread.entries.reverse();
   const pending: ProofGap[] = [];
   const responded: ProofGap[] = [];
-  for (const gap of gaps.values()) (gap.replies.length ? responded : pending).push(gap);
-  return { threads, pending: pending.reverse(), responded: responded.reverse() };
+  const confirmed: ProofGap[] = [];
+  for (const gap of gaps.values()) {
+    if (gap.step.gapResolution) confirmed.push(gap);
+    else if (gap.replies.length) responded.push(gap);
+    else pending.push(gap);
+  }
+  return { threads, gaps, pending: pending.reverse(), responded: responded.reverse(), confirmed: confirmed.reverse() };
 }

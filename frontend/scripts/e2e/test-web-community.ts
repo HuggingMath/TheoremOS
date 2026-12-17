@@ -1458,6 +1458,7 @@ try {
     await page.locator('.proof-room').getByText('L101 · 引理讨论').waitFor();
   });
   let stepLink = '';
+  let gapLink = '';
   await visit(bob, 'zh', 1440, '#research', 'proof-route', async page => {
     await page.locator('.proof-feature').click();
     await page.getByRole('heading', { name: '强哥德巴赫猜想' }).waitFor();
@@ -1475,12 +1476,28 @@ try {
   });
   await visit(peer, 'zh', 390, stepLink, 'proof-gap', async page => {
     const room = page.locator('.proof-room');
+    await room.getByRole('button', { name: '评议 #1' }).click();
+    await room.getByRole('radio', { name: '缺少条件' }).check();
+    const reasoning = room.getByLabel('评议理由');
+    await reasoning.fill('需要说明对 $N$ 的一致性。');
+    await room.getByRole('button', { name: '发布评议' }).click();
+    await room.locator('.step-reviews article .katex').waitFor();
+    await page.reload();
+    await room.getByRole('button', { name: '修改评议' }).click();
+    assert.equal(await reasoning.inputValue(), '需要说明对 $N$ 的一致性。');
+    await room.getByRole('radio', { name: '推导成立' }).check();
+    await reasoning.fill('积分表示本身可由正交性得到。');
+    await room.getByRole('button', { name: '发布评议' }).click();
+    await room.getByText('积分表示本身可由正交性得到。').waitFor();
+    assert.equal(await room.locator('.step-reviews article').count(), 1);
     await room.getByRole('button', { name: '指出缺口' }).click();
     assert.equal(await room.getByLabel('贡献类型').inputValue(), 'gap');
     await room.getByLabel('推导或问题').fill('这里的次弧估计对每个偶数都成立吗？');
     await room.getByRole('button', { name: '公开发布' }).click();
     await room.getByText('2 人参与 · 1 条路线 · 2 条贡献').waitFor();
     await room.locator('.proof-step[data-kind="gap"][aria-current]').waitFor();
+    gapLink = (await room.getByRole('link', { name: '查看缺口讨论' }).getAttribute('href')) ?? '';
+    assert.match(gapLink, /^#research-open-goldbach@gap-s[a-f0-9]{16}$/u);
     await page.reload();
     await room.locator('.proof-step[aria-current]').getByText('论证缺口').waitFor();
     await room.locator('.is-reply .proof-byline a').last().click();
@@ -1504,6 +1521,229 @@ try {
     },
     'dark',
   );
+  await visit(bob, 'zh', 1440, '#research-open-goldbach@gaps', 'proof-gap-discussion', async page => {
+    await page.getByRole('link', { name: '查看讨论 · 0 条回应' }).click();
+    await page.waitForURL(url => url.hash === gapLink);
+    await page.locator('.gap-context .katex').waitFor();
+    const reviews = page.locator('.gap-thread > .step-reviews');
+    await reviews.locator('summary').click();
+    await reviews.getByText('积分表示本身可由正交性得到。').waitFor();
+    assert.equal(await reviews.getByRole('button').count(), 0);
+    await page.locator('.gap-question').getByText('这里的次弧估计对每个偶数都成立吗？').waitFor();
+    const respond = async (kind: string, text: string) => {
+      await page.getByRole('button', { name: '回应缺口' }).click();
+      await page.getByLabel('贡献类型').selectOption(kind);
+      await page.getByLabel('推导或问题').fill(text);
+      await page.getByRole('button', { name: '公开发布' }).click();
+      await page.locator('.gap-responses .proof-step').getByText(text).waitFor();
+    };
+    await respond('gap', '仅有均方界能排除所有例外吗？');
+    assert.equal(new URL(page.url()).hash, gapLink);
+    await page.getByRole('link', { name: '查看缺口讨论' }).click();
+    await page.locator('.gap-context').getByText('这里的次弧估计对每个偶数都成立吗？').waitFor();
+    await respond('step', '均方界还需要配合逐点估计。');
+    await page.goBack();
+    await page.waitForURL(url => url.hash === gapLink);
+    await page.getByRole('heading', { name: '直接回应 1' }).waitFor();
+    assert.equal(await page.getByText('均方界还需要配合逐点估计。').count(), 0);
+    await page.getByRole('link', { name: '全部缺口' }).click();
+    await page.getByRole('button', { name: '已有回应 2', pressed: true }).waitFor();
+    await page.locator(`.gap-entry a[href="${gapLink}"]`).click();
+    await page.reload();
+    await page.getByRole('heading', { name: '直接回应 1' }).waitFor();
+  });
+  await visit(
+    undefined,
+    'en',
+    320,
+    gapLink,
+    'proof-gap-reader',
+    async page => {
+      const signIn = await page.getByRole('link', { name: 'Sign in to reply' }).getAttribute('href');
+      assert.equal(new URL(signIn!, origin).searchParams.get('returnTo'), `/community.html?lang=en${gapLink}`);
+      assert.equal(await page.locator('.proof-step').count(), 1);
+      assert.equal(await page.locator('.proof-editor').count(), 0);
+    },
+    'dark',
+  );
+  await visit(peer, 'zh', 1440, '#research-open-goldbach', 'proof-review-map', async page => {
+    await page.locator('.desk-reviews').click();
+    const map = page.locator('.review-map');
+    const reading = map.locator('.review-reading');
+    await map.locator('.review-index a').nth(1).waitFor();
+    assert.equal(await map.locator('.review-index a').count(), 2);
+    await map.locator('.review-banner a[href$="-pending"]').click();
+    await reading.getByText('均方界还需要配合逐点估计。').waitFor();
+    await reading.getByRole('button', { name: '评议 #4' }).click();
+    await reading.getByRole('radio', { name: '缺少条件' }).check();
+    await reading.getByLabel('评议理由').fill('还需给出逐点界的有效范围。');
+    await reading.getByRole('button', { name: '发布评议' }).click();
+    await reading.getByText('此步骤已不在当前筛选中。').waitFor();
+    await map.locator('.review-banner a[href$="-disputed"]').click();
+    await map.locator('.review-index a[data-status="disputed"]').click();
+    await page.waitForURL(url => /@reviews-disputed-s[a-f0-9]{16}$/u.test(url.hash));
+    await page.reload();
+    await reading.getByText('还需给出逐点界的有效范围。').waitFor();
+    assert.equal(await map.locator('.review-index a').count(), 1);
+    await map.locator('.review-banner a[href$="-supported"]').click();
+    await reading.getByText('积分表示本身可由正交性得到。').waitFor();
+    await reading.locator(`a[href="${gapLink}"]`).click();
+    await page.getByRole('heading', { name: '直接回应 1' }).waitFor();
+    await page.goBack();
+    await reading.locator(`a[href="${stepLink}"]`).waitFor();
+  });
+  await visit(undefined, 'zh', 390, '#research-open-goldbach@atlas', 'proof-priorities', async page => {
+    await page.getByRole('link', { name: '查看关键瓶颈' }).click();
+    const detail = page.locator('.priority-detail');
+    await detail.getByText('还需给出逐点界的有效范围。').waitFor();
+    await page.locator('.priority-index a').click();
+    await page.waitForURL(url => /@atlas-bottlenecks-s[a-f0-9]{16}$/u.test(url.hash));
+    await page.reload();
+    await detail.locator('summary').click();
+    await detail.getByText('均方界还需要配合逐点估计。').waitFor();
+    await detail.getByRole('link', { name: '查看完整评议' }).click();
+    await page.locator('.review-reading').getByText('还需给出逐点界的有效范围。').waitFor();
+    await page.goBack();
+    await detail.getByText('还需给出逐点界的有效范围。').waitFor();
+  });
+  let revisionLink = '';
+  await visit(bob, 'zh', 390, '#research-open-goldbach@reviews-disputed', 'proof-revise', async page => {
+    const reading = page.locator('.review-reading');
+    await reading.getByRole('button', { name: '修订推导' }).click();
+    const argument = reading.getByLabel('新版推导');
+    assert.equal(await argument.inputValue(), '均方界还需要配合逐点估计。');
+    await reading.getByLabel('修订说明').fill('补充逐点界的适用范围。');
+    const publish = reading.getByRole('button', { name: '发布新版' });
+    assert.equal(await publish.isDisabled(), true);
+    const picker = reading.locator('.premise-picker');
+    await picker.locator('summary').click();
+    await picker.getByRole('searchbox').fill('#1');
+    await picker.getByRole('checkbox', { name: /#1/u }).check();
+    await argument.fill('仅对 $N > N_0$ 的偶数要求逐点估计。');
+    await publish.click();
+    await reading.locator('.proof-versions nav a[aria-current]').getByText('待评议').waitFor();
+    revisionLink = new URL(page.url()).hash;
+    assert.match(revisionLink, /^#research-open-goldbach@reviews-s[a-f0-9]{16}$/u);
+    assert.equal(await page.locator('.review-index a').count(), 2);
+    assert.equal(await page.locator('.review-banner a[href$="-disputed"] strong').innerText(), '0');
+    await reading.locator('.proof-flow a').getByText('#1').waitFor();
+    await reading.getByText('对照上一版及评议').click();
+    await reading.locator('.revision-opinion').getByText('还需给出逐点界的有效范围。').waitFor();
+    await reading.locator('.proof-versions nav a').first().click();
+    await reading.locator('.step-reviews').getByText('还需给出逐点界的有效范围。').waitFor();
+    assert.equal(await reading.getByRole('button', { name: '修订推导' }).count(), 0);
+  });
+  await visit(peer, 'zh', 1440, revisionLink, 'proof-review-revision', async page => {
+    const reading = page.locator('.review-reading');
+    await reading.locator('.revision-note').getByText('补充逐点界的适用范围。').waitFor();
+    await reading.getByRole('button', { name: '评议 #5' }).click();
+    await reading.getByRole('radio', { name: '推导成立' }).check();
+    await reading.getByLabel('评议理由').fill('新版已经明确限定了范围。');
+    await reading.getByRole('button', { name: '发布评议' }).click();
+    await reading.locator('.review-meta [data-status="supported"]').waitFor();
+    await page.reload();
+    await reading.locator('.step-reviews').getByText('新版已经明确限定了范围。').waitFor();
+    await reading.locator('.proof-flow a').filter({ hasText: '#1' }).click();
+    await reading.locator('.proof-flow a').filter({ hasText: '#5' }).click();
+    await page.waitForURL(url => url.hash === revisionLink);
+    await reading.locator('.proof-versions nav a').first().click();
+    await reading.locator('.step-reviews').getByText('还需给出逐点界的有效范围。').waitFor();
+    assert.equal(await reading.getByRole('button', { name: '修改评议' }).count(), 0);
+  });
+  await visit(undefined, 'zh', 390, '#research-open-goldbach', 'proof-atlas', async page => {
+    await page.getByRole('link', { name: '全题证明图谱', exact: true }).click();
+    await page.getByRole('link', { name: '查看关键瓶颈' }).click();
+    await page.getByRole('link', { name: '查看待评议推导' }).waitFor();
+    await page.goBack();
+    const panel = page.locator('.atlas-detail');
+    await page.locator('.atlas-node').filter({ hasText: '#5' }).click();
+    await page.waitForURL(url => url.hash === revisionLink.replace('@reviews-', '@atlas-'));
+    await page.reload();
+    await panel.locator('.atlas-links a').filter({ hasText: '#1' }).click();
+    await panel.locator('.atlas-links a').filter({ hasText: '#5' }).waitFor();
+    assert.equal(await page.locator('.atlas-node').count(), 4);
+    assert.equal(await page.locator('.atlas-sheet > svg > path').count(), 1);
+    await page.locator('.atlas-banner a[href$="-gaps"]').click();
+    await panel.getByText('暂无匹配节点。', { exact: false }).waitFor();
+    await page.locator('.atlas-node').filter({ hasText: '#2' }).click();
+    await panel.locator('.atlas-open').click();
+    await page.waitForURL(url => url.hash === gapLink);
+    await page.goBack();
+    await panel.locator('.atlas-open').waitFor();
+  });
+  const checks = '#research-open-goldbach@atlas-bottlenecks';
+  const checkQuestion = '检查次弧估计中的常数能否统一选取。';
+  const checkResult = '固定截断参数后，常数仍依赖于截断参数。';
+  await visit(peer, 'zh', 1440, revisionLink, 'check-question', async page => {
+    const reading = page.locator('.review-reading');
+    await reading.getByRole('button', { name: '修改评议' }).click();
+    await reading.getByRole('radio', { name: '缺少条件' }).check();
+    await reading.getByLabel('评议理由').fill('常数依赖于参数。');
+    await reading.getByRole('button', { name: '发布评议' }).click();
+    await reading.getByText('常数依赖于参数。', { exact: true }).waitFor();
+  });
+  await visit(bob, 'zh', 390, checks, 'check-request', async page => {
+    await page.getByRole('button', { name: '发起协作复核' }).click();
+    await page.getByLabel('需要复核的问题').fill(checkQuestion);
+    await page.getByRole('button', { name: '发布复核邀请' }).click();
+    await page.locator('.check-panel').getByText(checkQuestion).waitFor();
+    assert.equal(await page.getByRole('button', { name: '认领复核' }).count(), 0);
+  });
+  await visit(undefined, 'en', 320, checks, 'check-reader', async page => {
+    const panel = page.locator('.check-panel');
+    await panel.getByText(checkQuestion).waitFor();
+    const signIn = await panel.getByRole('link', { name: 'Sign in to participate' }).getAttribute('href');
+    const step = revisionLink.slice(revisionLink.lastIndexOf('-') + 1);
+    assert.equal(new URL(signIn!, origin).searchParams.get('returnTo'), `/community.html?lang=en${checks}-${step}`);
+    assert.equal(await panel.locator('form').count(), 0);
+  });
+  await visit(peer, 'zh', 390, checks, 'check-claim', async page => {
+    await page.getByRole('button', { name: '认领复核' }).click();
+    await page.getByRole('button', { name: '退出复核' }).click();
+    await page.getByRole('button', { name: '认领复核' }).click();
+    await page.getByText('我已认领').waitFor();
+    await page.reload();
+    await page.getByRole('button', { name: '写独立论证' }).click();
+    await page.getByLabel('贡献类型').selectOption('lemma');
+    await page.getByLabel('推导或问题').fill(checkResult);
+    await page.getByRole('button', { name: '提交独立论证' }).click();
+    await page.locator('.proof-step').getByText(checkResult).waitFor();
+  });
+  await visit(bob, 'zh', 1440, checks, 'check-close', async page => {
+    const result = page.getByRole('link', { name: /阅读独立论证/u });
+    const href = await result.getAttribute('href');
+    await result.click();
+    await page.locator('.proof-step').getByText(checkResult).waitFor();
+    await page.goBack();
+    await page.getByRole('button', { name: '结束邀请' }).click();
+    await page.getByRole('button', { name: '确认结束' }).click();
+    await page.getByRole('button', { name: '发起协作复核' }).waitFor();
+    await page.goto(new URL(href!, page.url()).href);
+    await page.locator('.proof-step').getByText(checkResult).waitFor();
+  });
+  await visit(undefined, 'zh', 390, '#research-open-goldbach@atlas', 'proof-history', async page => {
+    await page.getByRole('link', { name: '研究进展时间线' }).click();
+    const history = page.locator('.proof-history');
+    const stream = history.locator('.history-stream');
+    await stream.getByText(checkResult).waitFor();
+    assert.equal(await stream.getByText(checkQuestion).count(), 0);
+    await history.getByRole('link', { name: /协作复核/u }).click();
+    await stream.getByText(checkResult).waitFor();
+    assert.equal(await stream.locator('article').count(), 1);
+    await history.getByLabel('按证明路线筛选').selectOption({ index: 1 });
+    await history.getByRole('link', { name: /从最早读起/u }).click();
+    await page.waitForURL(url => /@timeline-checks-oldest-s[a-f0-9]{16}$/u.test(url.hash));
+    await page.reload();
+    await stream.getByText(checkResult).waitFor();
+    await history.getByRole('link', { name: /作者修订/u }).click();
+    await stream.locator('summary').click();
+    await stream.locator('.katex').first().waitFor();
+    await stream.getByRole('link', { name: '前版 #4' }).click();
+    await page.locator('.review-reading').getByText('还需给出逐点界的有效范围。').waitFor();
+    await page.goBack();
+    await history.getByRole('link', { name: /缺口与评议/u }).click();
+    await stream.getByText('还需给出逐点界的有效范围。').waitFor();
+  });
   await visit(undefined, 'zh', 390, '', 'research-guest', async page => {
     await page.getByRole('tab', { name: '研究', selected: true }).waitFor();
     await page.locator('.research-row .katex').first().waitFor();

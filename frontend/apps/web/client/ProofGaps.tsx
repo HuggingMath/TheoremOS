@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ProofStep } from '../communityTypes';
 import { playerLink } from './CommunityRatings';
@@ -14,6 +15,8 @@ type Props = {
   numbers: Map<string, number>;
   pending: ProofGap[];
   responded: ProofGap[];
+  confirmed: ProofGap[];
+  returnId?: string;
   discuss: () => void;
   reply?: (id: string) => void;
 };
@@ -61,14 +64,256 @@ function ReadingPrompt({
   );
 }
 
-export function ProofGaps({ language, base, branches, steps, numbers, pending, responded, discuss, reply }: Props) {
+type LeadProps = Pick<Props, 'language' | 'base' | 'numbers'> & {
+  gap: ProofGap;
+  parent?: ProofStep;
+  source: (step: ProofStep) => ComponentChildren;
+  children: ComponentChildren;
+};
+
+export function ProofGapLead({ language, base, numbers, gap, parent, source, children }: LeadProps) {
+  const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
+  const { step, paper } = gap;
+  const [expanded, setExpanded] = useState(false);
+  const long = parent && (parent.body.length > 320 || parent.body.split('\n').length > 6);
+  const author = (entry: ProofStep) => (
+    <a href={playerLink(entry.author.id)}>
+      <bdi>{entry.author.name}</bdi>
+    </a>
+  );
+  return (
+    <div class="gap-spread">
+      <article class="gap-question">
+        <div class="gap-credit">
+          <h2>
+            {tx('论证缺口', 'Proof gap')} #{numbers.get(step.id)}
+          </h2>
+          {author(step)}
+          <time dateTime={step.createdAt}>{new Date(step.createdAt).toLocaleDateString(language)}</time>
+        </div>
+        <div class="research-prose">
+          <Rich text={step.body} />
+        </div>
+        {!paper && source(step)}
+        <div class="gap-credit">
+          {step.taskId && <a href={`${base}@lemma-${step.taskId.toLowerCase()}`}>{step.taskId}</a>}
+          {paper && (
+            <a href={`${base}@paper-${paper.id}`}>
+              <Icon name="book-open" /> {paper.label[language]} · {paper.year}
+            </a>
+          )}
+          <a href={`${base}@${step.id}`}>
+            {tx('查看原帖', 'View post')} <Icon name="arrow-up-right" />
+          </a>
+        </div>
+        {children}
+      </article>
+      <aside class="gap-context">
+        <div class="gap-credit">
+          <h2>{tx('原推导', 'Parent step')}</h2>
+          {parent?.body && (
+            <>
+              <a href={`${base}@${parent.id}`}>
+                #{numbers.get(parent.id)} <Icon name="arrow-up-right" />
+              </a>
+              {author(parent)}
+            </>
+          )}
+        </div>
+        {parent?.body ? (
+          <>
+            {parent.title && <h3>{parent.title}</h3>}
+            <div class="research-prose" id="gap-parent-body" data-collapsed={long && !expanded}>
+              <Rich text={parent.body} />
+            </div>
+            {long && (
+              <button
+                class="community-link"
+                aria-controls="gap-parent-body"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? tx('收起推导', 'Show less') : tx('展开完整推导', 'Read full argument')}
+                <Icon name={expanded ? 'chevron-up' : 'chevron-down'} />
+              </button>
+            )}
+            {source(parent)}
+            {parent.kind === 'gap' && (
+              <a class="community-link" href={`${base}@gap-${parent.id}`}>
+                {tx('查看上一级缺口', 'Open parent gap')} <Icon name="arrow-right" />
+              </a>
+            )}
+          </>
+        ) : (
+          <p>
+            {parent
+              ? tx('原推导已撤回。', 'The parent step was withdrawn.')
+              : tx('找不到原推导。', 'Parent step unavailable.')}
+          </p>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+type DecisionProps = {
+  language: 'zh' | 'en';
+  gap: ProofStep;
+  reply: ProofStep;
+  number: number;
+  busy: boolean;
+  error: string;
+  identity: ComponentChildren;
+  write: (data: Record<string, unknown>, publishing?: boolean) => Promise<boolean | undefined>;
+};
+
+export function GapDecision({ language, gap, reply, number, busy, error, identity, write }: DecisionProps) {
+  const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
+  const [reason, setReason] = useState<string>();
+  const [undo, setUndo] = useState('');
+  const input = useRef<HTMLTextAreaElement>(null);
+  const decision = gap.gapResolution;
+  if (decision) {
+    if (decision.replyId !== reply.id) return null;
+    return (
+      <div class="gap-decision" role="status">
+        <div class="gap-credit">
+          <strong>{tx('提出者已确认这条回应', 'Reply confirmed by the questioner')}</strong>
+          <bdi>{decision.author.name}</bdi>
+          <time dateTime={decision.createdAt}>{new Date(decision.createdAt).toLocaleDateString(language)}</time>
+        </div>
+        <div class="research-prose">
+          <Rich text={decision.body} />
+        </div>
+        <p>
+          {tx(
+            '只针对这条疑问，不代表整段推导已获证明。',
+            'This addresses the question only. It does not verify the argument.',
+          )}
+        </p>
+        {gap.canWithdraw && (
+          <div class="proof-actions">
+            {undo === decision.id ? (
+              <>
+                <button
+                  disabled={busy}
+                  onClick={async () => {
+                    if (await write({ action: 'reopenGap', id: gap.id, resolutionId: decision.id })) setUndo('');
+                  }}
+                >
+                  {tx('撤销确认并重开缺口', 'Remove confirmation and reopen')}
+                </button>
+                <button disabled={busy} onClick={() => setUndo('')}>
+                  {tx('取消', 'Cancel')}
+                </button>
+                {error && <span role="alert">{error}</span>}
+              </>
+            ) : (
+              <button disabled={busy} onClick={() => setUndo(decision.id)}>
+                {tx('重新打开缺口', 'Reopen gap')}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (!gap.mine || reply.kind === 'gap') return null;
+  if (reason === undefined)
+    return (
+      <button
+        class="community-link gap-confirm"
+        disabled={busy}
+        onClick={() => {
+          setReason('');
+          requestAnimationFrame(() => input.current?.focus());
+        }}
+      >
+        {tx(`确认回应 #${number} 解答了疑问`, `Confirm reply #${number} addresses the question`)}
+      </button>
+    );
+  return (
+    <form
+      class="gap-decision research-form"
+      onSubmit={async event => {
+        event.preventDefault();
+        if (reason.trim() && (await write({ action: 'resolveGap', id: gap.id, replyId: reply.id, body: reason }, true)))
+          setReason(undefined);
+      }}
+    >
+      <fieldset disabled={busy}>
+        <label>
+          {tx(`回应 #${number} 补上了哪一步？`, `Which step does reply #${number} supply?`)}
+          <textarea
+            ref={input}
+            rows={3}
+            maxLength={2000}
+            required
+            value={reason}
+            placeholder={tx(
+              '说明补充的条件或推理，可用 $…$ 写公式。',
+              'Describe the condition or argument. Use $…$ for formulas.',
+            )}
+            onInput={event => setReason(event.currentTarget.value)}
+          />
+        </label>
+        {identity}
+        {reason.includes('$') && (
+          <div class="research-prose">
+            <Rich text={reason} />
+          </div>
+        )}
+        <p>
+          {tx(
+            '理由将公开署名。这条回应被修订或撤回时，缺口会重新打开。',
+            'Your signed reason will be public. Revising or withdrawing this reply reopens the gap.',
+          )}
+        </p>
+        {error && <span role="alert">{error}</span>}
+        <div class="gap-actions">
+          <button class="gap-primary" disabled={!reason.trim()}>
+            {tx('发布确认', 'Publish confirmation')}
+          </button>
+          <button type="button" onClick={() => setReason(undefined)}>
+            {tx('取消', 'Cancel')}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
+export function ProofGaps({
+  language,
+  base,
+  branches,
+  steps,
+  numbers,
+  pending,
+  responded,
+  confirmed,
+  returnId,
+  discuss,
+  reply,
+}: Props) {
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const panel = useRef<HTMLElement>(null);
-  const [showReplies, setShowReplies] = useState<boolean>();
-  const answered = !!responded.length && (!pending.length || !!showReplies);
-  const entries = answered ? responded : pending;
+  const groups = [
+    { label: tx('待回应', 'Unanswered'), entries: pending },
+    { label: tx('回应待确认', 'Awaiting confirmation'), entries: responded },
+    { label: tx('提出者已确认', 'Confirmed by questioner'), entries: confirmed },
+  ];
+  const [choice, setChoice] = useState(() =>
+    groups.findIndex(group => group.entries.some(gap => gap.step.id === returnId)),
+  );
+  const active = groups[choice]?.entries.length ? choice : groups.findIndex(group => group.entries.length);
+  const entries = groups[active]?.entries ?? [];
   useEffect(() => {
-    panel.current?.focus({ preventScroll: true });
+    const entry = returnId && panel.current?.querySelector<HTMLElement>(`[data-gap="${returnId}"]`);
+    if (entry) {
+      entry.focus({ preventScroll: true });
+      entry.scrollIntoView({ block: 'center' });
+    } else panel.current?.focus({ preventScroll: true });
   }, []);
   return (
     <section class="proof-gaps" ref={panel} tabIndex={-1} aria-labelledby="gap-title">
@@ -94,17 +339,21 @@ export function ProofGaps({ language, base, branches, steps, numbers, pending, r
       ) : (
         <>
           <div class="gap-switch">
-            <button aria-pressed={!answered} disabled={!pending.length} onClick={() => setShowReplies(false)}>
-              {tx('待回应', 'Unanswered')} {pending.length}
-            </button>
-            <button aria-pressed={answered} disabled={!responded.length} onClick={() => setShowReplies(true)}>
-              {tx('已有回应', 'With replies')} {responded.length}
-            </button>
+            {groups.map((group, index) => (
+              <button
+                key={index}
+                aria-pressed={active === index}
+                disabled={!group.entries.length}
+                onClick={() => setChoice(index)}
+              >
+                {group.label} {group.entries.length}
+              </button>
+            ))}
           </div>
           <p>
             {tx(
-              '只统计未撤回的直接回复。有回应不代表缺口已补上。',
-              'Only direct, visible replies count. A reply does not establish a proof.',
+              '只计当前版的直接回应。提出者的确认仅针对这条疑问，不代表证明成立。',
+              'Only current direct replies count. Confirmation by the questioner does not establish a proof.',
             )}
           </p>
           {entries.map(({ step, paper, replies }) => {
@@ -124,6 +373,12 @@ export function ProofGaps({ language, base, branches, steps, numbers, pending, r
                     </a>
                   )}
                   <time dateTime={step.createdAt}>{new Date(step.createdAt).toLocaleDateString(language)}</time>
+                  {step.check && (
+                    <a href={`${base}@gap-${step.id}`}>
+                      {tx('复核邀请中', 'Check requested')} ·{' '}
+                      {tx(`${step.check.participants.length} 人认领`, `Checking: ${step.check.participants.length}`)}
+                    </a>
+                  )}
                 </div>
                 <div class="research-prose">
                   <Rich text={step.body} />
@@ -141,19 +396,28 @@ export function ProofGaps({ language, base, branches, steps, numbers, pending, r
                   </div>
                 )}
                 <div class="gap-actions">
+                  <a class="gap-primary" data-gap={step.id} href={`${base}@gap-${step.id}`}>
+                    {tx(
+                      `查看讨论 · ${replies.length} 条回应`,
+                      `Discussion · ${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}`,
+                    )}
+                    <Icon name="arrow-right" />
+                  </a>
                   {reply && (
-                    <button class="gap-primary" onClick={() => reply(step.id)}>
+                    <button onClick={() => reply(step.id)}>
                       <Icon name="corner-down-left" /> {tx('回应缺口', 'Reply')}
                     </button>
                   )}
-                  <a href={`${base}@${step.id}`}>
-                    {tx('查看原帖', 'View post')} #{numbers.get(step.id)}
-                  </a>
-                  {latest && (
-                    <a href={`${base}@${latest.id}`}>
-                      {tx(`${replies.length} 条回应 · 查看最新`, `Replies: ${replies.length} · View latest`)}
-                      <Icon name="arrow-right" />
+                  {step.gapResolution ? (
+                    <a href={`${base}@${step.gapResolution.replyId}`}>
+                      {tx('已确认回应', 'Confirmed reply')} #{numbers.get(step.gapResolution.replyId)}
                     </a>
+                  ) : (
+                    latest && (
+                      <a href={`${base}@${latest.id}`}>
+                        {tx('最新回应', 'Latest reply')} #{numbers.get(latest.id)}
+                      </a>
+                    )
                   )}
                 </div>
               </article>

@@ -105,7 +105,7 @@ export function RichProse({ text }: { text: string }) {
   );
 }
 
-function Segments({ segments, inline }: { segments: readonly ProseSegment[]; inline?: boolean }) {
+export function Segments({ segments, inline }: { segments: readonly ProseSegment[]; inline?: boolean }) {
   return (
     <>
       {segments.map((segment, index) => {
