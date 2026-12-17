@@ -10,6 +10,7 @@ import { shareLoginDestination } from './shareContinuation';
 
 createIcons({ icons: { LogIn, MailCheck, RefreshCw }, attrs: { 'aria-hidden': 'true' } });
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+const tx = (zh: string, en: string) => (locale === 'en' ? en : zh);
 mountLocaleSwitch($<HTMLButtonElement>('#locale-switch'), rememberLogin);
 localizeSiteLinks();
 if (locale === 'en') {
@@ -32,6 +33,13 @@ const sendCode = $<HTMLButtonElement>('#send-code'),
 const passwordLogin = $<HTMLInputElement>('#password-email'),
   password = $<HTMLInputElement>('#login-password');
 const passwordSubmit = $<HTMLButtonElement>('#password-submit');
+const revealPassword = $<HTMLButtonElement>('#reveal-password');
+function showPassword(visible: boolean) {
+  password.type = visible ? 'text' : 'password';
+  revealPassword.textContent = visible ? tx('隐藏密码', 'Hide password') : tx('显示密码', 'Show password');
+}
+showPassword(false);
+revealPassword.addEventListener('click', () => showPassword(password.type === 'password'));
 const termsOption = $('#terms-option'),
   acceptTerms = $<HTMLInputElement>('#accept-terms');
 const termsStep = $<HTMLFormElement>('#terms-step');
@@ -43,7 +51,8 @@ let csrf = '',
 type LoginStep = 'email' | 'password' | 'code';
 type CodeChallenge = { email: string; expiresAt: number; resendAt: number };
 const progressKey = 'theorem-os.login-progress.v1';
-let step: LoginStep = 'email',
+let openSignup = false,
+  step: LoginStep = 'email',
   stepRevision = 0,
   progressOwner = '',
   challenge: CodeChallenge | undefined;
@@ -93,11 +102,24 @@ async function call<T>(url: string, body?: unknown, method = body === undefined 
   if (!response.ok) throw new LoginError(payload?.error ?? t('请求失败 ({0})', response.status), response.status);
   return payload as T;
 }
-function showError(text = '') {
+function showError(text = '', input?: HTMLInputElement) {
   // Changing sign-in methods cannot resolve a failed session check.
   if (!retrySession.hidden) return;
   $('#login-error').textContent = text;
   $('#login-error').hidden = !text;
+  const previous = document.querySelector<HTMLInputElement>('[aria-errormessage="login-error"]');
+  previous?.removeAttribute('aria-invalid');
+  previous?.removeAttribute('aria-errormessage');
+  if (input) {
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-errormessage', 'login-error');
+    input.focus();
+  }
+}
+function consentReady() {
+  if (!termsVersion || acceptTerms.checked) return true;
+  showError(t('请先阅读并同意使用条款与隐私说明。'), acceptTerms);
+  return false;
 }
 function clearLogin() {
   challenge = undefined;
@@ -127,12 +149,40 @@ function rememberLogin() {
     /* The current form remains usable when storage is unavailable. */
   }
 }
+function renderStep() {
+  const heading = $('#login-heading'),
+    lead = $('#login-lead');
+  if (step === 'code') {
+    heading.textContent = tx('查收邮箱验证码', 'Check your email');
+    lead.textContent = tx(
+      '输入邮件中的 6 位数字。没收到邮件？请检查垃圾邮件。',
+      'Enter the six digits from the email. Check spam if it hasn’t arrived.',
+    );
+    verify.before(termsOption);
+  } else if (step === 'password') {
+    heading.textContent = tx('密码登录', 'Sign in with a password');
+    lead.textContent = tx('输入邮箱或管理员分配的用户名。', 'Enter your email or assigned username.');
+    passwordSubmit.before(termsOption);
+  } else {
+    heading.textContent = openSignup ? tx('登录或注册', 'Sign in or create an account') : t('登录研究工作台');
+    if (openSignup)
+      lead.textContent = tx(
+        '用邮箱验证码登录。首次验证后自动注册，无需设置密码。',
+        'Your first email verification creates an account. No password needed.',
+      );
+    else lead.textContent = csrf ? t('可使用已分配的用户名和密码，或已获准邮箱的验证码登录。') : '';
+    sendCode.before(termsOption);
+  }
+  $('#login-access').hidden = !csrf || openSignup || step !== 'email';
+}
 function setStep(next: LoginStep) {
   step = next;
   stepRevision++;
   emailStep.hidden = next !== 'email';
   passwordStep.hidden = next !== 'password';
   codeStep.hidden = next !== 'code';
+  if (next !== 'password') showPassword(false);
+  renderStep();
   rememberLogin();
 }
 function drawResend() {
@@ -204,7 +254,7 @@ async function loadCaptcha() {
   if (!csrf || refreshCaptcha.disabled) return;
   refreshCaptcha.disabled = true;
   captchaImage.src = blankCaptcha;
-  captchaNote.textContent = locale === 'en' ? 'Loading image…' : '正在加载图形验证码…';
+  captchaNote.textContent = tx('正在加载图形验证码…', 'Loading image…');
   captchaId = '';
   captcha.value = '';
   sendCode.disabled = true;
@@ -216,7 +266,7 @@ async function loadCaptcha() {
     captchaNote.textContent = captchaHint;
     sendCode.disabled = false;
   } catch (error) {
-    captchaNote.textContent = locale === 'en' ? 'Refresh the image to try again.' : '请刷新图形验证码后重试。';
+    captchaNote.textContent = tx('请刷新图形验证码后重试。', 'Refresh the image to try again.');
     if (!emailStep.hidden) throw error;
   } finally {
     refreshCaptcha.disabled = false;
@@ -245,7 +295,7 @@ async function start() {
     location.replace(destination);
     return;
   }
-  $('#login-access').hidden = session.signup === 'open' || Boolean(session.termsRequired);
+  openSignup = session.signup === 'open';
   csrf = session.csrfToken;
   progressOwner = session.draftOwner ?? '';
   if (termsVersion !== session.termsVersion) acceptTerms.checked = false;
@@ -257,6 +307,8 @@ async function start() {
   termsStep.hidden = !session.termsRequired;
   if (session.termsRequired) {
     clearLogin();
+    $('#login-access').hidden = true;
+    termsStep.before(termsOption);
     emailStep.hidden = true;
     codeStep.hidden = true;
     passwordStep.hidden = true;
@@ -265,23 +317,16 @@ async function start() {
     acceptTerms.focus();
     return;
   }
-  if (wasTerms) {
-    emailStep.hidden = false;
-    codeStep.hidden = true;
-    passwordStep.hidden = true;
-  }
-  $('#login-heading').textContent = t('登录研究工作台');
   // Signed out, the workbench is not loaded at all, so the tab's remembered API Key is cleared here.
   forgetKey(() => sessionStorage);
-  // An open signup admits any inbox, so the page says so and asks for consent; the allowlist keeps its beta wording.
-  const openSignup = session.signup === 'open';
-  $('#login-lead').textContent = openSignup
-    ? t('用邮箱登录，新用户会自动创建账号。')
-    : t('可使用已分配的用户名和密码，或已获准邮箱的验证码登录。');
   // The password form waits for the session cookie and CSRF token; sent earlier, it reads as an expired page.
   passwordSubmit.disabled = false;
-  if (!earlyInput && stepRevision === revision) restoreLogin();
-  else rememberLogin();
+  if (wasTerms) setStep('email');
+  else if (!earlyInput && stepRevision === revision) restoreLogin();
+  else {
+    renderStep();
+    rememberLogin();
+  }
   refreshCaptcha.disabled = false;
   await loadCaptcha();
 }
@@ -292,10 +337,7 @@ async function guarded(action: () => Promise<void>) {
     await action();
   } catch (error) {
     if (error instanceof LoginError && error.status === 428) {
-      if (!codeStep.hidden) {
-        emailStep.hidden = false;
-        codeStep.hidden = true;
-      }
+      if (!codeStep.hidden) setStep('email');
       await start().catch(() => undefined);
       showError(error.message);
     } else if (error instanceof LoginError && [401, 403].includes(error.status) && /会话/u.test(error.reason)) {
@@ -334,21 +376,18 @@ emailStep.addEventListener('submit', event => {
   event.preventDefault();
   if (sendCode.disabled) return;
   if (!email.checkValidity() || !email.value.trim()) {
-    showError(t('请输入有效的邮箱地址。'));
-    email.focus();
+    showError(t('请输入有效的邮箱地址。'), email);
     return;
   }
   if (!/^\d{5}$/u.test(captcha.value.trim())) {
-    showError(t('请输入图中的 5 位数字。'));
-    captcha.focus();
+    showError(t('请输入图中的 5 位数字。'), captcha);
     return;
   }
-  if (termsVersion && !acceptTerms.checked) {
-    showError(t('请先阅读并同意使用条款与隐私说明。'));
-    acceptTerms.focus();
-    return;
-  }
+  if (!consentReady()) return;
   sendCode.disabled = true;
+  const label = $('#send-code span');
+  const original = label.textContent;
+  label.textContent = tx('正在发送…', 'Sending…');
   const revision = stepRevision,
     requestedEmail = email.value.trim().toLowerCase();
   void guarded(async () => {
@@ -363,14 +402,19 @@ emailStep.addEventListener('submit', event => {
         expiresAt: Date.now() + sent.expiresInSeconds * 1000,
         resendAt: Date.now() + sent.resendAfterSeconds * 1000,
       };
-      if (step === 'email' && stepRevision === revision && email.value.trim().toLowerCase() === requestedEmail)
-        showCodeStep();
-      else rememberLogin();
+      if (step === 'email' && stepRevision === revision) {
+        if (email.value.trim().toLowerCase() === requestedEmail) showCodeStep();
+        else {
+          rememberLogin();
+          await loadCaptcha();
+        }
+      } else rememberLogin();
     } catch (error) {
-      // Every code request spends its captcha, so a failed attempt always needs a new image.
+      if (step !== 'email' || stepRevision !== revision) return;
       await loadCaptcha().catch(() => undefined);
-      throw error;
+      if (step === 'email' && stepRevision === revision) throw error;
     } finally {
+      label.textContent = original;
       sendCode.disabled = !captchaId;
     }
   });
@@ -379,11 +423,12 @@ codeStep.addEventListener('submit', event => {
   event.preventDefault();
   if (verify.disabled) return;
   if (!/^\d{6}$/u.test(code.value.trim())) {
-    showError(t('请输入邮件中的 6 位验证码。'));
-    code.focus();
+    showError(t('请输入邮件中的 6 位验证码。'), code);
     return;
   }
+  if (!consentReady()) return;
   verify.disabled = true;
+  const revision = stepRevision;
   void guarded(async () => {
     try {
       await call('/api/auth/verify', {
@@ -393,6 +438,22 @@ codeStep.addEventListener('submit', event => {
       });
       clearLogin();
       location.replace(destination);
+    } catch (error) {
+      if (stepRevision !== revision) return;
+      if (
+        error instanceof LoginError &&
+        error.status === 400 &&
+        [t('验证码已过期，请重新获取。'), t('验证码错误次数过多，请重新获取。')].includes(localizeMessage(error.reason))
+      ) {
+        clearLogin();
+        code.value = '';
+        showEmailStep(captcha);
+      } else if (error instanceof LoginError && localizeMessage(error.reason) === t('验证码不正确。')) {
+        showError(error.message, code);
+        code.select();
+        return;
+      }
+      throw error;
     } finally {
       verify.disabled = false;
     }
@@ -402,20 +463,14 @@ passwordStep.addEventListener('submit', event => {
   event.preventDefault();
   if (passwordSubmit.disabled) return;
   if (!passwordLogin.checkValidity() || !passwordLogin.value.trim()) {
-    showError(t('请输入用户名或邮箱。'));
-    passwordLogin.focus();
+    showError(t('请输入用户名或邮箱。'), passwordLogin);
     return;
   }
   if (!password.value) {
-    showError(t('请输入密码。'));
-    password.focus();
+    showError(t('请输入密码。'), password);
     return;
   }
-  if (termsVersion && !acceptTerms.checked) {
-    showError(t('请先阅读并同意使用条款与隐私说明。'));
-    acceptTerms.focus();
-    return;
-  }
+  if (!consentReady()) return;
   passwordSubmit.disabled = true;
   void guarded(async () => {
     try {
@@ -509,12 +564,16 @@ $('#terms-delete-account').addEventListener(
       }
     }),
 );
-code.addEventListener('input', () => {
-  code.value = code.value.replace(/\D/gu, '').slice(0, 6);
-});
-captcha.addEventListener('input', () => {
-  captcha.value = captcha.value.replace(/\D/gu, '').slice(0, 5);
-});
+for (const input of [email, captcha, code, password, passwordLogin, acceptTerms]) {
+  input.addEventListener('input', () => {
+    if (input === code || input === captcha)
+      input.value = input.value
+        .normalize('NFKC')
+        .replace(/\D/gu, '')
+        .slice(0, input === code ? 6 : 5);
+    if (input.hasAttribute('aria-invalid')) showError();
+  });
+}
 retrySession.addEventListener('click', () => {
   retrySession.hidden = true;
   if (step === 'password') passwordLogin.focus();
