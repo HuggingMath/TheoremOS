@@ -285,7 +285,11 @@ try {
     await page.locator('#formalize-original').fill(draft);
     for (const destination of ['workspace', 'theorems', 'people', 'library'] as const) {
       const nav = await navigation();
-      assert.deepEqual(await nav.locator('a:not(#open-classics)').allTextContents(), [
+      const practice = nav.locator('[data-community-practice]');
+      assert.equal(await practice.innerText(), '研究社区');
+      assert.equal(await practice.getAttribute('href'), 'community.html?lang=zh#research');
+      assert.equal(await practice.getAttribute('target'), '_blank');
+      assert.deepEqual(await nav.locator('a:not(#open-classics, [data-community-practice])').allTextContents(), [
         ...labels.slice(1),
         'HuggingMath 社区',
       ]);
@@ -294,7 +298,7 @@ try {
         chatId,
       );
       const links = await nav
-        .locator('a:not(#open-classics)')
+        .locator('a:not(#open-classics, [data-community-practice])')
         .evaluateAll(nodes => nodes.map(node => ({ text: node.textContent, href: (node as HTMLAnchorElement).href })));
       for (const link of links) {
         if (link.text === 'HuggingMath 社区') {

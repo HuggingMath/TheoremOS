@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { CommunityBoardRow, CommunityOverview, CommunityPublicTask, CommunitySubmission } from '../communityTypes';
 import { loginHref, type WebSession } from '../shared';
 import { localizeMessage } from '../i18n';
+import { CommunityPractice } from './CommunityPractice';
+import { CommunityGroups } from './CommunityGroups';
+import { OpenResearchProblems } from './OpenResearchProblems';
+import { openProblems } from './openProblems';
+import { reviewRoute } from './proofReviews';
+import { ResearchInbox } from './ResearchInbox';
+import { inboxFilter } from './inboxModel';
 
 type Tx = (zh: string, en: string) => string;
 type Me = {
@@ -17,7 +24,7 @@ type Detail = {
   submissions: (Omit<CommunitySubmission, 'owner' | 'source'> & { who?: string })[];
   solution?: { id: string; who?: string; source: string; model: string; harness: string };
 };
-type Tab = 'tasks' | 'boards' | 'activity' | 'join';
+type Tab = 'research' | 'practice' | 'tasks' | 'boards' | 'activity' | 'join';
 
 let csrf = '';
 async function call<T>(route: string, body?: unknown): Promise<T> {
@@ -46,12 +53,64 @@ function useStatusFocus(text: string | undefined) {
 }
 type Filter = 'open' | 'solved' | 'all';
 const route = () => {
+  const inbox = inboxFilter(location.hash);
+  const research = /^#research(?:-(G[a-f0-9]{16})(?:-(Q[a-f0-9]{16}))?)?$/u.exec(location.hash);
+  const reading = /^#research-(?:open|(G[a-f0-9]{16})-from)-([a-z0-9-]+)(?:@([a-z0-9./-]+))?$/u.exec(location.hash);
+  const source = openProblems.find(item => item.id === reading?.[2]);
+  const citation = source?.timeline?.find(item => item.arxiv === reading?.[3]);
+  const proofStep = !reading?.[1] && /^s[a-f0-9]{16}$/u.test(reading?.[3] ?? '') ? reading?.[3] : undefined;
+  const gapId = !reading?.[1] ? /^gap-(s[a-f0-9]{16})$/u.exec(reading?.[3] ?? '')?.[1] : undefined;
+  const showGaps = !!gapId || (!reading?.[1] && reading?.[3] === 'gaps');
+  const reviews = !reading?.[1] ? reviewRoute(reading?.[3]) : undefined;
+  const paperRoute = !reading?.[1] ? /^(cite|paper)-([a-z0-9-]+)$/u.exec(reading?.[3] ?? '') : undefined;
+  const paperId = paperRoute?.[2];
+  const branch = source?.mapGoal?.branches.find(item => item.papers.some(paper => paper.id === paperId));
+  const paper = branch?.papers.find(item => item.id === paperId);
+  const readingPaper = paperRoute?.[1] === 'paper' ? paper : undefined;
+  const lemma =
+    !reading?.[1] && !readingPaper
+      ? (branch?.lemma ?? /^lemma-([lt][1-9]\d{0,5})$/u.exec(reading?.[3] ?? '')?.[1]?.toUpperCase())
+      : undefined;
+  const validSource =
+    reading?.[3] && !citation && !proofStep && !lemma && !readingPaper && !showGaps && !reviews ? undefined : source;
+  const topic = /^#research-topic-([a-z0-9-]+)$/u.exec(location.hash)?.[1];
+  const graph = /^#research-map(?:-([a-z0-9-]+))?(@contra)?$/u.exec(location.hash);
   const task = /^#task-(T\d+)$/u.exec(location.hash)?.[1];
+  const problem = /^#problem-(P\d{3,6})(?:-(d[a-f0-9]{24}))?$/u.exec(location.hash);
+  const seriesProblem = /^#practice-(training|review|plan)-(P\d{3,6})$/u.exec(location.hash);
   return {
-    tab: task
-      ? 'tasks'
-      : ((['tasks', 'boards', 'activity', 'join'] as Tab[]).find(item => location.hash === `#${item}`) ?? 'tasks'),
+    inbox,
+    researchGroup: research?.[1] ?? (validSource && reading?.[1]),
+    reading: reading?.[2],
+    graph: graph ? (graph[1] ?? 'prime-tuples-asymptotic') : undefined,
+    refute: !!graph?.[2],
+    topic,
+    source: validSource,
+    proofStep,
+    gapId,
+    showGaps,
+    reviews,
+    lemma,
+    paper: readingPaper ? undefined : paper,
+    readingPaper,
+    citation,
+    question: research?.[2],
+    tab:
+      research || reading || topic || graph || inbox || !location.hash
+        ? 'research'
+        : task
+          ? 'tasks'
+          : ((['tasks', 'boards', 'activity', 'join'] as Tab[]).find(item => location.hash === `#${item}`) ??
+            'practice'),
     open: task,
+    problem: problem?.[1] ?? seriesProblem?.[2],
+    post: problem?.[2],
+    practiceView:
+      seriesProblem?.[1] ??
+      /^#practice-(groups(?:-G[a-f0-9]{16})?)$/u.exec(location.hash)?.[1] ??
+      /^#practice-(plan|insights|review|training(?:-[a-z]+)?|lists(?:-new|-mine|-saved|-L[a-f0-9]{16}(?:-edit|-P\d{3,6})?)?|home|following|inbox|shared|board|mine|library|new|edit-P\d{3,6}|ratings|player-[a-f0-9]{24}|contests|hosted|(?:(?:contest|virtual)-C[1-9]\d*|contest-H[a-f0-9]{16})(?:-P\d{3,6})?)$/u.exec(
+        location.hash,
+      )?.[1],
   };
 };
 const oneLine = (text: string) => text.replace(/\s+/gu, ' ').trim();
@@ -70,7 +129,16 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
   const [me, setMe] = useState<Me>();
   const [selected, setRoute] = useState(route);
   const { open } = selected;
-  const tab = overview?.readOnly && selected.tab === 'join' ? 'tasks' : selected.tab;
+  const practiceEnabled = overview?.practice && !overview.readOnly;
+  const researchEnabled = overview?.researchGroups && !overview.readOnly;
+  const tab =
+    selected.tab === 'research' && !researchEnabled
+      ? practiceEnabled
+        ? 'practice'
+        : 'tasks'
+      : (overview?.readOnly && selected.tab === 'join') || (!practiceEnabled && selected.tab === 'practice')
+        ? 'tasks'
+        : selected.tab;
   const [filter, setFilter] = useState<Filter>('open');
   const tabs = useRef<HTMLElement>(null),
     came = useRef<string>(),
@@ -123,10 +191,12 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
     location.hash = id ? `task-${id}` : 'tasks';
   };
   const names: [Tab, string][] = [
-    ['tasks', tx('题目', 'Problems')],
-    ['boards', tx('排行榜', 'Leaderboards')],
+    ['tasks', practiceEnabled ? tx('悬赏', 'Bounties') : tx('题目', 'Problems')],
+    ['boards', practiceEnabled ? tx('悬赏榜', 'Rankings') : tx('排行榜', 'Leaderboards')],
     ['activity', tx('动态', 'Activity')],
   ];
+  if (practiceEnabled) names.unshift(['practice', tx('练习', 'Practice')]);
+  if (researchEnabled) names.unshift(['research', tx('研究', 'Research')]);
   if (!overview?.readOnly) names.push(['join', tx('参与', 'Join')]);
   const keys = (event: KeyboardEvent) => {
     const buttons = [...(tabs.current?.querySelectorAll<HTMLElement>('[role=tab]') ?? [])],
@@ -149,6 +219,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
     );
   const signedIn = Boolean(session?.account),
     { totals } = overview;
+  const canDiscuss = signedIn || session?.auth === 'none';
   const latest = overview.activity.find(
     item => item.kind === 'accepted' || item.kind === 'rejected' || item.kind === 'late',
   );
@@ -156,69 +227,82 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
     setFilter('open');
     location.hash = 'tasks';
   };
+  const problemPage = tab === 'research' && !selected.researchGroup && selected.source && overview.researchDesk;
+  const inbox = tab === 'research' && overview.publicProofs && selected.inbox;
+  const focusedProof = problemPage && overview.publicProofs && (selected.gapId || selected.reviews);
+  const heading =
+    tab === 'research' ? (
+      !problemPage && !inbox && <h1>{tx('数学研究社区', 'Mathematics research')}</h1>
+    ) : tab === 'practice' ? (
+      <h1>{tx('社区题库', 'Community problems')}</h1>
+    ) : (
+      <>
+        <header class="community-head">
+          <div>
+            <h1>{tx('社区开放解题', 'Community open problems')}</h1>
+            <p>
+              {tx(
+                '管理员发布冻结的 Lean 目标，任何人或其 Agent 都可以认领、提交证明。服务器在隔离沙箱里独立编译并检查公理，第一份通过的证明获得提交那一刻锁定的分数。',
+                'Admins publish frozen Lean goals; anyone, or their agent, can claim one and submit a proof. The server compiles it in an isolated sandbox and checks its axioms; the first accepted proof earns the points locked when it was sent.',
+              )}
+            </p>
+          </div>
+          <dl class="community-totals">
+            <div>
+              <dt>{tx('开放', 'Open')}</dt>
+              <dd>{overview.totals.open}</dd>
+            </div>
+            <div>
+              <dt>{tx('已解出', 'Solved')}</dt>
+              <dd>{overview.totals.solved}</dd>
+            </div>
+            <div>
+              <dt>{tx('提交', 'Submissions')}</dt>
+              <dd>{overview.totals.submissions}</dd>
+            </div>
+            <div>
+              <dt>{tx('解题者', 'Solvers')}</dt>
+              <dd>{overview.totals.people}</dd>
+            </div>
+          </dl>
+        </header>
+        <div class="community-pulse">
+          <div class="community-progress">
+            <label for="community-progress">{tx('已解出', 'Solved')}</label>
+            <progress id="community-progress" max={Math.max(1, totals.tasks)} value={totals.solved} />
+            <output for="community-progress">
+              {totals.solved} / {totals.tasks}
+            </output>
+          </div>
+          <span class="community-live">
+            <i aria-hidden="true" class={totals.working ? 'is-on' : ''} />
+            {tx(`${totals.working} 人在做`, `${totals.working} working now`)}
+          </span>
+          {latest && (
+            <button class="community-latest" onClick={() => show(latest.taskId)}>
+              <strong>{tx('最新核验', 'Latest check')}</strong>
+              <span class={`community-status is-${latest.kind}`}>{statusText(tx, latest.kind)}</span>
+              <span>
+                {latest.taskId}
+                {latest.who ? ` · ${localizeMessage(latest.who)}` : ''} ·{' '}
+                <time dateTime={latest.at}>{when(latest.at, language)}</time>
+              </span>
+              <span aria-hidden="true">→</span>
+            </button>
+          )}
+        </div>
+        {!overview.readOnly && <Steps tx={tx} signedIn={signedIn} browse={browse} />}
+      </>
+    );
   return (
-    <div class="community" data-community>
-      <header class="community-head">
-        <div>
-          <h1>{tx('社区开放解题', 'Community open problems')}</h1>
-          <p>
-            {tx(
-              '管理员发布冻结的 Lean 目标，任何人或其 Agent 都可以认领、提交证明。服务器在隔离沙箱里独立编译并检查公理，第一份通过的证明获得提交那一刻锁定的分数。',
-              'Admins publish frozen Lean goals; anyone, or their agent, can claim one and submit a proof. The server compiles it in an isolated sandbox and checks its axioms; the first accepted proof earns the points locked when it was sent.',
-            )}
-          </p>
-        </div>
-        <dl class="community-totals">
-          <div>
-            <dt>{tx('开放', 'Open')}</dt>
-            <dd>{overview.totals.open}</dd>
-          </div>
-          <div>
-            <dt>{tx('已解出', 'Solved')}</dt>
-            <dd>{overview.totals.solved}</dd>
-          </div>
-          <div>
-            <dt>{tx('提交', 'Submissions')}</dt>
-            <dd>{overview.totals.submissions}</dd>
-          </div>
-          <div>
-            <dt>{tx('解题者', 'Solvers')}</dt>
-            <dd>{overview.totals.people}</dd>
-          </div>
-        </dl>
-      </header>
-      <div class="community-pulse">
-        <div class="community-progress">
-          <label for="community-progress">{tx('已解出', 'Solved')}</label>
-          <progress id="community-progress" max={Math.max(1, totals.tasks)} value={totals.solved} />
-          <output for="community-progress">
-            {totals.solved} / {totals.tasks}
-          </output>
-        </div>
-        <span class="community-live">
-          <i aria-hidden="true" class={totals.working ? 'is-on' : ''} />
-          {tx(`${totals.working} 人在做`, `${totals.working} working now`)}
-        </span>
-        {latest && (
-          <button class="community-latest" onClick={() => show(latest.taskId)}>
-            <strong>{tx('最新核验', 'Latest check')}</strong>
-            <span class={`community-status is-${latest.kind}`}>{statusText(tx, latest.kind)}</span>
-            <span>
-              {latest.taskId}
-              {latest.who ? ` · ${localizeMessage(latest.who)}` : ''} ·{' '}
-              <time dateTime={latest.at}>{when(latest.at, language)}</time>
-            </span>
-            <span aria-hidden="true">→</span>
-          </button>
-        )}
-      </div>
-      {!overview.readOnly && <Steps tx={tx} signedIn={signedIn} browse={browse} />}
+    <div class={`community${tab === 'practice' || tab === 'research' ? ' is-practice' : ''}`} data-community>
+      {heading}
       {overview.readOnly && (
         <p class="community-notice">
           {tx('这里只能浏览公开题目和证明。', 'You can browse public problems and proofs here.')}
         </p>
       )}
-      {!overview.readOnly && !overview.checker && (
+      {tab !== 'research' && !overview.readOnly && !overview.checker && (
         <p class="community-notice">
           {tx('证明校验服务当前不可用，暂不接收提交。', 'The proof checker is unavailable; submissions are paused.')}
         </p>
@@ -250,6 +334,77 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
         ))}
       </div>
       <div id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${tab}`}>
+        {inbox && session && (
+          <ResearchInbox
+            key={`${signedIn}:${session.draftOwner}`}
+            language={language}
+            filter={inbox}
+            account={signedIn}
+            signed={canDiscuss}
+            owner={session.draftOwner}
+            call={call}
+          />
+        )}
+        {tab === 'research' && !inbox && session && (
+          <div
+            class={
+              problemPage
+                ? 'research-home with-desk'
+                : !selected.researchGroup && canDiscuss
+                  ? 'research-home study-layout'
+                  : ''
+            }
+          >
+            {!selected.researchGroup && (
+              <OpenResearchProblems
+                language={language}
+                problemId={selected.reading}
+                topicId={selected.topic}
+                graphId={selected.graph}
+                refute={selected.refute}
+                problem={selected.source}
+                citation={selected.citation}
+                signed={canDiscuss}
+                proofStep={selected.proofStep}
+                gapId={selected.gapId}
+                showGaps={selected.showGaps}
+                reviews={selected.reviews}
+                lemma={selected.lemma}
+                paper={overview.researchDesk ? selected.paper : undefined}
+                readingPaper={selected.readingPaper}
+                desk={overview.researchDesk}
+                proofOwner={session.draftOwner}
+                call={overview.publicProofs ? call : undefined}
+                refresh={refresh}
+              />
+            )}
+            {(selected.researchGroup || canDiscuss) && !focusedProof && (
+              <CommunityGroups
+                key={`${session.draftOwner}:${selected.researchGroup}:${selected.question}:${selected.researchGroup ? `${selected.source?.id}:${selected.citation?.arxiv}` : ''}`}
+                id={selected.researchGroup}
+                questionId={selected.question}
+                source={selected.source}
+                citation={selected.citation}
+                language={language}
+                signed={canDiscuss}
+                call={call}
+                refresh={refresh}
+              />
+            )}
+          </div>
+        )}
+        {tab === 'practice' && session && (
+          <CommunityPractice
+            key={session.draftOwner}
+            language={language}
+            session={session}
+            checker={overview.checker}
+            problemId={selected.problem}
+            postId={selected.post}
+            view={selected.practiceView}
+            call={call}
+          />
+        )}
         {tab === 'tasks' &&
           (open ? (
             <TaskDetail
