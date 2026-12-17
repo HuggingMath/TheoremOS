@@ -377,7 +377,7 @@ function Plan({
   trace: ReturnType<typeof agentTrace>;
   props: LiveWorkspaceProps;
   hidden: boolean;
-  onCheck(id: string, laneId?: string): void;
+  onCheck(id: string, laneId?: string, source?: 'summary'): void;
 }) {
   const planned = process.tasks.length > 0;
   return (

@@ -17,6 +17,11 @@ function scan(source: string) {
 }
 
 describe('inline research translations', () => {
+  it('requires English text for research labels and localized alternatives', () => {
+    expect(scan("const title = {zh: '归档', en: 'Archive'}; locale === 'en' ? 'Open' : '打开';").stray).toEqual([]);
+    expect(scan("const title = {zh: '归档', en: ' '}; language === 'zh' ? '打开' : '未翻译';").stray).toHaveLength(2);
+    expect(scan("const title = {zh: '未配对'};").stray).toHaveLength(1);
+  });
   it('accepts complete literal and interpolated pairs while collecting dictionary keys inside them', () => {
     const result = scan("tx('研究空间', 'Research space'); tx(`中文 ${t('嵌套标签')}`, `English ${count}`);");
     expect(result.stray).toEqual([]);

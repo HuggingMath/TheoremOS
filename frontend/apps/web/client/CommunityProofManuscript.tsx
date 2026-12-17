@@ -261,7 +261,9 @@ export function CommunityProofManuscript({
       <header class="ms-cover">
         <div class="ms-line">
           <strong>
-            {title}　/　{tx('路线', 'Approach')} {number(route.id)}
+            {title}
+            {' / '}
+            {tx('路线', 'Approach')} {number(route.id)}
           </strong>
           <div class="ms-tools">
             <ManuscriptShare language={language} href={routeLink} />
@@ -395,10 +397,11 @@ export function CommunityProofManuscript({
                       class="ms-trace-link"
                       href={selected ? routeLink : manuscriptLink(base, route.id, step.id)}
                       aria-expanded={selected}
-                      aria-label={tx(
-                        `${selected ? '收起溯源' : '本段溯源'} ${number(step.id)}`,
-                        `${selected ? 'Close trace' : 'Trace section'} ${number(step.id)}`,
-                      )}
+                      aria-label={
+                        (selected ? tx('收起溯源', 'Close trace') : tx('本段溯源', 'Trace section')) +
+                        ' ' +
+                        number(step.id)
+                      }
                     >
                       <Icon name="git-branch" />
                       {selected ? tx('收起溯源', 'Close trace') : tx('本段溯源', 'Trace')}

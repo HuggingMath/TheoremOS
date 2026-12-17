@@ -137,7 +137,7 @@ export function ProofBulletin({
       <header class="ms-cover">
         <div class="ms-line">
           <strong>
-            {heading}　/　{tx('路线', 'Approach')} {number(bulletin.id)}
+            {heading}{' / '}{tx('路线', 'Approach')} {number(bulletin.id)}
           </strong>
           <span>
             {bulletin.start} — {bulletin.end} UTC

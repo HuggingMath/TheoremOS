@@ -52,7 +52,50 @@ export function scanBundle(files = bundleSources()) {
       if (!keys.has(key.text)) keys.set(key.text, where(key));
     };
     const formalizationReasons = relative === 'apps/web/formalizationReasons.ts';
+    const localized = (node: ts.Node) => {
+      if (ts.isStringLiteralLike(node)) return;
+      if (ts.isTemplateExpression(node)) node.templateSpans.forEach(span => visit(span.expression));
+      else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+        localized(node.left);
+        localized(node.right);
+      } else visit(node);
+    };
     const visit = (node: ts.Node) => {
+      if (
+        ts.isPropertyAssignment(node) &&
+        node.name.getText(source) === 'zh' &&
+        ts.isObjectLiteralExpression(node.parent)
+      ) {
+        const english = node.parent.properties.find(
+          property => ts.isPropertyAssignment(property) && property.name.getText(source) === 'en',
+        );
+        if (english && ts.isPropertyAssignment(english)) {
+          if (ts.isStringLiteralLike(english.initializer) && !english.initializer.text.trim())
+            stray.push(where(english) + ' en needs nonempty English');
+          localized(node.initializer);
+          return;
+        }
+      }
+      if (
+        ts.isConditionalExpression(node) &&
+        /^(?:zh|(?:language|locale|lang|props\.language) === '(?:en|zh)')$/u.test(node.condition.getText(source))
+      ) {
+        const englishFirst = node.condition.getText(source).endsWith("'en'");
+        const english = englishFirst ? node.whenTrue : node.whenFalse;
+        const chinese = englishFirst ? node.whenFalse : node.whenTrue;
+        if (ts.isStringLiteralLike(english) && !english.text.trim())
+          stray.push(where(english) + ' translation needs nonempty English');
+        if (
+          ts.isArrayLiteralExpression(chinese) &&
+          ts.isArrayLiteralExpression(english) &&
+          chinese.elements.length === english.elements.length &&
+          english.elements.every(value => ts.isStringLiteralLike(value) && value.text.trim())
+        )
+          chinese.elements.forEach(localized);
+        else localized(chinese);
+        visit(english);
+        return;
+      }
       // This shared module looks up stop reasons before translating them in the browser or on the server.
       if (
         formalizationReasons &&
@@ -144,6 +187,9 @@ export function scanBundle(files = bundleSources()) {
  * Chinese token units (English uses K/M), and the language switch's search keywords, which match in both languages.
  */
 const allowedText = new Set([
+  '/[;；\\n]/u',
+  '/[\\s,，]+/u',
+  "'、'",
   '/会话/u',
   '/[，,\\s]+/u',
   '/[,，\\n]/u',
@@ -393,7 +439,33 @@ export function errorKeys() {
         collect(node.expression);
       else if (relative === 'apps/web/researchMode.ts' && ts.isReturnStatement(node) && node.expression)
         collect(node.expression);
-      // Every Chinese string in the community service is a message a solver or agent reads: errors, guard reasons, stored check results.
+      else if (
+        relative === 'apps/web/community.ts' &&
+        ts.isPropertyAssignment(node) &&
+        node.name.getText(source) === 'zh' &&
+        ts.isObjectLiteralExpression(node.parent) &&
+        node.parent.properties.some(
+          property =>
+            ts.isPropertyAssignment(property) &&
+            property.name.getText(source) === 'en' &&
+            ts.isStringLiteralLike(property.initializer) &&
+            property.initializer.text.trim() &&
+            !han.test(property.initializer.text),
+        )
+      )
+        return;
+      else if (
+        relative === 'apps/web/community.ts' &&
+        ts.isArrayLiteralExpression(node) &&
+        node.elements.length === 2 &&
+        node.elements.every(ts.isStringLiteralLike) &&
+        ts.isStringLiteralLike(node.elements[1]!) &&
+        node.elements[1]!.text.trim() &&
+        !han.test(node.elements[1]!.text) &&
+        ((ts.isCallExpression(node.parent) && node.parent.expression.getText(source) === 'goldbachLemma') ||
+          (ts.isVariableDeclaration(node.parent) && node.parent.type?.getText(source) === '[string, string]'))
+      )
+        return;
       else if (relative === 'apps/web/community.ts' && (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)))
         collect(node);
       else if (

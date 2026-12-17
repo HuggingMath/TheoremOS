@@ -124,7 +124,7 @@ export function ProofConsensus({
       <header class="ms-cover">
         <div class="ms-line">
           <strong>
-            {title}　/　{tx('路线', 'Approach')} {number(route.id)}
+            {title}{' / '}{tx('路线', 'Approach')} {number(route.id)}
           </strong>
           <div class="ms-tools">
             {draft && <a href={draft}>{tx('继续编辑草稿', 'Resume draft')}</a>}
