@@ -24,7 +24,7 @@ export type Milestone = {
   summary: { zh: string; en: string };
 };
 
-export const paperLink = (item: Milestone) => `https://arxiv.org/abs/${item.arxiv}`;
+export const paperLink = (item: Pick<Milestone, 'arxiv'>) => `https://arxiv.org/abs/${item.arxiv}`;
 
 const maynard = { arxiv: '1311.4600', posted: '2013-11', authors: 'J. Maynard', status: 'published' } as const;
 const polymath = { arxiv: '1407.4897', posted: '2014-07', authors: 'D. H. J. Polymath', status: 'published' } as const;
