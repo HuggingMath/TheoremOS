@@ -629,12 +629,13 @@ function renderList(shown: ArchiveRecord[]) {
           : record.readingMode === 'source'
             ? `<span class="reading-badge is-source">${locale === 'en' ? 'Lean source' : '源码导读'}</span>`
             : '';
+      const rowSubtitle = record.subtitle && record.subtitle !== record.title ? html(record.subtitle) : '';
       return `
     <li><button type="button" class="proof-row ${state.selected === record.id ? 'is-selected' : ''}"
       data-proof-id="${record.id}" aria-pressed="${state.selected === record.id}"
       aria-label="${html(record.title + (locale === 'en' ? ', ' : '，') + statusLabel(record))}">
       <span class="row-symbol ${verified(record) ? '' : 'progress'}">${icon(verified(record) ? 'file-check-2' : 'file-clock')}</span>
-      <span><span class="row-title">${html(record.title)}</span><span class="row-subtitle">${html(record.subtitle)}<span class="area-label">${html(record.area)}</span>${readingBadge}</span></span>
+      <span><span class="row-title">${html(record.title)}</span><span class="row-subtitle">${rowSubtitle}<span class="area-label">${html(record.area)}</span>${readingBadge}</span></span>
       <span class="row-end">${statusBadge(record)}<span class="row-date">${date(record.updatedAt)}</span></span>
     </button>${record.processSummary ? `<button class="row-route-open" data-proof-route="${record.id}" aria-label="${html((locale === 'en' ? 'Open routes and trajectory: ' : '打开路线与轨迹：') + record.title)}">${icon('git-branch')}<span>${locale === 'en' ? 'Routes & trajectory' : '路线图与全局轨迹'}</span>${icon('arrow-right')}</button>` : ''}</li>`;
     })

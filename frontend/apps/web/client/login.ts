@@ -16,6 +16,7 @@ localizeSiteLinks();
 if (locale === 'en') {
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-en-href]')) {
     link.href = link.dataset.enHref!;
+    if (link.dataset.enText) link.textContent = link.dataset.enText;
   }
 }
 const emailStep = $<HTMLFormElement>('#email-step'),

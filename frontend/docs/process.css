@@ -765,6 +765,10 @@
   --proof-reader-top: 118px;
   --proof-heading-clearance: 194px;
 }
+.proof-walkthrough .math:not(.math-display),
+.proof-walkthrough .math:not(.math-display) .katex {
+  overflow: visible;
+}
 .proof-walkthrough-digest {
   border: 1px solid var(--line);
   border-radius: 6px;
