@@ -117,3 +117,7 @@
 @media (prefers-reduced-motion: reduce) {
   .replay-window *, .replay-window *::before, .replay-window *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+.replay-window .receipt-status[data-stage-tone="pending"] .receipt-check { background: #d97706; }
+.replay-window .receipt-status[data-stage-tone="pending"] code { color: #b45309; }
+.replay-window .receipt-status[data-stage-tone="failed"] .receipt-check { background: #dc2626; }
+.replay-window .receipt-status[data-stage-tone="failed"] code { color: #b91c1c; }
