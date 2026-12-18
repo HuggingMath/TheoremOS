@@ -200,7 +200,7 @@ export function solutionRouteLayout(model: SolutionRoute, nodes: readonly Soluti
   }
   const margin = compact ? 16 : 30;
   const column = compact ? 262 : 308;
-  const width = compact ? 214 : 238;
+  const width = compact ? 220 : 238;
   const height = compact ? 128 : 144;
   for (const [rank, members] of columns) {
     let y = compact ? 18 : 34;

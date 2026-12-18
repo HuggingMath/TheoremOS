@@ -1,6 +1,7 @@
 import type { WebEvent, WebEventDetails, WebRunStatus } from '../shared';
 import {
   trajectoryLimits,
+  type ResearchTrail,
   type TrajectoryCheck,
   type TrajectoryContext,
   type TrajectoryDelivery,
@@ -25,6 +26,7 @@ export type TrajectoryData = {
   guidance: Map<string, TrajectoryGuidance>;
   edits: Map<string, TrajectoryEdit>;
   context: TrajectoryContext;
+  research?: ResearchTrail;
   dropped: TrajectoryIndex['dropped'];
 };
 export const emptyTrajectory = (): TrajectoryData => ({
@@ -72,6 +74,7 @@ export function mergeTrajectory(current: TrajectoryData, page: TrajectoryPage): 
   upsert(data.guidance, page.guidance, item => item.id, trajectoryLimits.guidance);
   upsert(data.edits, page.edits, item => item.id, trajectoryLimits.edits);
   if (page.context) data.context = page.context;
+  if (page.research) data.research = page.research;
   return data;
 }
 

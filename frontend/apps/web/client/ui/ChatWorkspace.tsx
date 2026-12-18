@@ -24,6 +24,9 @@ import type { ThinkingStep } from '../thinkingProcess';
 import { formalizationPhaseText, formalizationReasonText, formalizationNextStep } from '../../formalizationReasons';
 import { Icon } from './Icon';
 import { ChatMessageContent } from './ChatMessageContent';
+import { LeadGuidance, type LeadComposer } from './LeadGuidance';
+import { ChatResearch } from './LiveResearch';
+import type { ResearchProgress } from '../researchTrail';
 import { Rich, RichProse } from '../richText';
 import { Elapsed, SolveProcessView } from './SolveProcess';
 import type { PlanApprovalProps } from './RunHeader';
@@ -67,6 +70,7 @@ export type ChatThreadProps = {
   /** The solving process of the task this thread shows, when it has one. */
   solve?: {
     process: SolveProcess;
+    research?: ResearchProgress;
     loading?: boolean;
     failed?: boolean;
     wide: boolean;
@@ -615,6 +619,9 @@ function TaskMessage(props: ChatThreadProps) {
       {backgroundReview && <BackgroundReview review={backgroundReview} compact />}
       <StatementDecision {...props} />
       <PlanDecision {...props} simple={simple} />
+      {solve?.research && !accepted && props.onOpenLivePlan && (
+        <ChatResearch progress={solve.research} onOpen={props.onOpenLivePlan} />
+      )}
       {showAnswer && run && (
         <ChatMathematicalAnswer
           runId={run.id}
@@ -1136,6 +1143,7 @@ export type ChatComposerProps = {
   keyManagement?: { busy: boolean; ending?: string; notice?: string; onSave(): void; onDelete(): void };
   tabKeyMemory?: { remembered: boolean; notice?: string; onChange(value: boolean): void };
   guidanceAction?: { ready: boolean; onOpen(): void };
+  lead?: LeadComposer;
   participation: 'guided' | 'automatic';
   onParticipation(value: 'guided' | 'automatic'): void;
   participationLocked: boolean;
@@ -1277,10 +1285,26 @@ function ChatComposer(props: ChatComposerProps) {
     if (!node || previewing) return;
     node.style.height = 'auto';
     node.style.height = `${Math.min(Math.max(node.scrollHeight, compactInput ? 56 : 92), 260)}px`;
-  }, [props.input, compactInput, previewing]);
+  }, [props.input, compactInput, previewing, props.lead?.open]);
   return (
-    <div class="chat-composer" data-chat-followup={compactInput || undefined}>
-      <form id="formalize-form" onSubmit={event => event.preventDefault()}>
+    <div class="chat-composer" data-chat-followup={compactInput || undefined} data-lead-mode={props.lead?.open}>
+      {props.lead && (
+        <div class="chat-message-destination" role="group" aria-label={t('消息用途')}>
+          <button type="button" data-chat-discussion-mode aria-pressed={!props.lead.open} onClick={props.lead.onClose}>
+            {t('讨论思路')}
+          </button>
+          <button
+            type="button"
+            data-chat-guidance-mode-open
+            aria-pressed={props.lead.open}
+            onClick={() => props.lead!.onOpen()}
+          >
+            {t('指导 Agent')}
+          </button>
+          {!props.lead.open && <span>{t('讨论不会发给求解 Agent')}</span>}
+        </div>
+      )}
+      <form id="formalize-form" hidden={props.lead?.open} onSubmit={event => event.preventDefault()}>
         {props.editedProblem && (
           <div class="chat-editing-problem" data-chat-editing-problem>
             <span>
@@ -1993,6 +2017,17 @@ function ChatComposer(props: ChatComposerProps) {
           </div>
         </div>
       </form>
+      {props.lead && (
+        <div hidden={!props.lead.open}>
+          <LeadGuidance
+            embedded
+            api={props.lead.api}
+            run={props.lead.run}
+            context={props.lead.context}
+            onClearNode={props.lead.context === t('原始目标') ? undefined : () => props.lead!.onOpen(t('原始目标'))}
+          />
+        </div>
+      )}
       {props.guidanceRecovery && (
         <div class="chat-send-status" data-chat-guidance-recovery role="status">
           <span>{tx('上一条指导的发送结果尚未确认。', 'The last guidance submission is unconfirmed.')}</span>{' '}
@@ -2049,7 +2084,7 @@ function ChatComposer(props: ChatComposerProps) {
           ))}
         </div>
       )}
-      {props.sendStatus && (
+      {props.sendStatus && !props.lead?.open && (
         <p id="formalize-send-status" class="chat-send-status" role="status">
           {props.sendStatus}
         </p>

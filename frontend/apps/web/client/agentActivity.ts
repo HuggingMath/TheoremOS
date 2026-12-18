@@ -1,4 +1,5 @@
 import { webAgentActionLimits, type WebAgentAction, type WebEvent, type WebRun } from '../shared';
+import { appendResearchEntry, researchEntry, type ResearchTrail } from '../trajectory';
 import { agentRoutes, mergeAgentActions, type AgentRoute } from './agentRoute';
 
 type Api = <T>(url: string) => Promise<T>;
@@ -6,6 +7,8 @@ type Entry = {
   run: WebRun;
   /** Events older than the run's own window, read once from the server, oldest first and without gaps. */ history: WebEvent[];
   /** Every action report read so far, in sequence order. */ actions: WebAgentAction[];
+  research?: ResearchTrail;
+  knownDropped?: number;
   dropped: number;
   version: number;
   busy: boolean;
@@ -98,12 +101,21 @@ export class AgentActivity {
     return { events, actions: mergeAgentActions(entry?.actions ?? []) };
   }
 
+  research(runId: string) {
+    return this.entries.get(runId)?.research;
+  }
+
   private missing(entry: Entry, poll: boolean) {
     const first = entry.run.events[0]?.sequence ?? 1,
       known = entry.history.at(-1)?.sequence ?? 0;
     const count = entry.run.actions?.count ?? 0,
       seen = entry.actions.at(-1)?.sequence ?? 0;
-    return first > known + 1 || count > seen || (poll && entry.run.status === 'running');
+    return (
+      first > known + 1 ||
+      count > seen ||
+      (entry.run.actions?.dropped ?? 0) > entry.dropped ||
+      (poll && entry.run.status === 'running')
+    );
   }
   private async load(entry: Entry) {
     const id = encodeURIComponent(entry.run.id);
@@ -120,10 +132,23 @@ export class AgentActivity {
     }
     for (let pages = 0; pages < 20; pages++) {
       const seen = entry.actions.at(-1)?.sequence ?? 0;
-      const page = await this.api<{ actions: WebAgentAction[]; dropped: number }>(
-        `/api/runs/${id}/actions?after=${seen}`,
+      const known = entry.knownDropped ? `&knownDropped=${entry.knownDropped}` : '';
+      const page = await this.api<{ actions: WebAgentAction[]; dropped: number; researchTail?: ResearchTrail }>(
+        `/api/runs/${id}/actions?after=${seen}${known}`,
       );
       const fresh = page.actions.filter(action => action.sequence > seen);
+      if (entry.run.researchMode === 'skill') {
+        const trail = (entry.research ??= { entries: [], partial: false });
+        for (const action of fresh) {
+          const record = researchEntry(action);
+          if (record) appendResearchEntry(trail, record);
+        }
+        if (page.dropped) trail.partial = true;
+        if (page.researchTail) {
+          for (const record of page.researchTail.entries) appendResearchEntry(trail, record);
+          entry.knownDropped = page.dropped;
+        }
+      }
       entry.dropped = page.dropped;
       if (!fresh.length) break;
       entry.actions.push(...fresh);
