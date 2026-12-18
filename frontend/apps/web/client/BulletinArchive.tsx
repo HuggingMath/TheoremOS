@@ -4,6 +4,7 @@ import { bulletinSource, bulletinSourceText, loginHref, type BulletinArchive, ty
 import { archivedEvidence, archivedComparison, comparisonSections, compareBulletins } from './bulletinComparison';
 import { CopyCitation, ExportActions } from './ProofExportTools';
 import { bulletinDigest } from './bulletinModel';
+import { bulletinBookmark } from './bulletinBookmark';
 import type { routeEvidence } from './consensusModel';
 import type { paperIndex } from './paperDiscussions';
 import { bulletinEditionLink, type BulletinView } from './proofReviews';
@@ -118,14 +119,98 @@ export function useBulletinArchive({ root, problem, call, steps, findPaper, base
   return { editions, selected, previous, failed, missing, save, busy, error, digest, unavailable };
 }
 
+function BulletinBookmark({
+  storageKey,
+  archive,
+  base,
+  root,
+  view,
+  language,
+}: Route & { storageKey: string; archive: ArchiveState }) {
+  const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
+  const read = () => {
+    try {
+      return localStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  };
+  const [saved, setSaved] = useState(read);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (event.key === storageKey || event.key === null) setSaved(read());
+    };
+    addEventListener('storage', refresh);
+    return () => removeEventListener('storage', refresh);
+  }, [storageKey]);
+  const update = (id: string | null) => {
+    try {
+      if (id) localStorage.setItem(storageKey, id);
+      else localStorage.removeItem(storageKey);
+      setSaved(id);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  };
+  if (!archive.editions) return null;
+  const { current, marked, original, compare } = bulletinBookmark(
+    base,
+    root,
+    view,
+    archive.editions,
+    saved,
+    archive.digest,
+  );
+  if (!current && !saved) return null;
+  return (
+    <div class="bulletin-bookmark">
+      <span aria-live="polite">
+        {marked ? (
+          <a href={original}>
+            {tx('本机书签', 'Local bookmark')} ·{' '}
+            <time dateTime={marked.createdAt}>{marked.createdAt.slice(0, 16).replace('T', ' ')} UTC</time>
+          </a>
+        ) : saved ? (
+          tx('书签所指的公报已不可用。', 'The bookmarked edition is no longer available.')
+        ) : (
+          tx('仅保存在本机', 'Saved on this device only')
+        )}
+      </span>
+      {compare && (
+        <a class="bookmark-compare" href={compare}>
+          {tx('与书签对比', 'Compare with bookmark')} →
+        </a>
+      )}
+      {current && current.id !== saved && (
+        <button type="button" onClick={() => update(current.id)}>
+          {saved ? tx('将书签移到本期', 'Move bookmark here') : tx('记住这一期', 'Bookmark this edition')}
+        </button>
+      )}
+      {saved && (
+        <button type="button" onClick={() => update(null)}>
+          {tx('移除书签', 'Remove bookmark')}
+        </button>
+      )}
+      {failed && (
+        <span role="alert">
+          {tx('无法更新书签，请检查浏览器设置。', 'Could not update the bookmark. Check your browser settings.')}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function BulletinControls({
   archive,
+  storageKey,
   root,
   base,
   language,
   view,
   signed,
-}: Route & { archive: ArchiveState; signed: boolean }) {
+}: Route & { archive: ArchiveState; signed: boolean; storageKey: string }) {
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const { editions = [], busy, digest, error, unavailable } = archive;
   const current = editions.find(entry => entry.id === (view.archive ?? digest));
@@ -190,6 +275,7 @@ export function BulletinControls({
         </a>
       )}
       {error && <span role="alert">{error}</span>}
+      {storageKey && <BulletinBookmark key={storageKey} {...{ storageKey, archive, base, root, view, language }} />}
     </nav>
   );
 }

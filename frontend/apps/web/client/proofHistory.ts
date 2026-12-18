@@ -10,6 +10,7 @@ import type {
 } from '../communityTypes';
 import { proofRecords } from '../shared';
 import { previousEditions } from './manuscriptComparison';
+import { approachTitle } from './proofGraph';
 
 export type HistoryEntry = {
   key: string;
@@ -35,8 +36,7 @@ export function proofHistory(steps: ProofStep[], branches: { entries: ProofStep[
     const root = entries[0];
     if (!root || !entries.some(step => step.body)) return [];
     for (const step of entries) roots.set(step.id, root);
-    const title = entries.find(step => step.kind === 'approach' && step.body && !step.supersededBy)?.title;
-    return [{ root, title }];
+    return [{ root, title: approachTitle(entries) }];
   });
   const selected = id ? roots.get(id) : undefined;
   const versions = previousEditions(steps);

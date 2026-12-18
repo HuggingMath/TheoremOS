@@ -97,7 +97,14 @@ export function RichProse({ text }: { text: string }) {
       {paragraphs
         .filter(paragraph => paragraph.some(segment => segment.kind !== 'text' || segment.text.trim()))
         .map((segments, index) => (
-          <p key={index}>
+          <p
+            key={index}
+            class={
+              segments.length === 1 && (segments[0]?.kind === 'math' || segments[0]?.kind === 'display')
+                ? 'formula-paragraph'
+                : undefined
+            }
+          >
             <Segments segments={segments} />
           </p>
         ))}

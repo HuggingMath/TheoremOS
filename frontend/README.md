@@ -11,6 +11,8 @@ bun frontend/build.ts ../theorem-os-harness ../theoremos-output all
 
 Use `web` to produce `web/` and `web-report/`, or `site` for a preview in `site/`. Point the harness's `THEOREMOS_WEB_STATIC_ROOT` at the absolute path to `web/`. The workbench uses the harness's existing same-origin HTTP routes. Keep the two output directories from the same frontend build together when using the report commands.
 
+For incremental community releases, the web build also emits `community-assets.sha256` beside `web/`. From the staged web root, run `sha256sum -c /absolute/path/to/community-assets.sha256` before switching traffic. It covers the community HTML, directly linked scripts, styles, and icons, all statically and dynamically imported JS chunks (including English), and any corresponding Brotli files. Keep the full web build for shared fonts and other resources referenced inside stylesheets.
+
 ### Preview and export the published website
 
 The product checkout stores the reviewed pages, assets, and data under [`frontend/published/`](published/). Export a committed revision and serve the output directory to preview the public paths.

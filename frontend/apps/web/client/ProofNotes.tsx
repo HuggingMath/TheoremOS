@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import type { ProofStep } from '../communityTypes';
-import { playerLink } from './CommunityRatings';
+import { researcherLink } from './ResearchProfile';
 import type { OpenProblem } from './openProblems';
 import type { ProofGap } from './paperDiscussions';
 import type { proofDependencies } from './proofGraph';
@@ -134,7 +134,7 @@ export function ProofNotes({
           {!routes.length && (
             <p role="status">
               {tx('还没有可引用的札记。', 'No notes to cite yet.')}{' '}
-              <a href={base}>{tx('参与共证', 'Join discussion')} →</a>
+              <a href={`${base}@discussion`}>{tx('参与共证', 'Join discussion')} →</a>
             </p>
           )}
           {routes.map(route => (
@@ -180,7 +180,7 @@ export function ProofNotes({
   }
   const { section, rootId, premises, pending, recorded } = note;
   const author = (person: ProofStep['author']) => (
-    <a href={playerLink(person.id)}>
+    <a href={researcherLink(person.id)}>
       <bdi>{person.name}</bdi>
     </a>
   );
