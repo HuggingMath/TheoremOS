@@ -11,10 +11,11 @@ import { Icon } from './ui/Icon';
 
 type Language = 'zh' | 'en';
 export type OpinionDraft = { verdict: CheckOpinion['verdict'] | ''; reason: string };
-const words = (language: Language) =>
-  language === 'zh'
-    ? { supports: '支持', objects: '有异议', open: '待补证' }
-    : { supports: 'Support', objects: 'Objection', open: 'Needs proof' };
+const words = (language: Language) => ({
+  supports: language === 'zh' ? '支持' : 'Support',
+  objects: language === 'zh' ? '有异议' : 'Objection',
+  open: language === 'zh' ? '待补证' : 'Needs proof',
+});
 const verdicts = ['supports', 'objects', 'open'] as const;
 export function OpinionFields({
   language,
