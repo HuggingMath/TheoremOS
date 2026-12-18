@@ -34,7 +34,8 @@ function tokens(text: string) {
   });
 }
 
-export function compareEditions(previous: ProofStep, revision: ProofStep) {
+type ComparableEdition = Pick<ProofStep, 'body' | 'dependsOn' | 'reference'>;
+export function compareEditions(previous: ComparableEdition, revision: ComparableEdition) {
   const oldIds = previous.dependsOn ?? [];
   const newIds = revision.dependsOn ?? [];
   const unchanged = previous.body === revision.body;

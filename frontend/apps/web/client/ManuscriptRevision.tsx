@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import type { AnnotationCheck, ProofAnnotation, ProofStep } from '../communityTypes';
 import { proofQuote } from '../shared';
-import { playerLink } from './CommunityRatings';
+import { researcherLink } from './ResearchProfile';
 import type { AnnotationActions } from './ManuscriptAnnotations';
 import { compareEditions } from './manuscriptComparison';
 import { manuscriptLink } from './proofReviews';
@@ -36,7 +36,7 @@ function Reassessment({ note, context }: { note: ProofAnnotation; context: Props
     <article class="ms-annotation" data-active={context.annotationId === note.id}>
       <div class="ms-credit">
         <strong>{tx('原批注', 'Original annotation')}</strong>
-        <a href={playerLink(note.author.id)}>
+        <a href={researcherLink(note.author.id)}>
           <bdi>{note.author.name}</bdi>
         </a>
         <a href={manuscriptLink(base, rootId, previous.id, note.id)}>{tx('查看上下文', 'Read in context')} ↗</a>

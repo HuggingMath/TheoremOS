@@ -1,7 +1,11 @@
 import type { ProofStep } from '../communityTypes';
 import { reviewStatus } from './proofReviews';
 
-type Branch = { entries: ProofStep[]; helpful: number; latest: number; gaps: number };
+export type Branch = { entries: ProofStep[]; helpful: number; latest: number; gaps: number };
+
+export function approachTitle(entries: ProofStep[]) {
+  return entries.find(step => step.kind === 'approach' && step.body && !step.supersededBy)?.title;
+}
 
 export function collectBranches(steps: ProofStep[]) {
   const branches: Branch[] = [];

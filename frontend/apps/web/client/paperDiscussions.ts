@@ -7,6 +7,7 @@ type PaperEntry = { step: ProofStep; number: number; citation: number };
 export type PaperThread = { citations: number; gaps: number; entries: PaperEntry[] };
 export type PaperActivity = {
   problemId: string;
+  bulletinSteps?: ProofStep[];
   threads?: Map<string, PaperThread>;
   unanswered?: number;
   disputed?: number;
@@ -33,15 +34,29 @@ export function proofActivity(steps: ProofStep[], findPaper: ReturnType<typeof p
   const threads = new Map<string, PaperThread>();
   const ancestry = new Map<string, { paper: LiteraturePaper; citation: number }>();
   const gaps = new Map<string, ProofGap>();
+  const subproblems = new Map<string, ProofGap>();
+  const reviewBranches = new Map<string, ProofGap[]>();
   steps.forEach((step, index) => {
     if (!step.body) return;
-    if (step.parentId && !step.supersededBy) gaps.get(step.parentId)?.replies.push(step);
+    if (step.parentId && !step.supersededBy && !step.reviewBranch) {
+      const parent = gaps.get(step.parentId);
+      if (parent && (!parent.step.reviewBranch || step.kind !== 'gap')) parent.replies.push(step);
+    }
     const number = index + 1;
     const reference = step.reference?.trim();
     const cited = reference ? findPaper(reference) : undefined;
     const inherited = !reference && step.parentId ? ancestry.get(step.parentId) : undefined;
     const origin = cited ? { paper: cited, citation: number } : inherited;
-    if (step.kind === 'gap') gaps.set(step.id, { step, paper: origin?.paper, replies: [] });
+    if (step.kind === 'gap') {
+      const gap: ProofGap = { step, paper: origin?.paper, replies: [] };
+      gaps.set(step.id, gap);
+      if (step.subproblem) subproblems.set(step.subproblem.replyId, gap);
+      if (step.reviewBranch && step.parentId) {
+        const siblings = reviewBranches.get(step.parentId) ?? [];
+        siblings.push(gap);
+        reviewBranches.set(step.parentId, siblings);
+      }
+    }
     if (!origin) return;
     ancestry.set(step.id, origin);
     if (!cited && step.kind !== 'gap') return;
@@ -60,5 +75,13 @@ export function proofActivity(steps: ProofStep[], findPaper: ReturnType<typeof p
     else if (gap.replies.length) responded.push(gap);
     else pending.push(gap);
   }
-  return { threads, gaps, pending: pending.reverse(), responded: responded.reverse(), confirmed: confirmed.reverse() };
+  return {
+    threads,
+    gaps,
+    subproblems,
+    reviewBranches,
+    pending: pending.reverse(),
+    responded: responded.reverse(),
+    confirmed: confirmed.reverse(),
+  };
 }

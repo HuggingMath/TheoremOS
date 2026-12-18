@@ -116,6 +116,19 @@ export function CommunityPractice(props: Props) {
   const signed = !!props.session.account || props.session.auth === 'none';
   const inbox = usePracticeInbox(call, signed && !!data?.home, props.view === 'inbox');
   const previous = useRef<string>();
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const dismiss = (event: Event) => {
+      if (menu.current?.open && event.target instanceof Node && !menu.current.contains(event.target))
+        menu.current.open = false;
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, []);
   const refresh = () => setRevision(current => current + 1);
   const submitted = (attempt: PracticeAttempt) => {
     setData(
@@ -230,51 +243,95 @@ export function CommunityPractice(props: Props) {
                 : view
                   ? `practice-${view}`
                   : 'practice';
+  const destinations = sections.filter(
+    ([hash]) =>
+      ((hash !== 'practice-home' && hash !== 'practice-inbox') || data.home) &&
+      (hash !== 'practice-training' || data.training) &&
+      (hash !== 'practice-review' || data.review) &&
+      (hash !== 'practice-lists' || data.lists) &&
+      (hash !== 'practice-contests' || data.contests) &&
+      (hash !== 'practice-ratings' || data.ratings) &&
+      (hash !== 'practice-following' || data.following) &&
+      (hash !== 'practice-groups' || data.studyGroups) &&
+      (hash !== 'practice-library' || data.social),
+  );
+  const mainLinks = ['practice', 'practice-training', 'practice-lists', 'practice-shared'];
+  const otherGroups = [
+    [tx('我的练习', 'Personal'), ['practice-home', 'practice-review', 'practice-mine', 'practice-library']],
+    [tx('竞赛', 'Competition'), ['practice-contests', 'practice-ratings', 'practice-board']],
+    [tx('社区', 'Community'), ['practice-following', 'practice-groups', 'practice-inbox']],
+  ] as const;
+  const profileActive = view === 'player-' + data.memberId;
+  const moreLabel = profileActive
+    ? tx('我的主页', 'My profile')
+    : !mainLinks.includes(active)
+      ? destinations.find(([hash]) => hash === active)?.[1]
+      : undefined;
+  const resetFilters = () => {
+    setQuery('');
+    setLevel('');
+    setTopic('');
+    setStatus('');
+    if (menu.current) menu.current.open = false;
+  };
+  const destination = ([hash, label]: (typeof sections)[number]) => (
+    <a
+      href={'#' + hash}
+      key={hash}
+      aria-current={hash === active && !profileActive ? 'page' : undefined}
+      onClick={resetFilters}
+    >
+      {hash === 'practice-inbox' ? (
+        <span class="inbox-link">
+          <Icon name={inbox.data?.unread ? 'bell-ring' : 'bell'} />
+          {label}
+          {!!inbox.data?.unread && <strong>{inbox.data.unread}</strong>}
+        </span>
+      ) : (
+        label
+      )}
+    </a>
+  );
   const nav = data.contributions && (
     <nav class="lesson-nav" aria-label={tx('练习栏目', 'Practice sections')}>
-      <div>
-        {sections
-          .filter(
-            ([hash]) =>
-              ((hash !== 'practice-home' && hash !== 'practice-inbox') || data.home) &&
-              (hash !== 'practice-training' || data.training) &&
-              (hash !== 'practice-review' || data.review) &&
-              (hash !== 'practice-lists' || data.lists) &&
-              (hash !== 'practice-contests' || data.contests) &&
-              (hash !== 'practice-ratings' || data.ratings) &&
-              (hash !== 'practice-following' || data.following) &&
-              (hash !== 'practice-groups' || data.studyGroups) &&
-              (hash !== 'practice-library' || data.social),
-          )
-          .map(([hash, label]) => (
-            <a
-              href={`#${hash}`}
-              key={hash}
-              aria-current={hash === active && view !== `player-${data.memberId}` ? 'page' : undefined}
-              onClick={() => {
-                setQuery('');
-                setLevel('');
-                setTopic('');
-                setStatus('');
-              }}
-            >
-              {hash === 'practice-inbox' ? (
-                <span class="inbox-link">
-                  <Icon name={inbox.data?.unread ? 'bell-ring' : 'bell'} />
-                  {label}
-                  {!!inbox.data?.unread && <strong>{inbox.data.unread}</strong>}
-                </span>
-              ) : (
-                label
-              )}
-            </a>
-          ))}
-        {data.memberId && (
-          <a href={playerLink(data.memberId)} aria-current={view === `player-${data.memberId}` ? 'page' : undefined}>
-            {tx('我的主页', 'My profile')}
-          </a>
-        )}
-      </div>
+      <div>{destinations.filter(([hash]) => mainLinks.includes(hash)).map(destination)}</div>
+      <details
+        ref={menu}
+        class="lesson-more"
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector('summary')?.focus();
+          }
+        }}
+      >
+        <summary class={moreLabel ? 'is-current' : ''}>
+          <span>{moreLabel ?? tx('更多', 'More')}</span>
+          {!!inbox.data?.unread && <strong>{inbox.data.unread}</strong>}
+          <Icon name="chevron-down" />
+        </summary>
+        <div>
+          {otherGroups.map(([name, hashes], position) => {
+            const items = destinations.filter(([hash]) => hashes.some(id => id === hash));
+            if (!items.length && !(position === 0 && data.memberId)) return null;
+            return (
+              <div key={name}>
+                <strong>{name}</strong>
+                {items.map(destination)}
+                {position === 0 && data.memberId && (
+                  <a
+                    href={playerLink(data.memberId)}
+                    onClick={resetFilters}
+                    aria-current={profileActive ? 'page' : undefined}
+                  >
+                    {tx('我的主页', 'My profile')}
+                  </a>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </details>
       {view !== 'new' && (
         <a class="button" href="#practice-new">
           <Icon name="plus" />

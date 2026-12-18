@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 import { buildWorkbenchClassics } from './build-workbench-classics';
+import { communityAssets } from './community-assets';
 import { bundleSources, scanBundle } from './web-i18n';
 import { en } from '../apps/web/i18n/en';
 
@@ -121,6 +122,7 @@ for (const page of ['login', 'terms', 'privacy']) {
 }
 const classics = await buildWorkbenchClassics(root, output);
 assets('finish');
+fs.writeFileSync(path.join(output, '..', 'community-assets.sha256'), communityAssets(output));
 console.log(
   `Built research workbench in out/web, ${classics} shared classic solutions, and report pages in out/web-report`,
 );

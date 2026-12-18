@@ -43,16 +43,26 @@ export function ProofPremises({ language, graph, numbers, previous, selected, on
           'Select only the arguments used here. Citations stay on the selected version.',
         )}
       </p>
-      {stale.map(id => (
-        <button
-          key={id}
-          type="button"
-          class="community-link"
-          onClick={() => onChange(selected.filter(key => key !== id))}
-        >
-          #{numbers.get(id)} · {tx('已修订或撤回，移除此引用', 'Revised or withdrawn. Remove citation')}
-        </button>
-      ))}
+      {stale.map(id => {
+        const latest = graph.byId.get(id)?.supersededBy;
+        const replacement = choices.find(item => item.id === latest && !selected.includes(item.id));
+        return (
+          <div key={id} class="proof-actions">
+            <button type="button" class="community-link" onClick={() => onChange(selected.filter(key => key !== id))}>
+              #{numbers.get(id)} · {tx('已修订或撤回，移除此引用', 'Revised or withdrawn. Remove citation')}
+            </button>
+            {replacement && (
+              <button
+                type="button"
+                class="community-link"
+                onClick={() => onChange(selected.map(key => (key === id ? replacement.id : key)))}
+              >
+                {tx('改引新版', 'Cite latest version')} #{numbers.get(replacement.id)}
+              </button>
+            )}
+          </div>
+        );
+      })}
       <input
         type="search"
         aria-label={tx('搜索推导前提', 'Find premises')}

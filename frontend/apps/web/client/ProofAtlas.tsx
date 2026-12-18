@@ -106,7 +106,7 @@ export function ProofAtlas({ language, base, focus, id, steps, branches, graph, 
       {!nodes.size ? (
         <p class="review-empty" role="status">
           {tx('暂无可展示的推导或缺口。', 'No arguments or gaps to display yet.')}{' '}
-          <a href={base}>{tx('发起路线', 'Start an approach')}</a>
+          <a href={`${base}@discussion`}>{tx('发起路线', 'Start an approach')}</a>
         </p>
       ) : (
         <div class="atlas-layout">

@@ -103,7 +103,7 @@ export function useProofTracking(
     return () => window.removeEventListener('storage', sync);
   }, [key, temporary]);
 
-  const active = !!route?.timeline || reading.size > 0;
+  const active = !!route?.timeline || !!(route?.tree && route.id) || reading.size > 0;
   const id = route?.timeline && route.id;
   const oldest = route?.timeline?.oldest;
   const history = useMemo(

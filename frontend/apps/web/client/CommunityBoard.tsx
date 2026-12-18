@@ -1,13 +1,25 @@
+import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { CommunityBoardRow, CommunityOverview, CommunityPublicTask, CommunitySubmission } from '../communityTypes';
 import { loginHref, type WebSession } from '../shared';
 import { localizeMessage } from '../i18n';
 import { CommunityPractice } from './CommunityPractice';
+import { Icon } from './ui/Icon';
 import { CommunityGroups } from './CommunityGroups';
-import { OpenResearchProblems } from './OpenResearchProblems';
+import { ExternalReader } from './ExternalReview';
+import { CollaborationDesk } from './CollaborationDesk';
+import { deskFilter, deskTarget } from './collaborationFeed';
+import { timelineRoute } from './questionTrail';
+import { OpenResearchProblems, ProblemSearch } from './OpenResearchProblems';
 import { openProblems } from './openProblems';
 import { reviewRoute } from './proofReviews';
+import { LemmaAlerts } from './LemmaAlerts';
 import { ResearchInbox } from './ResearchInbox';
+import { ResearchProfile } from './ResearchProfile';
+import { networkRoute } from './collaborationLinks';
+import { LemmaImpactMap } from './LemmaImpactMap';
+import { MethodAtlas } from './MethodAtlas';
+import type { ReadingPage } from './ProblemNavigation';
 import { inboxFilter } from './inboxModel';
 
 type Tx = (zh: string, en: string) => string;
@@ -43,6 +55,60 @@ async function call<T>(route: string, body?: unknown): Promise<T> {
   return value as T;
 }
 /** Moves focus to a status line when the control that started the action has gone, so focus never falls back to the page top. */
+function SectionToggle({ label }: { label: string }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: Event) => {
+      if (!(event.target instanceof Node && (trigger.current?.contains(event.target) || tabs?.contains(event.target))))
+        setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    const close = () => setOpen(false);
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('keydown', escape);
+    window.addEventListener('hashchange', close);
+    const tabs = document.getElementById('community-menu');
+    tabs?.addEventListener('click', close);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      document.removeEventListener('keydown', escape);
+      window.removeEventListener('hashchange', close);
+      tabs?.removeEventListener('click', close);
+    };
+  }, [open]);
+  return (
+    <button
+      class="section-toggle"
+      ref={trigger}
+      aria-expanded={open}
+      aria-controls="community-menu"
+      aria-label={label}
+      onClick={() => setOpen(!open)}
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d={open ? 'M5 5l14 14M5 19L19 5' : 'M3 6h18M3 12h18M3 18h18'} />
+      </svg>
+    </button>
+  );
+}
+
 function useStatusFocus(text: string | undefined) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -54,7 +120,17 @@ function useStatusFocus(text: string | undefined) {
 type Filter = 'open' | 'solved' | 'all';
 const route = () => {
   const inbox = inboxFilter(location.hash);
-  const research = /^#research(?:-(G[a-f0-9]{16})(?:-(Q[a-f0-9]{16}))?)?$/u.exec(location.hash);
+  const teamDesk = deskFilter(location.hash);
+  const external = /^#research-external-(G[a-f0-9]{16})-(R[a-f0-9]{24})$/u.exec(location.hash);
+  const impact = /^#research-impact(?:@([a-z0-9-]+)(?:\/(s[a-f0-9]{16}))?)?$/u.exec(location.hash);
+  const researcher = /^#research-person-([a-f0-9]{24})$/u.exec(location.hash)?.[1];
+  const methods = /^#research-methods(?:-([a-z0-9-]+))?(?:@([a-z0-9-]+))?$/u.exec(location.hash);
+  const trail = timelineRoute(location.hash);
+  const network = networkRoute(location.hash);
+  const research =
+    /^#research(?:-(G[a-f0-9]{16})(?:-(Q[a-f0-9]{16})(?:@(lemma|thread|note|annotation|manuscript|progress|consensus|routes|atlas)-(-?\d{1,3}))?)?)?$/u.exec(
+      network?.base ?? trail?.base ?? deskTarget(location.hash)?.base ?? location.hash,
+    );
   const reading = /^#research-(?:open|(G[a-f0-9]{16})-from)-([a-z0-9-]+)(?:@([a-z0-9./-]+))?$/u.exec(location.hash);
   const source = openProblems.find(item => item.id === reading?.[2]);
   const citation = source?.timeline?.find(item => item.arxiv === reading?.[3]);
@@ -71,8 +147,18 @@ const route = () => {
     !reading?.[1] && !readingPaper
       ? (branch?.lemma ?? /^lemma-([lt][1-9]\d{0,5})$/u.exec(reading?.[3] ?? '')?.[1]?.toUpperCase())
       : undefined;
+  const suffix = reading?.[3];
+  const collaboration =
+    !reading?.[1] && /^collaboration(?:-(s[a-f0-9]{16})(?:\/(s[a-f0-9]{16}))?)?$/u.exec(suffix ?? '');
+  const readingPage: ReadingPage | undefined = collaboration
+    ? 'collaboration'
+    : !reading?.[1] && (suffix === 'discussion' || suffix === 'desk' || suffix === 'sources')
+      ? suffix
+      : undefined;
   const validSource =
-    reading?.[3] && !citation && !proofStep && !lemma && !readingPaper && !showGaps && !reviews ? undefined : source;
+    suffix && !readingPage && !citation && !proofStep && !lemma && !readingPaper && !showGaps && !reviews
+      ? undefined
+      : source;
   const topic = /^#research-topic-([a-z0-9-]+)$/u.exec(location.hash)?.[1];
   const graph = /^#research-map(?:-([a-z0-9-]+))?(@contra)?$/u.exec(location.hash);
   const task = /^#task-(T\d+)$/u.exec(location.hash)?.[1];
@@ -80,8 +166,14 @@ const route = () => {
   const seriesProblem = /^#practice-(training|review|plan)-(P\d{3,6})$/u.exec(location.hash);
   return {
     inbox,
+    researcher,
+    impact,
+    methods,
     researchGroup: research?.[1] ?? (validSource && reading?.[1]),
     reading: reading?.[2],
+    readingPage,
+    collaborationId: collaboration ? collaboration[1] : undefined,
+    reviewBranchId: collaboration ? collaboration[2] : undefined,
     graph: graph ? (graph[1] ?? 'prime-tuples-asymptotic') : undefined,
     refute: !!graph?.[2],
     topic,
@@ -95,8 +187,26 @@ const route = () => {
     readingPaper,
     citation,
     question: research?.[2],
+    timeline: trail?.timeline,
+    external,
+    teamDesk,
+    focus: network
+      ? { target: 'network', number: 0 }
+      : research?.[3]
+        ? { target: research[3], number: Number(research[4]) }
+        : undefined,
     tab:
-      research || reading || topic || graph || inbox || !location.hash
+      external ||
+      impact ||
+      methods ||
+      researcher ||
+      teamDesk ||
+      research ||
+      reading ||
+      topic ||
+      graph ||
+      inbox ||
+      !location.hash
         ? 'research'
         : task
           ? 'tasks'
@@ -128,6 +238,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
   const [session, setSession] = useState<WebSession>();
   const [me, setMe] = useState<Me>();
   const [selected, setRoute] = useState(route);
+  const [pendingInvites, setPendingInvites] = useState(0);
   const { open } = selected;
   const practiceEnabled = overview?.practice && !overview.readOnly;
   const researchEnabled = overview?.researchGroups && !overview.readOnly;
@@ -139,6 +250,28 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
       : (overview?.readOnly && selected.tab === 'join') || (!practiceEnabled && selected.tab === 'practice')
         ? 'tasks'
         : selected.tab;
+  const titles = {
+    research: selected.impact
+      ? tx('跨题引用图谱', 'Lemma citations')
+      : selected.methods
+        ? tx('跨问题方法图谱', 'Methods across problems')
+        : selected.researcher
+          ? tx('研究者主页', 'Researcher profile')
+          : (selected.source?.title[language] ?? tx('数学研究社区', 'Mathematics research')),
+    practice: tx('练习题库', 'Practice library'),
+    tasks: practiceEnabled ? tx('证明悬赏', 'Proof bounties') : tx('开放题目', 'Open problems'),
+    boards: practiceEnabled ? tx('悬赏榜', 'Bounty rankings') : tx('排行榜', 'Rankings'),
+    activity: tx('核验动态', 'Verification activity'),
+    join: tx('参与共证', 'Contribute'),
+  };
+  const title = tab === 'research' && selected.teamDesk ? tx('个人研究工作台', 'Research desk') : titles[tab];
+  useEffect(() => {
+    const previous = document.title;
+    document.title = title + ' · TheoremOS';
+    return () => {
+      document.title = previous;
+    };
+  }, [title]);
   const [filter, setFilter] = useState<Filter>('open');
   const tabs = useRef<HTMLElement>(null),
     came = useRef<string>(),
@@ -165,14 +298,24 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    const follow = () => {
+    const follow = (event: HashChangeEvent) => {
       const next = route();
       moved.current = true;
       setRoute(previous => {
         if (previous.open && !next.open) came.current = previous.open;
         return next;
       });
-      if ((tabs.current?.getBoundingClientRect().top ?? 0) < 0) tabs.current?.scrollIntoView();
+      if (
+        !(next.timeline && timelineRoute(new URL(event.oldURL).hash)?.base === timelineRoute(location.hash)?.base) &&
+        !next.proofStep &&
+        !next.lemma &&
+        !next.paper &&
+        !next.readingPaper &&
+        !next.citation &&
+        !next.reviews &&
+        !next.gapId
+      )
+        window.scrollTo({ top: 0 });
     };
     addEventListener('hashchange', follow);
     return () => removeEventListener('hashchange', follow);
@@ -190,14 +333,17 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
     if (task && filter !== 'all' && task.status !== filter) setFilter('all');
     location.hash = id ? `task-${id}` : 'tasks';
   };
-  const names: [Tab, string][] = [
-    ['tasks', practiceEnabled ? tx('悬赏', 'Bounties') : tx('题目', 'Problems')],
-    ['boards', practiceEnabled ? tx('悬赏榜', 'Rankings') : tx('排行榜', 'Leaderboards')],
+  const bounty = tab !== 'practice' && tab !== 'research';
+  const primary = bounty ? 'tasks' : tab;
+  const names: [Tab, string][] = [['tasks', practiceEnabled ? tx('证明悬赏', 'Bounties') : tx('题目', 'Problems')]];
+  if (practiceEnabled) names.unshift(['practice', tx('练习题库', 'Practice')]);
+  if (researchEnabled) names.unshift(['research', tx('开放研究', 'Research')]);
+  const subpages: [Tab, string][] = [
+    ['tasks', tx('题目', 'Problems')],
+    ['boards', tx('排行榜', 'Rankings')],
     ['activity', tx('动态', 'Activity')],
   ];
-  if (practiceEnabled) names.unshift(['practice', tx('练习', 'Practice')]);
-  if (researchEnabled) names.unshift(['research', tx('研究', 'Research')]);
-  if (!overview?.readOnly) names.push(['join', tx('参与', 'Join')]);
+  if (!overview?.readOnly) subpages.push(['join', tx('参与', 'Join')]);
   const keys = (event: KeyboardEvent) => {
     const buttons = [...(tabs.current?.querySelectorAll<HTMLElement>('[role=tab]') ?? [])],
       last = buttons.length - 1;
@@ -220,6 +366,9 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
   const signedIn = Boolean(session?.account),
     { totals } = overview;
   const canDiscuss = signedIn || session?.auth === 'none';
+  const hasRankings = [overview, overview.week].some(
+    board => board.people.length || board.models.length || board.harnesses.length,
+  );
   const latest = overview.activity.find(
     item => item.kind === 'accepted' || item.kind === 'rejected' || item.kind === 'late',
   );
@@ -229,24 +378,115 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
   };
   const problemPage = tab === 'research' && !selected.researchGroup && selected.source && overview.researchDesk;
   const inbox = tab === 'research' && overview.publicProofs && selected.inbox;
+  const catalog =
+    tab === 'research' &&
+    !selected.teamDesk &&
+    !selected.external &&
+    !selected.researcher &&
+    !selected.impact &&
+    !selected.methods &&
+    !inbox &&
+    !selected.reading &&
+    !selected.topic &&
+    !selected.graph &&
+    !selected.researchGroup;
   const focusedProof = problemPage && overview.publicProofs && (selected.gapId || selected.reviews);
-  const heading =
-    tab === 'research' ? (
-      !problemPage && !inbox && <h1>{tx('数学研究社区', 'Mathematics research')}</h1>
-    ) : tab === 'practice' ? (
-      <h1>{tx('社区题库', 'Community problems')}</h1>
-    ) : (
-      <>
-        <header class="community-head">
-          <div>
-            <h1>{tx('社区开放解题', 'Community open problems')}</h1>
+  const groups = tab === 'research' && !inbox && session && (selected.researchGroup || canDiscuss) && !focusedProof && (
+    <CommunityGroups
+      key={`${session.draftOwner}:${selected.researchGroup}:${selected.question}:${selected.focus?.target}:${selected.focus?.number}:${deskTarget(location.hash) ? location.hash : ''}:${selected.researchGroup ? `${selected.source?.id}:${selected.citation?.arxiv}` : ''}`}
+      id={selected.researchGroup}
+      onPending={setPendingInvites}
+      questionId={selected.question}
+      timeline={selected.timeline}
+      focus={selected.focus}
+      source={selected.source}
+      citation={selected.citation}
+      language={language}
+      signed={canDiscuss}
+      call={call}
+      refresh={refresh}
+    />
+  );
+  const sections = document.getElementById('community-sections');
+  const alerts = tab === 'research' && overview.publicProofs && session?.account && (
+    <LemmaAlerts key={session.draftOwner ?? session.account.username} language={language} call={call} inbox={!!inbox} />
+  );
+  const desk = tab === 'research' && session && (selected.teamDesk || (catalog && canDiscuss)) && (
+    <CollaborationDesk
+      key={session.draftOwner ?? session.account?.username ?? session.auth}
+      language={language}
+      signed={canDiscuss}
+      call={call}
+      filter={selected.teamDesk ?? 'home'}
+    />
+  );
+  const navigation = (
+    <>
+      {sections && <SectionToggle label={tx('社区栏目', 'Community sections')} />}
+      <div
+        id="community-menu"
+        class="community-tabs"
+        role="tablist"
+        aria-label={tx('社区栏目', 'Community sections')}
+        ref={tabs as never}
+        onKeyDown={keys}
+      >
+        {names.map(([id, name]) => (
+          <button
+            key={id}
+            id={`community-tab-${id}`}
+            role="tab"
+            aria-selected={primary === id}
+            aria-controls="community-panel"
+            tabIndex={primary === id ? 0 : -1}
+            onClick={() => go(id)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {sections && researchEnabled && <ProblemSearch language={language} />}
+    </>
+  );
+  const heading = bounty ? (
+    <>
+      <header class="community-head">
+        <div>
+          <h1>{title}</h1>
+          {tab === 'tasks' && !open && (
             <p>
               {tx(
-                '管理员发布冻结的 Lean 目标，任何人或其 Agent 都可以认领、提交证明。服务器在隔离沙箱里独立编译并检查公理，第一份通过的证明获得提交那一刻锁定的分数。',
-                'Admins publish frozen Lean goals; anyone, or their agent, can claim one and submit a proof. The server compiles it in an isolated sandbox and checks its axioms; the first accepted proof earns the points locked when it was sent.',
+                '认领一条 Lean 命题，提交证明。首份通过独立核验的证明获得提交时锁定的分数。',
+                'Claim a Lean statement and submit a proof. The first verified proof earns the points locked at submission.',
               )}
             </p>
-          </div>
+          )}
+          {tab === 'boards' && (
+            <p>
+              {tx(
+                '按已核验证明的得分排序。模型和工具链由提交者填写。',
+                'Ranked by points for verified proofs. Models and tools are self-reported.',
+              )}
+            </p>
+          )}
+          {tab === 'activity' && (
+            <p>
+              {tx(
+                '追踪命题发布、认领、证明提交和核验结果。',
+                'Follow new statements, claims, proof submissions and verification results.',
+              )}
+            </p>
+          )}
+          {tab === 'join' && (
+            <p>
+              {tx(
+                '可以自己提交 Lean 证明，也可以委托 Agent 参与。',
+                'Submit Lean proofs yourself or work with an agent.',
+              )}
+            </p>
+          )}
+        </div>
+        {tab === 'tasks' && !open && totals.tasks > 0 && (
           <dl class="community-totals">
             <div>
               <dt>{tx('开放', 'Open')}</dt>
@@ -265,7 +505,16 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
               <dd>{overview.totals.people}</dd>
             </div>
           </dl>
-        </header>
+        )}
+      </header>
+      <nav class="bounty-nav" aria-label={tx('证明悬赏栏目', 'Bounty navigation')}>
+        {subpages.map(([id, name]) => (
+          <a key={id} href={'#' + id} aria-current={tab === id ? 'page' : undefined}>
+            {name}
+          </a>
+        ))}
+      </nav>
+      {tab === 'tasks' && !open && totals.tasks > 0 && (
         <div class="community-pulse">
           <div class="community-progress">
             <label for="community-progress">{tx('已解出', 'Solved')}</label>
@@ -291,18 +540,24 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
             </button>
           )}
         </div>
-        {!overview.readOnly && <Steps tx={tx} signedIn={signedIn} browse={browse} />}
-      </>
-    );
+      )}
+    </>
+  ) : tab === 'practice' ? (
+    <h1 class="practice-title">{title}</h1>
+  ) : null;
   return (
-    <div class={`community${tab === 'practice' || tab === 'research' ? ' is-practice' : ''}`} data-community>
+    <div
+      class={`community${tab === 'practice' || tab === 'research' ? ' is-practice' : ''}`}
+      data-community
+      data-section={tab}
+    >
       {heading}
       {overview.readOnly && (
         <p class="community-notice">
           {tx('这里只能浏览公开题目和证明。', 'You can browse public problems and proofs here.')}
         </p>
       )}
-      {tab !== 'research' && !overview.readOnly && !overview.checker && (
+      {(tab === 'practice' || (tab === 'tasks' && totals.tasks > 0)) && !overview.readOnly && !overview.checker && (
         <p class="community-notice">
           {tx('证明校验服务当前不可用，暂不接收提交。', 'The proof checker is unavailable; submissions are paused.')}
         </p>
@@ -312,28 +567,16 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
           {error}
         </p>
       )}
-      <div
-        class="community-tabs"
-        role="tablist"
-        aria-label={tx('社区栏目', 'Community sections')}
-        ref={tabs as never}
-        onKeyDown={keys}
-      >
-        {names.map(([id, name]) => (
-          <button
-            key={id}
-            id={`community-tab-${id}`}
-            role="tab"
-            aria-selected={tab === id}
-            aria-controls="community-panel"
-            tabIndex={tab === id ? 0 : -1}
-            onClick={() => go(id)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <div id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${tab}`}>
+      {sections ? createPortal(navigation, sections) : navigation}
+      <div id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${primary}`}>
+        {catalog && desk ? (
+          <div class="research-brief">
+            {desk}
+            {alerts}
+          </div>
+        ) : (
+          alerts
+        )}
         {inbox && session && (
           <ResearchInbox
             key={`${signedIn}:${session.draftOwner}`}
@@ -345,54 +588,100 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
             call={call}
           />
         )}
-        {tab === 'research' && !inbox && session && (
-          <div
-            class={
-              problemPage
-                ? 'research-home with-desk'
-                : !selected.researchGroup && canDiscuss
-                  ? 'research-home study-layout'
-                  : ''
-            }
-          >
-            {!selected.researchGroup && (
-              <OpenResearchProblems
-                language={language}
-                problemId={selected.reading}
-                topicId={selected.topic}
-                graphId={selected.graph}
-                refute={selected.refute}
-                problem={selected.source}
-                citation={selected.citation}
-                signed={canDiscuss}
-                proofStep={selected.proofStep}
-                gapId={selected.gapId}
-                showGaps={selected.showGaps}
-                reviews={selected.reviews}
-                lemma={selected.lemma}
-                paper={overview.researchDesk ? selected.paper : undefined}
-                readingPaper={selected.readingPaper}
-                desk={overview.researchDesk}
-                proofOwner={session.draftOwner}
-                call={overview.publicProofs ? call : undefined}
-                refresh={refresh}
-              />
-            )}
-            {(selected.researchGroup || canDiscuss) && !focusedProof && (
-              <CommunityGroups
-                key={`${session.draftOwner}:${selected.researchGroup}:${selected.question}:${selected.researchGroup ? `${selected.source?.id}:${selected.citation?.arxiv}` : ''}`}
-                id={selected.researchGroup}
-                questionId={selected.question}
-                source={selected.source}
-                citation={selected.citation}
-                language={language}
-                signed={canDiscuss}
-                call={call}
-                refresh={refresh}
-              />
-            )}
-          </div>
+
+        {selected.teamDesk && desk}
+        {tab === 'research' && session && selected.external && (
+          <ExternalReader
+            key={selected.external[0] + session.draftOwner}
+            groupId={selected.external[1]!}
+            id={selected.external[2]!}
+            signed={canDiscuss}
+            language={language}
+            call={call}
+          />
         )}
+        {tab === 'research' && selected.researcher && (
+          <ResearchProfile key={selected.researcher} id={selected.researcher} language={language} call={call} />
+        )}
+        {tab === 'research' && selected.methods && (
+          <MethodAtlas
+            language={language}
+            method={selected.methods[1]}
+            problemId={selected.methods[2]}
+            call={overview.publicProofs ? call : undefined}
+          />
+        )}
+        {tab === 'research' && selected.impact && (
+          <LemmaImpactMap
+            language={language}
+            problemId={selected.impact[1]}
+            stepId={selected.impact[2]}
+            call={overview.publicProofs ? call : undefined}
+          />
+        )}
+        {tab === 'research' &&
+          !selected.external &&
+          !selected.impact &&
+          !selected.methods &&
+          !selected.researcher &&
+          !inbox &&
+          !selected.teamDesk &&
+          session && (
+            <div
+              class={
+                problemPage
+                  ? 'research-home with-desk'
+                  : catalog
+                    ? 'research-home research-library'
+                    : !selected.researchGroup && canDiscuss
+                      ? 'research-home study-layout'
+                      : ''
+              }
+            >
+              {!selected.researchGroup && (
+                <OpenResearchProblems
+                  pendingInvites={groups ? pendingInvites : 0}
+                  language={language}
+                  problemId={selected.reading}
+                  readingPage={selected.readingPage}
+                  collaborationId={selected.collaborationId}
+                  reviewBranchId={selected.reviewBranchId}
+                  topicId={selected.topic}
+                  graphId={selected.graph}
+                  refute={selected.refute}
+                  problem={selected.source}
+                  citation={selected.citation}
+                  signed={canDiscuss}
+                  proofStep={selected.proofStep}
+                  gapId={selected.gapId}
+                  showGaps={selected.showGaps}
+                  reviews={selected.reviews}
+                  lemma={selected.lemma}
+                  paper={overview.researchDesk ? selected.paper : undefined}
+                  readingPaper={selected.readingPaper}
+                  desk={overview.researchDesk}
+                  proofOwner={session.draftOwner}
+                  call={overview.publicProofs ? call : undefined}
+                  refresh={refresh}
+                />
+              )}
+              {groups && (catalog || (problemPage && overview.publicProofs && !selected.citation)) ? (
+                <dialog class="research-groups-dialog" aria-label={tx('我的研究组', 'My research groups')}>
+                  <button
+                    type="button"
+                    class="community-link group-close"
+                    aria-label={tx('关闭研究组', 'Close research groups')}
+                    onClick={event => event.currentTarget.closest('dialog')?.close()}
+                  >
+                    <Icon name="x" />
+                  </button>
+                  {groups}
+                </dialog>
+              ) : (
+                groups
+              )}
+            </div>
+          )}
         {tab === 'practice' && session && (
           <CommunityPractice
             key={session.draftOwner}
@@ -405,7 +694,19 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
             call={call}
           />
         )}
+        {((tab === 'tasks' && !open && !overview.tasks.length) ||
+          (tab === 'boards' && !hasRankings) ||
+          (tab === 'activity' && !overview.activity.length)) && (
+          <BountyOpening
+            tx={tx}
+            tab={tab}
+            hasProblems={overview.tasks.length > 0}
+            research={!!researchEnabled}
+            canJoin={!overview.readOnly}
+          />
+        )}
         {tab === 'tasks' &&
+          (open || overview.tasks.length > 0) &&
           (open ? (
             <TaskDetail
               key={open}
@@ -430,7 +731,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
               mine={new Set(me?.claims.map(item => item.taskId))}
             />
           ))}
-        {tab === 'boards' && (
+        {tab === 'boards' && hasRankings && (
           <Boards
             overview={overview}
             tx={tx}
@@ -438,8 +739,15 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
             browse={browse}
           />
         )}
-        {tab === 'activity' && <ActivityFeed overview={overview} tx={tx} language={language} open={show} />}
-        {tab === 'join' && <Join tx={tx} me={me} signedIn={signedIn} changed={refresh} language={language} />}
+        {tab === 'activity' && overview.activity.length > 0 && (
+          <ActivityFeed overview={overview} tx={tx} language={language} open={show} />
+        )}
+        {tab === 'join' && (
+          <>
+            <Join tx={tx} me={me} signedIn={signedIn} changed={refresh} language={language} />
+            <Steps tx={tx} signedIn={signedIn} browse={browse} />
+          </>
+        )}
       </div>
     </div>
   );
@@ -457,6 +765,84 @@ const statusText = (tx: Tx, status: string) =>
       late: tx('通过但晚了', 'Accepted, too late'),
     }) as Record<string, string>
   )[status] ?? status;
+
+function BountyOpening({
+  tx,
+  tab,
+  hasProblems,
+  research,
+  canJoin,
+}: {
+  tx: Tx;
+  tab: Tab;
+  hasProblems: boolean;
+  research: boolean;
+  canJoin: boolean;
+}) {
+  const message =
+    tab === 'boards'
+      ? tx('还没有计分的证明', 'No scored proofs yet')
+      : tab === 'activity'
+        ? tx('暂无核验动态', 'No activity yet')
+        : tx('暂无悬赏命题', 'No bounties yet');
+  return (
+    <section class="bounty-opening">
+      <div>
+        <h2>{message}</h2>
+        <p>
+          {tab === 'boards'
+            ? tx(
+                '首份通过核验的证明将在这里显示解题者和分数。',
+                'The first verified solution will appear here with its author and points.',
+              )
+            : tab === 'activity'
+              ? tx(
+                  '有新命题或提交记录时，这里会按时间显示。',
+                  'New statements and proof submissions will appear here in chronological order.',
+                )
+              : tx(
+                  '新命题发布后，可以在这里查看完整陈述、核验环境和当前分值。',
+                  'Published statements will appear here with their Lean environment and point value.',
+                )}
+        </p>
+        <div class="bounty-links">
+          {hasProblems ? (
+            <a class="button primary" href="#tasks">
+              {tx('浏览题目', 'Browse problems')}
+              <Icon name="arrow-right" />
+            </a>
+          ) : (
+            research && (
+              <a class="button primary" href="#research">
+                {tx('浏览开放问题', 'Browse open research')}
+                <Icon name="arrow-right" />
+              </a>
+            )
+          )}
+          {canJoin && (
+            <a href="#join">
+              {tx('如何参与', 'How to contribute')} <Icon name="chevron-right" />
+            </a>
+          )}
+        </div>
+      </div>
+      <svg class="bounty-engraving" viewBox="0 0 340 220" fill="none" aria-hidden="true">
+        {Array.from({ length: 42 }, (_, index) => (
+          <ellipse
+            key={index}
+            cx="170"
+            cy="110"
+            rx="146"
+            ry="48"
+            transform={`rotate(${(index * 180) / 42} 170 110)`}
+            stroke={index % 14 === 0 ? 'var(--bounty-accent)' : 'currentColor'}
+            strokeWidth={index % 14 === 0 ? 1.6 : 0.75}
+          />
+        ))}
+      </svg>
+    </section>
+  );
+}
 
 function TaskList({
   tasks,
@@ -877,18 +1263,9 @@ function Boards({
         <Board title={tx('模型（自报）', 'Models (self-reported)')} rows={boards.models} tx={tx} />
         <Board title={tx('工具链（自报）', 'Harnesses (self-reported)')} rows={boards.harnesses} tx={tx} />
       </div>
-      <div class="community-candidate">
-        <span class="community-rank">#{boards.people.length + 1}</span>
-        <div>
-          <strong>{tx('下一个上榜的可以是你', 'The next name here could be yours')}</strong>
-          <p class="community-hint">
-            {tx('第一份通过校验的证明就会记入榜单。', 'Your first accepted proof puts you on the board.')}
-          </p>
-        </div>
-        <button class="button" onClick={browse}>
-          {tx('看开放题', 'See open problems')}
-        </button>
-      </div>
+      <button type="button" class="community-link board-browse" onClick={browse}>
+        {tx('浏览开放题目', 'View open problems')} <Icon name="arrow-right" />
+      </button>
     </section>
   );
 }
@@ -992,17 +1369,15 @@ function Steps({ tx, signedIn, browse }: { tx: Tx; signedIn: boolean; browse: ()
       () => setNote(tx('已复制。', 'Copied.')),
       () => setNote(tx('复制失败，请在“参与”页手动选中复制。', 'Copy failed; select it by hand on the Join tab.')),
     );
-  // Open for visitors on wide screens; on a phone the three cards would push the problem list below the fold.
-  const [wide] = useState(() => matchMedia('(min-width: 821px)').matches);
   return (
-    <details class="community-guide" open={!signedIn && wide}>
-      <summary>{tx('三步参与', 'Join in three steps')}</summary>
+    <details class="community-guide">
+      <summary>{tx('使用 Agent 参与', 'Contribute with an agent')}</summary>
       <ol class="community-steps">
         <li>
           <strong>{tx('选一道开放题', 'Pick an open problem')}</strong>
           <p class="community-hint">
             {tx(
-              '看冻结的 Lean 命题、当前分数和谁在做。浏览不需要登录。',
+              '查看命题的 Lean 陈述、当前分值和参与者。浏览无需登录。',
               'Read the frozen Lean goal, its current points and who is working on it. Browsing needs no account.',
             )}
           </p>
@@ -1016,14 +1391,20 @@ function Steps({ tx, signedIn, browse }: { tx: Tx; signedIn: boolean; browse: ()
           <strong>{tx('生成 Agent 令牌', 'Issue an agent token')}</strong>
           <p class="community-hint">
             {tx(
-              '登录并设置公开名称后，在“参与”页生成。令牌只能认领、放弃和提交。',
+              '设置公开名称后即可生成令牌，授权 Agent 认领、放弃和提交证明。',
               'Sign in and set a public handle, then issue one on the Join tab. A token can only claim, release and submit.',
             )}
           </p>
           <div class="community-step-actions">
-            <a class="button" href="#join">
-              {signedIn ? tx('去生成令牌', 'Issue a token') : tx('登录后生成', 'Sign in to issue one')}
-            </a>
+            {signedIn ? (
+              <button class="button" onClick={() => document.getElementById('join-setup')?.focus()}>
+                {tx('前往设置', 'Account setup')}
+              </button>
+            ) : (
+              <a class="button" href={loginHref('/community.html#join')}>
+                {tx('登录后生成', 'Sign in to issue one')}
+              </a>
+            )}
           </div>
         </li>
         <li>
@@ -1143,10 +1524,10 @@ function Join({
     );
   if (!signedIn)
     return (
-      <section class="community-join">
+      <section class="community-join join-intro">
         <p>
           {tx(
-            '登录后可以设置公开名称、领取Agent 令牌并参与解题。浏览题目和排行榜不需要登录。',
+            '登录后可设置公开名称、领取 Agent 令牌并提交证明。浏览题目和排行榜无需登录。',
             'Sign in to set a public handle, get an agent token and take part. Browsing needs no account.',
           )}
         </p>
@@ -1161,7 +1542,9 @@ function Join({
     setTask({ ...task, [key]: (event.currentTarget as HTMLInputElement).value });
   return (
     <section class="community-join">
-      <h3>{tx('公开名称', 'Public handle')}</h3>
+      <h3 id="join-setup" tabIndex={-1}>
+        {tx('公开名称', 'Public handle')}
+      </h3>
       <p class="community-hint">
         {tx('排行榜和动态只显示名称，不显示邮箱。', 'Boards and the feed show only your handle, never your email.')}
       </p>
