@@ -328,11 +328,12 @@ export function ResearchProfile({ id, language, call }: Props) {
                     </div>
                     {coauthor && (
                       <div class="folio-credit">
-                        {tx('与 ', 'With ')}
+                        {tx('合著者：', 'Coauthor: ')}
                         <a href={researcherLink(coauthor.id)}>
                           <bdi>{coauthor.name}</bdi>
                         </a>
-                        {tx(' 合著', '')} · {tx('本人贡献：', 'Contribution: ')}
+                        {' · '}
+                        {tx('本人贡献：', 'Contribution: ')}
                         <Rich text={record.contribution ?? ''} inline />
                       </div>
                     )}

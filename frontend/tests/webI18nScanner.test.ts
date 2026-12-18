@@ -28,6 +28,13 @@ describe('inline research translations', () => {
     expect([...result.keys.keys()]).toEqual(['嵌套标签']);
   });
 
+  it('checks both the English side and nested calls in concatenated labels', () => {
+    const result = scan("tx('第 ' + number + ' 轮', 'Round ' + number); tx('在' + t('此处'), 'At ' + label);");
+    expect(result.stray).toEqual([]);
+    expect([...result.keys.keys()]).toEqual(['此处']);
+    expect(scan("tx('共' + count, '共' + count); tx('作者' + lookup('缺失'), 'By ' + name);").stray).toHaveLength(2);
+  });
+
   it('still rejects unpaired text, untranslated English and untranslated interpolations', () => {
     const result = scan(
       "const label = '遗漏'; tx('中文'); tx('中文', ''); tx('中文', '仍是中文'); tx(`中文 ${'遗漏插值'}`, `English ${count}`);",

@@ -140,8 +140,7 @@ export function scanBundle(files = bundleSources()) {
         }
         if (!chinese || !english) stray.push(`${where(node)} tx() needs both language values`);
         // Static Chinese belongs to this pair; interpolated expressions still need their own translation.
-        if (chinese && ts.isTemplateExpression(chinese)) chinese.templateSpans.forEach(span => visit(span.expression));
-        else if (chinese && !ts.isStringLiteralLike(chinese)) visit(chinese);
+        if (chinese) localized(chinese);
         if (english && ts.isStringLiteralLike(english) && !english.text.trim())
           stray.push(`${where(english)} tx() needs nonempty English`);
         if (english) visit(english);
@@ -187,6 +186,7 @@ export function scanBundle(files = bundleSources()) {
  * Chinese token units (English uses K/M), and the language switch's search keywords, which match in both languages.
  */
 const allowedText = new Set([
+  '/[,、;·|/。:()]+/u',
   '/[;；\\n]/u',
   '/[\\s,，]+/u',
   "'、'",
