@@ -111,6 +111,7 @@ import {
 import { nextSteps, summarizeGoals, summarizeReport, summarizeStuck } from '../report';
 import { filterRuns, ownerFirst, type RunFilter } from './history';
 import { looksLikeLeanSource, readLeanFile } from './sourceFile';
+import { setupLeanProjectDialog } from './leanProjectDialog';
 import { sourceIndentEdit, type IndentDirection } from './sourceIndent';
 import type { SourceSelection } from './sourceText';
 import { EditorNavigation, revealOffset } from './editorNavigation';
@@ -1814,7 +1815,6 @@ function renderPreparation(issues?: SubmissionIssue[]) {
   // A Key nobody has been asked for yet is the next step, as an empty task is: one quiet line, the storage notes stay in the settings.
   const firstKey = phase === 'missing' && issue?.field === 'api-key' && !validationShown.has('api-key');
   target.toggleAttribute('data-quiet', firstKey);
-  // Ready says what the run will work on; a statement Lean already accepts without sorry leaves the Agents nothing to prove.
   const checked = phase === 'ready' ? sourceCheck.current() : undefined,
     settled = checked?.status === 'complete';
   target.toggleAttribute('data-settled', settled);
@@ -1836,9 +1836,9 @@ function renderPreparation(issues?: SubmissionIssue[]) {
                   ? t('连接模型后即可提交')
                   : (issue?.message ??
                     (settled
-                      ? t('原题里没有 sorry')
+                      ? t('Lean 未报告 sorry 警告')
                       : checked?.status === 'ready'
-                        ? t('可以提交 · {0} 处 sorry 待证明', checked.sorries)
+                        ? t('可以提交 · {0} 条 sorry 警告', checked.sorries)
                         : t('可以提交'))),
   );
   patchText(
@@ -1871,7 +1871,7 @@ function renderPreparation(issues?: SubmissionIssue[]) {
                         : issue
                           ? t('补全配置后即可提交当前题目。')
                           : settled
-                            ? t('提交只会验收现有证明；要让 Agent 研究，把待证部分写成 sorry。')
+                            ? t('预检只检查编译。要让 Agent 研究，请把待证部分写成 sorry。')
                             : '',
   );
   patchText(
@@ -7754,6 +7754,7 @@ for (const id of ['source', 'task'])
     if (id === 'source') sourceChanged();
     else updateCounts();
   });
+setupLeanProjectDialog(element('#open-lean-project'), element<HTMLDialogElement>('#lean-project'), showDialog, api);
 element('#import-source').addEventListener('click', () => element<HTMLInputElement>('#source-file').click());
 element<HTMLInputElement>('#source-file').addEventListener('change', event => {
   const input = event.target as HTMLInputElement,

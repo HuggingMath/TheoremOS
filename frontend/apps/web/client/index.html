@@ -61,7 +61,7 @@
           <section id="confirmed-original" class="confirmed-original" hidden><h2>已确认的自然语言原题</h2><p id="confirmed-original-text" translate="no"></p><button id="change-natural-problem" type="button" class="text-button">修改原题并重新形式化</button></section>
                 <fieldset class="form-section research-section inline-problem" id="inline-problem-fields" disabled>
                   <div class="section-heading"><i data-lucide="file-code-2"></i><h2>原始题目</h2></div>
-                  <div class="label-line source-label"><label for="source">Lean 源码</label><div class="editor-actions"><button type="button" id="import-source" class="icon-button" aria-label="导入 Lean 文件" title="导入 Lean 文件"><i data-lucide="upload"></i></button><button type="button" id="expand-source" class="icon-button" aria-label="展开源码编辑器" title="展开源码编辑器"><i data-lucide="maximize-2"></i></button></div></div>
+                  <div class="label-line source-label"><label for="source">Lean 源码</label><div class="editor-actions"><button type="button" id="open-lean-project" class="text-button" aria-haspopup="dialog" aria-controls="lean-project"></button><button type="button" id="import-source" class="icon-button" aria-label="导入 Lean 文件" title="导入 Lean 文件"><i data-lucide="upload"></i></button><button type="button" id="expand-source" class="icon-button" aria-label="展开源码编辑器" title="展开源码编辑器"><i data-lucide="maximize-2"></i></button></div></div>
                   <input type="file" id="source-file" accept=".lean" hidden aria-label="选择 Lean 文件"><textarea form="run-form" id="source" name="source" class="source-input mono" rows="8" required spellcheck="false" autocapitalize="off" aria-label="Lean 源码" aria-describedby="environment-details source-count source-lines source-error source-validation"></textarea>
                   <p id="source-validation" class="field-validation" role="alert" hidden></p><div id="source-check" class="source-check-root"></div>
                   <div class="source-meta"><span id="source-count" class="field-count mono"></span><span id="source-lines" class="field-count"></span></div><div id="source-error" class="inline-error" role="alert" hidden></div>
@@ -200,6 +200,7 @@
       <button type="button" class="button button-primary" data-open disabled>打开研究草稿</button>
     </form>
   </dialog>
+  <dialog id="lean-project" class="confirm-dialog" aria-labelledby="open-lean-project"></dialog>
   <dialog id="source-editor" class="source-editor" aria-labelledby="editor-heading">
     <header class="editor-heading"><div><h2 id="editor-heading">Lean 源码</h2><span id="editor-environment"></span></div><button type="button" id="close-editor" class="icon-button" aria-label="关闭源码编辑器" title="关闭源码编辑器"><i data-lucide="x"></i></button></header>
     <div id="editor-toolbar" class="editor-toolbar">
