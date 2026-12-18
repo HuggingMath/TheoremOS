@@ -37,7 +37,7 @@ export function LeadGuidance(props: Props) {
 }
 
 function GuidanceDraft({ run, context, api, solverRunId, embedded, onClearNode }: Props & { solverRunId: string }) {
-  const id = useId();
+  const id = `lead-guidance-${embedded ? 'chat' : 'detail'}-${useId()}`;
   const drafts = useRef(new Map<string, Draft>());
   const [, redraw] = useState(0);
   const draft: Draft = drafts.current.get(context) ?? { open: false, text: '' };
