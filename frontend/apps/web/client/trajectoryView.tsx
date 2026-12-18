@@ -24,7 +24,7 @@ import { taskNames } from './agentRoute';
 import { kindLabel as taskKindLabel, tokenText, totalTokens } from './collaborationView';
 import { leanMarks, leanMessages, sameLeanFile, type LeanMark, type LeanMarks } from './leanMessages';
 import { detailLevel, onDetailLevel, setDetailLevel } from './detailLevel';
-import { clockTime, errorText, workerNames, workerPhaseLabel, type WebApi } from './collaborationUi';
+import { clockTime, observedTime, errorText, workerNames, workerPhaseLabel, type WebApi } from './collaborationUi';
 import { statusLabels } from './researchProgressView';
 import { compareSources, type SourceComparison } from './sourceDiff';
 import { DiffRows, fill, renderSection } from './ui/Section';
@@ -37,7 +37,9 @@ import { buildResearchRoadmap } from './researchRoadmap';
 import { ResearchRoadmap } from './ui/ResearchRoadmap';
 import { webSkillWithoutCooperation } from '../researchMode';
 import { recordedSolutionRoute } from './solutionRoute';
+import { entryId, entryTitle, researchProgress } from './researchTrail';
 import { SolutionRouteGraph } from './ui/SolutionRouteGraph';
+import { LeadGuidance } from './ui/LeadGuidance';
 
 // A running run is re-read at most this often; each read only fetches what changed since the last one.
 const pollMs = 1_500;
@@ -969,7 +971,7 @@ export class TrajectoryView {
 
   /** What the server may have new for: a different mark than the last complete read means read again. */
   private mark(run: WebRun) {
-    return `${run.status}\u0000${run.updatedAt}\u0000${run.events.at(-1)?.sequence ?? 0}\u0000${run.observation?.sequence ?? 0}`;
+    return `${run.status}\u0000${run.updatedAt}\u0000${run.events.at(-1)?.sequence ?? 0}\u0000${run.observation?.sequence ?? 0}\u0000${run.actions?.count ?? 0}:${run.actions?.dropped ?? 0}`;
   }
 
   private schedule(run: WebRun) {
@@ -1306,36 +1308,99 @@ export class TrajectoryView {
       const details = (selected?.stepIndexes ?? [])
         .map(index => items[index])
         .filter((item): item is Item => Boolean(item));
-      const route = this.overviewAction
-        ? undefined
-        : recordedSolutionRoute({
-            id: run.id,
-            data: state.data,
-            steps: built.steps,
-            status: run.status,
-            taskDetails: run.observation?.inspection.tasks,
-            originalSource: run.source,
-            problem: run.observation?.inspection.problem,
-            proofRoutes: run.observation?.plan?.proofRoutes,
-            coverage: run.observation?.coverage,
-            roadmap: model,
-          });
-      if (route && state.mapNode && route.nodes.some(node => node.id === state.mapNode)) route.initial = state.mapNode;
+      const research = state.data.research;
+      const { entries, latest, report, check, turn } = researchProgress(run, research);
+      const nativeTeam = run.observation?.inspection.nativeTeam;
+      const native = entries.length > 0 || Boolean(nativeTeam?.tasks.length);
+      const route =
+        this.overviewAction && !native
+          ? undefined
+          : recordedSolutionRoute({
+              id: run.id,
+              data: state.data,
+              steps: built.steps,
+              status: run.status,
+              taskDetails: run.observation?.inspection.tasks,
+              originalSource: run.source,
+              problem: run.observation?.inspection.problem,
+              proofRoutes: run.observation?.plan?.proofRoutes,
+              nativeTeam,
+              coverage: run.observation?.coverage,
+              roadmap: model,
+            });
+      const focused = route?.nodes.find(node => node.id === state.mapNode);
+      if (route && focused && !native) route.initial = focused.id;
+      const highlights = new Set([latest, report, check]);
+      const reference = focused ?? route?.nodes[0];
+      const context = reference?.id.startsWith('exploration:')
+        ? reference.title
+        : [reference?.title, reference?.at, reference?.summary?.slice(0, 240)].filter(Boolean).join(' · ');
+      const chooseNode = (id: string) => {
+        if (this.overviewAction) return this.overviewAction(id);
+        state.mapNode = id;
+        state.panel = undefined;
+        this.render();
+      };
       return (
         <div class="trajectory-layout" data-mode="roadmap" data-viewer-host>
           <section class="trajectory trajectory-roadmap">
             {!this.overviewAction && heading(undefined, !route)}
             {failure}
+            {run.researchMode === 'skill' && (entries.length > 0 || research?.partial || turn) && (
+              <section class="trajectory-research" aria-label={t('研究进展')}>
+                <header>
+                  <strong>{t('研究进展')}</strong>
+                  {turn && <span>{t('第 {0} 轮开始于 {1}', turn.details!.turn!, observedTime(turn.at))}</span>}
+                  {check && (
+                    <span>{t('已记录 {0} 次局部检查', entries.filter(entry => entry.kind === 'check').length)}</span>
+                  )}
+                </header>
+                {entries
+                  .filter(entry => highlights.has(entry))
+                  .reverse()
+                  .map(entry => (
+                    <button
+                      type="button"
+                      key={entry.sequence}
+                      data-research-entry={entry.sequence}
+                      aria-pressed={focused?.id === entryId(entry)}
+                      onClick={() => chooseNode(entryId(entry))}
+                    >
+                      <time dateTime={entry.at} title={entry.at}>
+                        {observedTime(entry.at)}
+                      </time>
+                      <span>
+                        <strong data-result={entry.result}>{entryTitle(entry)}</strong>
+                        <span>{[entry.file, entry.text].filter(Boolean).join(' · ')}</span>
+                      </span>
+                      <Icon name="chevron-right" />
+                    </button>
+                  ))}
+                {!entries.length && <p>{t('暂时没有可展开的研究记录。')}</p>}
+                {research?.partial && <p>{t('仅展示部分研究记录，时间以保存记录为准。')}</p>}
+                {run.actions?.partial && <p>{t('部分进展未能保存，求解仍可继续。')}</p>}
+              </section>
+            )}
+            {!this.overviewAction &&
+              run.status === 'running' &&
+              run.researchMode === 'skill' &&
+              run.observation?.solverRunId &&
+              this.own?.allowed(run) &&
+              reference && (
+                <LeadGuidance
+                  key={`${run.id}:${run.observation.solverRunId}`}
+                  run={run}
+                  api={this.api}
+                  context={context}
+                />
+              )}
             {route ? (
               <SolutionRouteGraph
-                key={run.id}
+                key={`${run.id}:${Boolean(this.overviewAction)}`}
                 model={route}
+                selection={native ? focused?.id : undefined}
                 compact
-                onSelect={id => {
-                  state.mapNode = id;
-                  state.panel = undefined;
-                  this.render();
-                }}
+                onSelect={chooseNode}
                 onOpen={target => {
                   if (target.startsWith('task:')) {
                     this.showNode(run.id, target);
@@ -1412,7 +1477,7 @@ export class TrajectoryView {
                       <Icon name="languages" />
                       {t('原意与 Lean')}
                     </button>
-                    {run.status === 'running' && this.own?.allowed(run) && (
+                    {run.status === 'running' && run.researchMode !== 'skill' && this.own?.allowed(run) && (
                       <button type="button" class="button" data-action="guide-task" data-task-id={selectedTask.id}>
                         <Icon name="message-square" />
                         {t('指导此任务')}

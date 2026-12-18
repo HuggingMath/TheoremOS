@@ -206,7 +206,7 @@ const runner: WebRunner = {
       return { id: command.id, status: 'rejected', reason: 'fixture_guidance_withdraw_not_simulated' };
     return {
       id:
-        command.type === 'guidance'
+        'guidance' in command
           ? command.guidance.id
           : command.type === 'plan-approval'
             ? command.approval.id
