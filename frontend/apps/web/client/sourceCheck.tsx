@@ -206,15 +206,15 @@ function summary(check: SourceCheck): { tone: Tone; title: string; detail: strin
       return {
         tone: 'good',
         title: t('原题可以编译'),
-        detail: sentences(t('{0} 处 sorry 待证明。', result.sorries), extra),
+        detail: sentences(t('Lean 报告了 {0} 条 sorry 警告。', result.sorries), extra),
         chip: t('可编译'),
       };
     case 'complete':
       return {
         tone: 'neutral',
-        title: t('原题可以编译，且没有 sorry'),
-        detail: sentences(t('没有需要证明的部分；如需研究，请把待证部分写成 sorry。'), extra),
-        chip: t('无 sorry'),
+        title: t('原题可以编译'),
+        detail: sentences(t('Lean 未报告 sorry 警告。编译通过不代表证明已验收。'), extra),
+        chip: t('可编译'),
       };
     case 'timeout':
       return { tone: 'warn', title: t('检查超时'), detail: t('运行时有更长的时间预算，仍可提交。'), chip: t('未检查') };
