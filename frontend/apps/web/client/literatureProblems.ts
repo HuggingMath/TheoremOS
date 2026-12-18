@@ -41,8 +41,8 @@ export const literatureProblems: OpenProblem[] = [
       en: 'Can one guarantee positive length as $\\dim_H E$ approaches $1$ from above?',
     },
     direction: {
-      zh: '选取 $E$ 上的 Frostman 概率测度，把乘积测度按距离映射推前。分尺度追踪坏波包被剔除后保留的质量及好部分的平方可积性。',
-      en: 'Push a product of Frostman probability measures on $E$ forward by the distance map. Track the mass surviving bad wave packets and square integrability of the good part across scales.',
+      zh: '取支撑在 $E$ 上的 Frostman 概率测度 $\\mu$，令 $\\nu$ 为 $\\mu\\times\\mu$ 在距离映射下的推前。剔除坏波包后，能否在各尺度保留正质量，并一致控制好部分的 $L^2$ 范数？',
+      en: 'Let $\\mu$ be a Frostman probability measure on $E$ and $\\nu$ the image of $\\mu\\times\\mu$ under the distance map. After discarding bad wave packets, can we retain positive mass and bound the $L^2$ norm of the good part uniformly across scales?',
     },
     source: distance,
     references: [dimensions],

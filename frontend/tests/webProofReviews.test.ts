@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ProofReview, ProofStep } from '../apps/web/communityTypes';
 import { proofAtlas } from '../apps/web/client/atlasModel';
+import { branchProgress } from '../apps/web/client/branchProgress';
+import { bulletinBookmark, bulletinBookmarkKey } from '../apps/web/client/bulletinBookmark';
+import { bulletinReturn, premiseChanges, savedApproaches } from '../apps/web/client/bulletinReturnModel';
 import {
   archivedComparison,
   archivedEvidence,
@@ -9,7 +12,7 @@ import {
 } from '../apps/web/client/bulletinComparison';
 import { bulletinMarkdown, bulletinVersion, compileBulletin } from '../apps/web/client/bulletinModel';
 import { routeEvidence } from '../apps/web/client/consensusModel';
-import { gapCheckResults, gapImpact } from '../apps/web/client/gapChecks';
+import { gapCheckResults, gapImpact, subproblemSource } from '../apps/web/client/gapChecks';
 import { goldbachBranches } from '../apps/web/client/goldbachSources';
 import { proseOffset, proseSpans } from '../apps/web/client/explainText';
 import { inboxGroups, loadInbox } from '../apps/web/client/inboxModel';
@@ -21,8 +24,9 @@ import {
   manuscriptTrace,
 } from '../apps/web/client/manuscriptModel';
 import { paperIndex, proofActivity } from '../apps/web/client/paperDiscussions';
-import { proofInboxRoutes, proofQuote, proofStamps, reviewCursor } from '../apps/web/shared';
-import { proofDependencies } from '../apps/web/client/proofGraph';
+import { bulletinSource, proofInboxRoutes, proofQuote, proofStamps, reviewCursor } from '../apps/web/shared';
+import { approachTitle, collectBranches, proofDependencies } from '../apps/web/client/proofGraph';
+import { questionBranch, questionTree } from '../apps/web/client/questionTree';
 import { proofHistory } from '../apps/web/client/proofHistory';
 import { compileReport, reportMarkdown } from '../apps/web/client/proofReportModel';
 import { noteCitation, noteIndex, noteMarkdown, proofNote } from '../apps/web/client/proofNotesModel';
@@ -50,9 +54,54 @@ import {
   reviewLink,
   reviewOverview,
   reviewRoute,
+  treeLink,
   reviewStatus,
   timelineLink,
 } from '../apps/web/client/proofReviews';
+
+describe('bulletin reading bookmarks', () => {
+  const base = '#research-open-goldbach';
+  const root = 's1234567890abcdef';
+  const first = { id: '1010101010101010', createdAt: '2026-12-01T14:00:00Z' };
+  const latest = { id: '2020202020202020', createdAt: '2026-12-12T14:00:00Z' };
+  const editions = [latest, first];
+  const period = '30' as const;
+
+  it('keeps local bookmarks independent across approaches, problems, accounts and guests', () => {
+    const key = bulletinBookmarkKey('goldbach', root, true, 'Lin');
+    expect(key).not.toBe(bulletinBookmarkKey('goldbach', root, true, 'Qin'));
+    expect(key).not.toBe(bulletinBookmarkKey('goldbach', root, false));
+    expect(key).not.toBe(bulletinBookmarkKey('twin-primes', root, true, 'Lin'));
+    expect(key).not.toBe(bulletinBookmarkKey('goldbach', 's0000000000000000', true, 'Lin'));
+    expect(bulletinBookmarkKey('goldbach', root, true)).toBe('');
+  });
+
+  it('uses the current period for the original and comparison and never invents a fixed live citation', () => {
+    const live = bulletinBookmark(base, root, { period }, editions, first.id, '3333333333333333');
+    expect(live.current).toBeUndefined();
+    expect(live.original).toBe(bulletinEditionLink(base, root, period, first.id));
+    expect(live.compare).toBe(bulletinEditionLink(base, root, period, undefined, first.id));
+    const fixed = bulletinBookmark(base, root, { period, archive: latest.id }, editions, first.id);
+    expect(reviewRoute(fixed.compare!.split('@')[1])?.bulletin).toMatchObject({
+      period,
+      archive: latest.id,
+      from: first.id,
+    });
+  });
+
+  it('avoids stale, backwards, self and redundant comparisons', () => {
+    const oldView = { period, archive: first.id };
+    expect(bulletinBookmark(base, root, oldView, editions, latest.id).compare).toBeUndefined();
+    expect(bulletinBookmark(base, root, oldView, editions, first.id).compare).toBeUndefined();
+    expect(bulletinBookmark(base, root, { period }, editions, first.id, first.id).compare).toBeUndefined();
+    expect(
+      bulletinBookmark(base, root, { period, from: first.id }, editions, first.id, latest.id).compare,
+    ).toBeUndefined();
+    const withdrawn = bulletinBookmark(base, root, { period }, [latest], first.id, latest.id);
+    expect(withdrawn.original).toBeUndefined();
+    expect(withdrawn.compare).toBeUndefined();
+  });
+});
 
 function step(kind: ProofStep['kind'], ...verdicts: ProofReview['verdict'][]): ProofStep {
   const entry = {
@@ -75,6 +124,446 @@ function step(kind: ProofStep['kind'], ...verdicts: ProofReview['verdict'][]): P
     })),
   };
 }
+
+describe('approach directory', () => {
+  it('keeps the original number and uses only a published current title across revisions', () => {
+    const root = { ...step('approach'), title: 'Old title', supersededBy: 'new' };
+    const reply = { ...step('gap'), title: 'A different question', parentId: root.id };
+    const revision = { ...step('approach'), title: 'Revised title', id: 'new', originalId: root.id };
+    const [branch] = collectBranches([root, reply, revision]);
+    expect(branch!.entries[0]?.id).toBe(root.id);
+    expect(approachTitle(branch!.entries)).toBe('Revised title');
+    expect(approachTitle([root, reply, { ...revision, body: '' }])).toBeUndefined();
+  });
+});
+
+describe('research questions from a disputed premise', () => {
+  const route = step('approach');
+  const premise = step('lemma', 'missing');
+  const issue = {
+    id: premise.id,
+    direct: true,
+    state: 'disputed' as const,
+    objections: [premise.reviews[0]!.createdAt],
+  };
+  const reply = {
+    ...step('step'),
+    id: 'peer',
+    premiseId: premise.id,
+    condition: 'Uniform in X?',
+    verdict: 'concern' as const,
+  };
+  const note = { ...step('step'), id: 'note', issues: [issue], replies: [reply] };
+  const parent = { ...step('step'), parentId: route.id, dependsOn: [premise.id], premiseChecks: [note] };
+  const question = {
+    ...step('gap'),
+    parentId: parent.id,
+    title: 'Uniformity',
+    subproblem: { checkId: note.id, replyId: reply.id, premiseId: premise.id },
+  };
+  const records = [route, premise, parent, question];
+  const tree = (items: ProofStep[], filter: 'all' | 'unanswered' | 'disputed' = 'all') =>
+    questionTree(collectBranches(items), proofDependencies(items), proofActivity(items, paperIndex([])), filter);
+
+  it('represents a concern once across promotion, withdrawal and stale sources', () => {
+    const early = tree([route, premise, parent]);
+    expect(early.counts).toEqual({ all: 1, disputed: 1, unanswered: 0 });
+    expect(early.routes[0]?.rows[0]?.node.id).toBe(reply.id);
+    expect(tree(records).counts).toEqual({ all: 1, disputed: 1, unanswered: 1 });
+    const removed = { ...question, body: '' };
+    expect(tree([route, premise, parent, removed]).routes[0]?.rows[0]?.node.id).toBe(reply.id);
+    const stale = [route, { ...premise, reviews: [] }, parent, question];
+    expect(tree(stale, 'disputed').routes).toEqual([]);
+    expect(tree(stale).routes[0]?.rows[0]?.node).toMatchObject({ id: question.id, stale: true });
+    const gone = [
+      { ...route, body: '', title: 'hidden' },
+      premise,
+      { ...parent, body: '', premiseChecks: [] },
+      question,
+    ];
+    const remaining = tree(gone);
+    expect(remaining.routes[0]?.title).toBeUndefined();
+    expect(remaining.routes[0]?.rows[0]?.node.title).toBe(question.title);
+    expect(JSON.stringify(remaining)).not.toContain(reply.condition);
+  });
+
+  it('follows discussion ancestry through replies without using citations or hiding children of filtered questions', () => {
+    const answer = { ...parent, id: 'answer', parentId: question.id, premiseChecks: [] };
+    const concern = { ...reply, id: 'deeper', condition: 'Absolute constant?' };
+    const next = { ...parent, id: 'next', parentId: answer.id, premiseChecks: [{ ...note, replies: [concern] }] };
+    const nested = {
+      ...question,
+      id: 'nested',
+      parentId: next.id,
+      subproblem: { ...question.subproblem, replyId: concern.id },
+    };
+    const other = { ...route, id: 'other', dependsOn: [answer.id] };
+    const confirmed = { ...question, gapResolution: { ...step('step'), id: 'decision', replyId: answer.id } };
+    const items = [route, premise, parent, confirmed, answer, next, nested, other];
+    const all = tree(items);
+    expect(all.routes).toHaveLength(1);
+    expect(all.counts).toEqual({ all: 2, disputed: 2, unanswered: 1 });
+    expect(all.routes[0]?.rows.map(({ node, depth }) => [node.id, depth])).toEqual([
+      [question.id, 0],
+      [nested.id, 1],
+    ]);
+    expect(tree(items, 'unanswered').routes[0]?.rows).toMatchObject([
+      { depth: 0, node: { id: nested.id, parent: question.id } },
+    ]);
+    expect(tree(items, 'disputed').routes[0]?.rows).toHaveLength(2);
+  });
+
+  it('preserves the full line of questions across filters, without treating citations as parentage', () => {
+    const first = { ...parent, id: 'answer', parentId: question.id, premiseChecks: [] };
+    const second = {
+      ...question,
+      id: 'second',
+      parentId: first.id,
+      subproblem: { ...question.subproblem, replyId: 'other' },
+    };
+    const response = { ...first, id: 'reply', parentId: second.id, dependsOn: [route.id] };
+    const last = {
+      ...question,
+      id: 'last',
+      parentId: response.id,
+      subproblem: { ...question.subproblem, replyId: 'last-peer' },
+    };
+    const entries = [...records, first, second, response, last];
+    const narrowed = tree(entries, 'unanswered');
+    expect(narrowed.routes[0]?.rows.map(row => row.node.id)).toEqual([last.id]);
+    expect(questionBranch(narrowed.index, last.id)?.ancestors.map(item => item.id)).toEqual([question.id, second.id]);
+    expect(questionBranch(narrowed.index, question.id)?.children.map(item => item.id)).toEqual([second.id]);
+    const withdrawn = tree(
+      entries.map(item => (item === second ? { ...second, body: '', title: 'no longer public' } : item)),
+    );
+    expect(questionBranch(withdrawn.index, second.id)).toBeUndefined();
+    expect(questionBranch(withdrawn.index, last.id)?.ancestors.map(item => item.id)).toEqual([question.id]);
+    expect(questionBranch(tree(records.slice(0, -1)).index, reply.id)).toBeUndefined();
+  });
+
+  it('separates current direct evidence by kind and excludes replaced, nested and withdrawn replies', () => {
+    const argument = { ...step('step'), id: 'proof', parentId: question.id, supersededBy: 'rev' };
+    const revised = { ...argument, originalId: argument.id, id: 'rev', supersededBy: undefined };
+    const lemma = { ...step('lemma'), id: 'claim', parentId: question.id };
+    const refutation = { ...step('counterexample'), parentId: question.id };
+    const paper = { ...step('reference'), parentId: question.id, reference: 'Section 3' };
+    const open = { ...step('gap'), id: 'missing', parentId: question.id };
+    const withdrawn = { ...paper, id: 'withdrawn', body: '' };
+    const nested = { ...paper, id: 'nested', parentId: revised.id };
+    const entries = [...records, argument, revised, lemma, refutation, paper, open, withdrawn, nested];
+    expect(questionBranch(tree(entries).index, question.id)?.groups).toEqual({
+      argument: [revised, lemma],
+      counterexample: [refutation],
+      reference: [paper],
+      gap: [open],
+    });
+  });
+
+  it('marks only visible branch updates without consuming sibling, annotation or nested discussion updates', () => {
+    const answer = {
+      ...step('step', 'missing'),
+      id: 'answer',
+      parentId: question.id,
+      annotations: [{ ...step('step'), id: 'note', intent: 'question' as const, start: 0, end: 2, quote: 'An' }],
+    };
+    const nested = {
+      ...question,
+      id: 'nested',
+      parentId: answer.id,
+      subproblem: { ...question.subproblem, replyId: 'child' },
+    };
+    const followUp = { ...step('step'), id: 'followUp', parentId: nested.id };
+    const sister = { ...step('lemma'), id: 'sister', parentId: route.id };
+    const old = { ...step('step'), id: 'old', parentId: question.id, supersededBy: answer.id };
+    const gone = { ...step('reference'), parentId: question.id, body: '' };
+    const confirmed = { ...question, gapResolution: { ...step('step'), id: 'decision', replyId: answer.id } };
+    const items = [route, premise, parent, confirmed, old, answer, nested, followUp, sister, gone];
+    const branch = questionBranch(tree(items).index, question.id)!;
+    const events = proofHistory(items, collectBranches(items)).events;
+    const reading = trackRoute(new Map(), route.id, [], true);
+    const report = branchProgress(branch, events, routeUpdates(reading, events).unread);
+    expect(report.pending.map(event => event.key).sort()).toEqual(['answer', 'answer:0', 'decision', 'nested']);
+    expect(report.objections).toHaveLength(1);
+    const next = routeUpdates(markEntries(reading, report.pending), events);
+    expect(branchProgress(branch, events, next.unread)).toMatchObject({ pending: [], objections: [{ step: answer }] });
+    expect([...next.unread].map(event => event.key)).toEqual(
+      expect.arrayContaining(['sister', 'followUp', 'note', 'old']),
+    );
+    expect(branchProgress(branch, events, new Set()).updates).toEqual(report.updates);
+  });
+
+  it('keeps the last upheld condition, drops resolved objections and prioritizes an unanswered child across filters', () => {
+    const first = step('step', 'missing', 'counterexample');
+    const answer = {
+      ...first,
+      id: 'answer',
+      parentId: question.id,
+      reviews: [
+        {
+          ...first.reviews[0]!,
+          exchange: [
+            { ...first, id: 'upheld', outcome: 'upheld' as const, body: 'Need a uniform bound' },
+            { ...first, id: 'response', outcome: 'response' as const },
+          ],
+        },
+        { ...first.reviews[1]!, exchange: [{ ...first, id: 'end', outcome: 'resolved' as const }] },
+      ],
+    };
+    const child = {
+      ...question,
+      id: 'child',
+      parentId: answer.id,
+      subproblem: { ...question.subproblem, replyId: 'other' },
+    };
+    const items = [...records, answer, child];
+    const branch = questionBranch(tree(items, 'disputed').index, question.id)!;
+    expect(branchProgress(branch, [], new Set())).toMatchObject({
+      objections: [{ text: 'Need a uniform bound' }],
+      next: { id: 'child' },
+    });
+    const removed = [...records, answer, { ...child, body: '' }];
+    expect(branchProgress(questionBranch(tree(removed).index, question.id)!, [], new Set()).next).toBeUndefined();
+  });
+
+  it('preserves question filters and stable anchors in links and rejects malformed targets', () => {
+    const id = 's123456789abcdef0';
+    expect(reviewRoute(treeLink('#research-open-goldbach', 'unanswered', id).split('@')[1])).toMatchObject({
+      tree: 'unanswered',
+      id,
+    });
+    expect(reviewRoute('tree-disputed')).toMatchObject({ tree: 'disputed' });
+    expect(reviewRoute('tree-s123')).toBeUndefined();
+    expect(reviewRoute('tree-resolved')).toBeUndefined();
+  });
+
+  it('links the live question to the concern and counts only current direct replies without closing the dispute', () => {
+    const first = { ...step('step'), id: 'answer', parentId: question.id, supersededBy: 'update' };
+    const update = { ...first, originalId: first.id, id: 'update', supersededBy: undefined };
+    const gone = { ...step('reference'), parentId: question.id, body: '' };
+    const followUp = { ...step('counterexample'), parentId: update.id };
+    const entries = [...records, first, update, gone, followUp];
+    const activity = proofActivity(entries, paperIndex([]));
+    const linked = activity.subproblems.get(reply.id);
+    expect(linked).toBe(activity.gaps.get(question.id));
+    expect(linked?.replies).toEqual([update]);
+    expect(activity.confirmed).toHaveLength(0);
+    const confirmed = { ...question, gapResolution: { ...step('step'), id: 'decision', replyId: update.id } };
+    expect(
+      premiseChanges(
+        entries.map(item => (item === question ? confirmed : item)),
+        route.id,
+      )[0],
+    ).toMatchObject({ questionId: question.id, concerns: [reply] });
+    const withdrawn = records.map(item => (item === question ? { ...question, body: '' } : item));
+    expect(proofActivity(withdrawn, paperIndex([])).subproblems.size).toBe(0);
+    expect(premiseChanges(withdrawn, route.id)[0]?.questionId).toBeUndefined();
+  });
+
+  it('keeps the independent question but hides stale, mismatched and withdrawn source text', () => {
+    const read = (argument: ProofStep, cited = premise) =>
+      subproblemSource(question, proofDependencies([route, cited, argument, question]).byId);
+    expect(read(parent)).toMatchObject({ state: 'current', condition: reply.condition });
+    expect(read({ ...parent, supersededBy: 'new' })).toEqual({ state: 'stale' });
+    expect(read(parent, { ...premise, reviews: [] })).toEqual({ state: 'stale' });
+    expect(read({ ...parent, premiseChecks: [{ ...note, id: 'other' }] })).toBeUndefined();
+    expect(read({ ...parent, premiseChecks: [{ ...note, replies: [] }] })).toBeUndefined();
+    expect(read({ ...parent, body: '' })).toBeUndefined();
+    const entries = [route, premise, { ...parent, premiseChecks: [] }, question];
+    expect(proofActivity(entries, paperIndex([])).gaps.get(question.id)?.step).toBe(question);
+    expect(premiseChanges(entries, route.id)[0]?.questionId).toBeUndefined();
+  });
+});
+
+describe('bookmarked approaches on the problem page', () => {
+  const root = 's1234567890abcdef';
+  const base = '#research-open-goldbach';
+  const saved = '1010101010101010';
+  const approach = { ...step('approach'), id: root, title: 'A uniform estimate' };
+  const bookmark = { root, saved, title: approach.title };
+  const findPaper = paperIndex(goldbachBranches);
+  const edition = { id: saved, createdAt: '2026-12-16T00:00:00Z', steps: [approach] };
+
+  it('recovers only the current reader’s visible approaches and keeps the original id across revisions', () => {
+    const revised = { ...approach, originalId: root, id: 's1111111111111111', title: 'Revised estimate' };
+    const other = { ...approach, id: 's2222222222222222' };
+    const records = new Map([
+      [bulletinBookmarkKey('goldbach', root, true, 'Lin'), saved],
+      [bulletinBookmarkKey('goldbach', other.id, true, 'Lin'), 'invalid'],
+      [bulletinBookmarkKey('goldbach', other.id, false), saved],
+    ]);
+    const read = (key: string) => records.get(key) ?? null;
+    const steps = [{ ...approach, supersededBy: revised.id }, other, revised];
+    expect(savedApproaches(steps, 'goldbach', true, 'Lin', read)).toEqual([{ ...bookmark, title: revised.title }]);
+    expect(savedApproaches(steps, 'goldbach', true, 'Qin', read)).toEqual([]);
+    expect(savedApproaches(steps, 'goldbach', true, undefined, read)).toEqual([]);
+    expect(savedApproaches(steps, 'goldbach', false, undefined, read).map(item => item.root)).toEqual([other.id]);
+    expect(savedApproaches([{ ...approach, body: '' }], 'goldbach', true, 'Lin', read)).toEqual([]);
+  });
+
+  it('uses the entire interval for a live comparison and distinguishes a resolved gap from a new one', () => {
+    const gap = { ...step('gap'), id: 's0000000000000001', parentId: root };
+    const resolved = { ...gap, gapResolution: { ...step('step'), replyId: 's0000000000000002' } };
+    const reply = { ...step('step'), id: resolved.gapResolution.replyId, parentId: gap.id };
+    const recent = { ...step('lemma'), parentId: root, createdAt: '2027-03-01T00:00:00Z' };
+    const opened = { ...gap, id: 's0000000000000003' };
+    const result = bulletinReturn(
+      bookmark,
+      { ...edition, steps: [approach, gap] },
+      [approach, resolved, reply, opened, recent],
+      findPaper,
+      base,
+      'en',
+    )!;
+    expect(result.original).toBe(bulletinEditionLink(base, root, 'all', saved));
+    expect(result.compare).toBe(bulletinEditionLink(base, root, 'all', undefined, saved));
+    expect(result.changes?.confirmed[0]?.decision?.replyId).toBe(reply.id);
+    expect(result.changes?.opened.map(item => item.id)).toContain(opened.id);
+    expect(result.changes?.additions.some(item => item.id === recent.id)).toBe(true);
+    expect(result.changes?.additions.some(item => item.id === reply.id)).toBe(true);
+  });
+
+  it('ignores votes and unrelated routes, and refuses a missing or mismatched archive', () => {
+    const steps = [
+      { ...approach, helpful: 5, endorsed: true },
+      { ...approach, id: 'sffffffffffffffff' },
+    ];
+    const original = bulletinSource([approach], root)!;
+    const current = bulletinReturn(bookmark, { ...edition, steps: original }, steps, findPaper, base, 'zh');
+    expect(current).toEqual({ original: bulletinEditionLink(base, root, 'all', saved) });
+    expect(bulletinReturn(bookmark, { ...edition, id: 'other' }, steps, findPaper, base, 'zh')).toBeUndefined();
+    expect(bulletinReturn(bookmark, { ...edition, steps: [] }, steps, findPaper, base, 'zh')).toBeUndefined();
+    expect(bulletinReturn(bookmark, edition, [], findPaper, base, 'zh')).toBeUndefined();
+  });
+});
+
+describe('premises behind bookmarked arguments', () => {
+  const route = { ...step('approach'), id: 'route' };
+  const outside = { ...step('approach'), id: 'outside' };
+  const premise = { ...step('lemma'), parentId: outside.id };
+  const challenged = { ...premise, reviews: step('lemma', 'missing').reviews! };
+  const use = { ...step('step'), parentId: route.id, dependsOn: [premise.id] };
+
+  it('traces a shared premise across branches once per current argument, with the reader’s work first', () => {
+    const left = { ...use, id: 'left', parentId: outside.id };
+    const right = { ...left, id: 'right' };
+    const conclusion = { ...use, id: 'result', dependsOn: [left.id, right.id], mine: true };
+    const reply = { ...step('step'), id: 'reply', parentId: use.id };
+    const other = { ...use, id: 'other', parentId: outside.id };
+    const steps = [route, outside, premise, left, right, use, conclusion, reply, other];
+    const archived = bulletinSource(steps, route.id);
+    const live = steps.map(item => (item === premise ? challenged : item));
+    const rows = premiseChanges(live, route.id, archived);
+    expect(rows.map(row => row.step.id)).toEqual(['result', 'step']);
+    expect(rows[0]?.causes).toEqual([
+      { id: premise.id, state: 'disputed', since: 'changed', reviewer: '0', direct: false },
+    ]);
+    expect(rows[1]?.causes[0]?.direct).toBe(true);
+    const both = { ...conclusion, dependsOn: [left.id, right.id, premise.id] };
+    expect(premiseChanges([...live.slice(0, 6), both], route.id)[0]?.causes).toMatchObject([{ direct: true }]);
+  });
+
+  it('distinguishes an outstanding objection from a new or rewritten one and drops resolved challenges', () => {
+    const archived = bulletinSource([route, outside, challenged, use], route.id)!;
+    const read = (reviews: ProofReview[]) =>
+      premiseChanges([route, outside, { ...premise, reviews }, use], route.id, archived);
+    expect(read(challenged.reviews)[0]?.causes[0]?.since).toBe('existing');
+    const earlier = challenged.reviews[0]!;
+    expect(read([{ ...earlier, reviewId: 'replacement' }])[0]?.causes[0]?.since).toBe('changed');
+    expect(read(step('lemma', 'missing', 'counterexample').reviews!)[0]?.causes[0]).toMatchObject({
+      since: 'changed',
+      reviewer: '1',
+    });
+    const resolved = { ...step('step'), outcome: 'resolved' as const };
+    expect(read([{ ...earlier, exchange: [resolved] }])).toEqual([]);
+    expect(read([{ ...earlier, verdict: 'resolved' }])).toEqual([]);
+    expect(read([])).toEqual([]);
+  });
+
+  it('keeps the cited revision pinned, skips obsolete conclusions and clears after recitation', () => {
+    const edited = { ...premise, id: 'edited', originalId: premise.id };
+    const cited = { ...premise, supersededBy: edited.id };
+    const snapshot = bulletinSource([outside, premise, route, use], route.id)!;
+    const rootRevision = { ...route, id: 'new-route', originalId: route.id };
+    const live = [outside, cited, { ...route, supersededBy: rootRevision.id }, use, edited, rootRevision];
+    expect(premiseChanges(live, route.id, snapshot)[0]?.causes).toEqual([
+      { id: premise.id, state: 'outdated', latest: edited.id, since: 'changed', direct: true },
+    ]);
+    const updated = { ...use, id: 'updated', originalId: use.id, dependsOn: [edited.id] };
+    const fixed = live.map(item => (item === use ? { ...use, supersededBy: updated.id } : item));
+    expect(premiseChanges([...fixed, updated], route.id, snapshot)).toEqual([]);
+  });
+
+  it('keeps an indirect challenge visible through a pinned intermediate and does not count the latest version twice', () => {
+    const old = { ...use, id: 'old', parentId: outside.id, supersededBy: 'latest' };
+    const latest = { ...use, id: 'latest', parentId: outside.id, originalId: old.id, dependsOn: [] };
+    const dependent = { ...use, dependsOn: [old.id] };
+    const rows = premiseChanges([outside, challenged, old, route, dependent, latest], route.id, [route, dependent]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.causes).toMatchObject([
+      { id: 'old', state: 'outdated', since: 'current', direct: true },
+      { id: premise.id, state: 'disputed', since: 'current', direct: false },
+    ]);
+  });
+
+  it('separates an author explanation from peer approval and flags a later objection again', () => {
+    const earlier = { ...challenged.reviews[0]!, reviewId: 'first' };
+    const issue = { id: premise.id, state: 'disputed' as const, direct: true, objections: ['first'] };
+    const check = { ...step('step'), id: 'author-note', issues: [issue] };
+    const checked = { ...use, mine: true, premiseChecks: [check] };
+    const read = (review: ProofReview) =>
+      premiseChanges([route, outside, { ...premise, reviews: [review] }, checked], route.id);
+    expect(read(earlier)[0]?.checked).toBe(check);
+    expect(read(earlier)[0]?.causes[0]?.state).toBe('disputed');
+    expect(read({ ...earlier, reviewId: 'replacement' })[0]?.checked).toBeUndefined();
+    expect(
+      read({ ...earlier, exchange: [{ ...step('step'), id: 'later', outcome: 'upheld' }] })[0]?.checked,
+    ).toBeUndefined();
+    expect(read({ ...earlier, verdict: 'resolved' })).toHaveLength(0);
+  });
+
+  it('prioritizes a current peer concern without losing the note, counting agreement or reviving stale responses', () => {
+    const issue = {
+      id: premise.id,
+      state: 'disputed' as const,
+      direct: true,
+      objections: [challenged.reviews[0]!.createdAt],
+    };
+    const note = { ...step('step'), id: 'explanation', issues: [issue] };
+    const concern = {
+      ...step('step'),
+      id: 'concern',
+      premiseId: premise.id,
+      verdict: 'concern' as const,
+      condition: 'A fixed exponent',
+    };
+    const agree = { ...step('step'), id: 'agreement', premiseId: premise.id, verdict: 'agree' as const };
+    const mine = { ...use, id: 'mine', mine: true };
+    const read = (replies: (typeof concern | typeof agree)[], source = challenged) =>
+      premiseChanges([route, outside, source, mine, { ...use, premiseChecks: [{ ...note, replies }] }], route.id);
+    expect(read([agree, concern])[0]).toMatchObject({
+      step: { id: use.id },
+      checked: { id: note.id },
+      concerns: [concern],
+    });
+    expect(read([agree]).map(row => row.step.id)).toEqual([mine.id, use.id]);
+    expect(read([agree])[1]?.concerns).toEqual([]);
+    const changed = { ...challenged, reviews: [{ ...challenged.reviews[0]!, reviewId: 'new' }] };
+    expect(read([concern], changed).every(row => !row.checked && !row.concerns.length)).toBe(true);
+  });
+
+  it('shows only current public evidence without an archive and distinguishes missing from withdrawn', () => {
+    const withdrawn = { ...challenged, body: '', title: 'private text', supersededBy: 'replacement' };
+    const rows = premiseChanges([outside, withdrawn, route, use], route.id);
+    expect(rows[0]?.causes).toEqual([{ id: premise.id, state: 'withdrawn', since: 'current', direct: true }]);
+    expect(JSON.stringify(rows)).not.toContain('private text');
+    expect(premiseChanges([route, use], route.id, [route, premise, use])[0]?.causes[0]).toMatchObject({
+      state: 'unavailable',
+      since: 'current',
+    });
+    expect(premiseChanges([outside, withdrawn, route, { ...use, body: '' }], route.id)).toEqual([]);
+    expect(premiseChanges([outside, challenged, route, use], outside.id)).toEqual([]);
+  });
+});
 
 describe('research evidence by approach', () => {
   const root = { ...step('approach'), id: 's123456789abcdef0' };

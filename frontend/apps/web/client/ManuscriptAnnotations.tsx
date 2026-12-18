@@ -1,13 +1,11 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ProofAnnotation, ProofStep } from '../communityTypes';
 import { loginHref, proofQuote } from '../shared';
-import { playerLink } from './CommunityRatings';
-import { proseOffset, proseSpans } from './explainText';
+import { researcherLink } from './ResearchProfile';
+import { SelectableProse, type Passage } from './SelectableProse';
 import { comparisonLink, manuscriptLink } from './proofReviews';
-import { Rich, Segments } from './richText';
-
-type Passage = Pick<ProofAnnotation, 'start' | 'end'>;
+import { Rich } from './richText';
 export type AnnotationActions = {
   signed: boolean;
   identity: ComponentChildren;
@@ -29,29 +27,6 @@ type Props = {
   source: (entry: Pick<ProofStep, 'reference'>) => ComponentChildren;
 };
 
-function selectionRange(host: HTMLElement, spans: ReturnType<typeof proseSpans>) {
-  const selection = window.getSelection();
-  if (!selection || selection.isCollapsed || selection.rangeCount !== 1) return;
-  const range = selection.getRangeAt(0);
-  if (!host.contains(range.commonAncestorContainer)) return;
-  const offset = (node: Node, index: number, edge: 'start' | 'end') => {
-    if (node === host) return spans[index]?.start ?? spans.at(-1)?.end;
-    const element = node instanceof Element ? node : node.parentElement;
-    const part = element?.closest<HTMLElement>('[data-ms-part]');
-    const span = spans[Number(part?.dataset.msPart)];
-    if (!part || !span) return;
-    if (node === part) return index === 0 ? span.start : span.end;
-    if (span.kind !== 'text') return span[edge];
-    const prefix = document.createRange();
-    prefix.selectNodeContents(part);
-    prefix.setEnd(node, index);
-    return proseOffset(span, prefix.toString().length, edge);
-  };
-  const start = offset(range.startContainer, range.startOffset, 'start');
-  const end = offset(range.endContainer, range.endOffset, 'end');
-  if (start !== undefined && end !== undefined && start < end) return { start, end };
-}
-
 function AuthorReply({ note, context }: { note: ProofAnnotation; context: Props }) {
   const { language, step, actions, base, rootId, adoptions, number, source } = context;
   const { busy, error, write, revise } = actions;
@@ -69,7 +44,7 @@ function AuthorReply({ note, context }: { note: ProofAnnotation; context: Props 
         <div class="ms-response">
           <div class="ms-credit">
             <strong>{tx('作者回应', 'Author response')}</strong>
-            <a href={playerLink(response.author.id)}>
+            <a href={researcherLink(response.author.id)}>
               <bdi>{response.author.name}</bdi>
             </a>
             <time dateTime={response.createdAt}>{new Date(response.createdAt).toLocaleDateString(language)}</time>
@@ -124,7 +99,7 @@ function AuthorReply({ note, context }: { note: ProofAnnotation; context: Props 
               {tx('回应批注', 'Reply to annotation')}
             </button>
           )}
-          {revise && step.kind !== 'reference' && (
+          {revise && !step.joint && step.kind !== 'reference' && (
             <button disabled={busy} onClick={() => revise(step, note.id)}>
               {tx('采纳并修订', 'Adopt and revise')} →
             </button>
@@ -178,7 +153,6 @@ export function ManuscriptAnnotations(props: Props) {
   const { language, step, base, rootId, annotationId, actions, source } = props;
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const { signed, identity, busy, error, write } = actions;
-  const spans = useMemo(() => proseSpans(step.body), [step.body]);
   const notes = step.annotations ?? [];
   const pending = notes.filter(note => !note.response && !props.adoptions.has(note.id)).length;
   const active = notes.find(note => note.id === annotationId);
@@ -205,15 +179,6 @@ export function ManuscriptAnnotations(props: Props) {
     if (annotationId) setExpanded(true);
     setConfirm('');
   }, [annotationId]);
-  useEffect(() => {
-    if (!candidate) return;
-    const update = () => setCandidate(prose.current ? selectionRange(prose.current, spans) : undefined);
-    document.addEventListener('selectionchange', update);
-    return () => document.removeEventListener('selectionchange', update);
-  }, [!!candidate, spans]);
-  const selectText = () => {
-    if (editable && prose.current) setCandidate(selectionRange(prose.current, spans));
-  };
   const begin = ({ start, end }: Passage) => {
     setCandidate(undefined);
     setPassage({ start, end });
@@ -228,52 +193,7 @@ export function ManuscriptAnnotations(props: Props) {
   };
   return (
     <>
-      <div
-        class="research-prose ms-annotatable"
-        ref={prose}
-        onPointerUp={selectText}
-        onKeyUp={selectText}
-        onTouchEnd={() => requestAnimationFrame(selectText)}
-      >
-        {spans.map((span, index) => {
-          const formula = editable && (span.kind === 'math' || span.kind === 'display');
-          const marked = selected && span.start < selected.end && span.end > selected.start;
-          const plain = span.kind === 'text' && span.end - span.start === span.text.length;
-          const start = marked && plain ? Math.max(0, selected.start - span.start) : 0;
-          const end = marked && plain ? Math.min(span.text.length, selected.end - span.start) : span.text.length;
-          const content = plain ? span.text.slice(start, end) : <Segments segments={[span]} />;
-          if (formula) {
-            return (
-              <button
-                key={span.start}
-                type="button"
-                class="ms-formula"
-                data-ms-part={index}
-                data-display={span.kind === 'display'}
-                aria-label={tx(`批注公式 ${span.text}`, `Annotate formula ${span.text}`)}
-                onClick={event => {
-                  if (!event.detail || !selectionRange(event.currentTarget.parentElement!, spans)) begin(span);
-                }}
-              >
-                {marked ? <mark>{content}</mark> : content}
-              </button>
-            );
-          }
-          return (
-            <span key={span.start} data-ms-part={index}>
-              {marked ? (
-                <>
-                  {span.text.slice(0, start)}
-                  <mark>{content}</mark>
-                  {span.text.slice(end)}
-                </>
-              ) : (
-                content
-              )}
-            </span>
-          );
-        })}
-      </div>
+      <SelectableProse text={step.body} {...{ language, editable, selected, begin, candidate, setCandidate, prose }} />
       {(candidate || notes.length > 0 || annotationId) && (
         <div class="ms-credit ms-note-tools">
           {candidate &&
@@ -372,7 +292,7 @@ export function ManuscriptAnnotations(props: Props) {
           <article key={note.id} class="ms-annotation" data-active={note === active}>
             <div class="ms-credit">
               <strong>{labels[note.intent]}</strong>
-              <a href={playerLink(note.author.id)}>
+              <a href={researcherLink(note.author.id)}>
                 <bdi>{note.author.name}</bdi>
               </a>
               <time dateTime={note.createdAt}>{new Date(note.createdAt).toLocaleDateString(language)}</time>

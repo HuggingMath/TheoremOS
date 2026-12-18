@@ -7,6 +7,7 @@ import type { ProofCall } from './PublicProofRoom';
 import type { OpenProblem } from './openProblems';
 import type { PaperActivity, PaperThread } from './paperDiscussions';
 import { CommunityResearchBrief } from './CommunityResearchBrief';
+import { ResearchFrontier } from './ResearchFrontier';
 import { Rich } from './richText';
 import { Icon } from './ui/Icon';
 
@@ -45,7 +46,7 @@ export function MapJump({ language, back }: Pick<Props, 'language'> & { back?: s
     <button
       class="community-link desk-map-jump"
       onClick={() => {
-        if (back) location.hash = `#research-open-${back}`;
+        if (back) location.hash = `#research-open-${back}@desk`;
         requestAnimationFrame(() => {
           const map = document.querySelector<HTMLElement>('.research-desk');
           map?.focus({ preventScroll: true });
@@ -535,10 +536,12 @@ export function ResearchDesk(props: Props) {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [list, setList] = useState(false);
+  const [context, setContext] = useState(false);
   const [sourceUrl, setSourceUrl] = useState(props.readingPaper?.url ?? '');
   const selectPaper = (paper?: LiteraturePaper) => {
     setSourceUrl(paper?.url ?? '');
-    if (props.readingPaper) location.hash = `#research-open-${problem.id}${paper ? `@paper-${paper.id}` : ''}`;
+    if (props.readingPaper || props.paper)
+      location.hash = `#research-open-${problem.id}@${paper ? `paper-${paper.id}` : 'desk'}`;
   };
   const [revision, setRevision] = useState(0);
   const drafts = useRef(new Map<string, Draft>());
@@ -576,6 +579,7 @@ export function ResearchDesk(props: Props) {
       return;
     }
     if (!lemma || !active) return;
+    setSourceUrl('');
     const frame = requestAnimationFrame(() => {
       const work = sheet.current?.querySelector<HTMLElement>('.lemma-work');
       if (!work) return;
@@ -617,6 +621,7 @@ export function ResearchDesk(props: Props) {
   });
   const byId = new Map(tasks.map(item => [item.id, item]));
   const hasEdges = tasks.some(item => item.research.dependsOn.length);
+  const frontier = !tasks.length || (context && !lemma && !props.readingPaper && !props.paper);
   const diagram = hasEdges && !list;
   const atlas =
     diagram &&
@@ -756,7 +761,13 @@ export function ResearchDesk(props: Props) {
                 </small>
               )}
             </h3>
-            {atlas && (
+            {!!tasks.length && !lemma && !props.readingPaper && !props.paper && (
+              <button type="button" class="community-link desk-context" onClick={() => setContext(!frontier)}>
+                <Icon name={frontier ? 'network' : 'book-open'} />
+                {frontier ? tx('返回引理路线', 'Back to lemmas') : tx('研究脉络', 'Research context')}
+              </button>
+            )}
+            {!frontier && atlas && (
               <button
                 class="community-link desk-reading"
                 aria-pressed={!!source}
@@ -766,7 +777,7 @@ export function ResearchDesk(props: Props) {
                 {source ? tx('引理依赖图', 'Lemma map') : tx('文献路线', 'Literature')}
               </button>
             )}
-            {hasEdges && (
+            {!frontier && hasEdges && (
               <button
                 class="community-link desk-mode"
                 onClick={() => {
@@ -780,35 +791,7 @@ export function ResearchDesk(props: Props) {
                 {diagram ? tx('搜索与筛选', 'Search & filter') : tx('返回依赖图', 'Show map')}
               </button>
             )}
-            <a class="community-link" href={`#research-open-${problem.id}@atlas`}>
-              <Icon name="network" /> {tx('全题证明图谱', 'Proof atlas')}
-            </a>
-            <a class="community-link desk-reviews" href={`#research-open-${problem.id}@reviews`}>
-              <Icon name="git-branch" />
-              {tx('争议地图', 'Review map')}
-              {!!props.activity?.disputed && (
-                <span>{tx(`${props.activity.disputed} 处异议`, `${props.activity.disputed} disputed`)}</span>
-              )}
-            </a>
-            <a class="community-link desk-gaps" href={`#research-open-${problem.id}@gaps`}>
-              <Icon name="message-circle-question" />
-              {tx('论证缺口', 'Proof gaps')}
-              {!!props.activity?.unanswered && (
-                <span>{tx(`${props.activity.unanswered} 待回应`, `${props.activity.unanswered} unanswered`)}</span>
-              )}
-            </a>
-            <button
-              class="community-link"
-              onClick={() => {
-                const room = document.querySelector<HTMLElement>('.proof-room');
-                room?.focus({ preventScroll: true });
-                room?.scrollIntoView({ block: 'start' });
-              }}
-            >
-              <Icon name="message-square" />
-              {lemma ? tx('引理讨论', 'Lemma discussion') : tx('共证讨论', 'Discussion')}
-            </button>
-            {atlas && document.fullscreenEnabled && (
+            {!frontier && atlas && document.fullscreenEnabled && (
               <button
                 class="community-link"
                 onClick={() => void sheet.current?.querySelector('.desk-atlas')?.requestFullscreen()}
@@ -819,13 +802,15 @@ export function ResearchDesk(props: Props) {
             )}
           </header>
           {desk.admin && <PublishLemma {...props} desk={desk} refresh={refresh} />}
-          {!tasks.length ? (
-            <p class="desk-muted">
-              {tx(
-                '尚未发布固定命题。可在下方提出路线、候选引理与依赖关系，供研究负责人拆题。',
-                'No frozen goals yet. Propose an approach, candidate lemmas and dependencies in the discussion below.',
-              )}
-            </p>
+          {frontier ? (
+            !props.hidden && (
+              <ResearchFrontier
+                problem={problem}
+                language={language}
+                steps={props.activity?.bulletinSteps}
+                tasks={tasks}
+              />
+            )
           ) : (
             <>
               <div class="desk-columns">
@@ -1096,6 +1081,9 @@ export function ResearchDesk(props: Props) {
         <CommunityResearchBrief
           problem={problem}
           language={language}
+          signed={props.signed}
+          proofOwner={props.proofOwner}
+          call={props.call}
           activity={props.activity}
           tasks={error ? undefined : desk?.tasks}
         />

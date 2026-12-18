@@ -4,6 +4,7 @@ import { openObjection } from '../shared';
 export const reviewFilters = ['all', 'disputed', 'pending', 'supported'] as const;
 type ReviewFilter = (typeof reviewFilters)[number];
 export type AtlasFocus = 'all' | 'bridges' | 'disputed' | 'gaps';
+export type TreeFilter = 'all' | 'unanswered' | 'disputed';
 export const timelineFilters = ['all', 'discussion', 'checks', 'revisions'] as const;
 export type TimelineView = { category: (typeof timelineFilters)[number]; oldest: boolean; unread?: boolean };
 export type BulletinView = {
@@ -33,6 +34,7 @@ export type ReviewRoute = {
   id?: string;
   reviewerId?: string;
   atlas?: AtlasFocus | 'bottlenecks';
+  tree?: TreeFilter;
   timeline?: TimelineView;
   manuscript?: true;
   consensus?: true;
@@ -46,6 +48,8 @@ export type ReviewRoute = {
 export type ReviewStatus = Exclude<ReviewFilter, 'all'>;
 
 export function reviewRoute(value?: string): ReviewRoute | undefined {
+  const tree = /^tree(?:-(unanswered|disputed))?(?:-(s[a-f0-9]{16}))?$/u.exec(value ?? '');
+  if (tree) return { filter: 'all', tree: (tree[1] ?? 'all') as TreeFilter, id: tree[2] };
   if (value === 'bulletin') return { filter: 'all', bulletin: { period: '7' } };
   const bulletin =
     /^bulletin-(7|30|all)-(s[a-f0-9]{16})(?:-a([a-f0-9]{16}))?(?:-v([a-f0-9]{16}))?(?:-from-([a-f0-9]{16})(?:-item-([a-z]+-[a-z0-9.-]{1,144}))?)?$/u.exec(
@@ -138,6 +142,10 @@ export function bulletinEditionLink(
   from?: string,
 ) {
   return bulletinLink(base, root, period) + (archive ? '-a' + archive : '') + (from ? '-from-' + from : '');
+}
+
+export function treeLink(base: string, filter: TreeFilter = 'all', id?: string) {
+  return base + '@tree' + (filter === 'all' ? '' : '-' + filter) + (id ? '-' + id : '');
 }
 
 export function consensusLink(base: string, rootId?: string) {

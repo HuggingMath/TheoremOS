@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ProofInboxRoute, ProofUpdate } from '../communityTypes';
 import { inboxGroups, loadInbox, type InboxFilter } from './inboxModel';
-import { openProblems } from './openProblems';
+import { fields, openProblems } from './openProblems';
 import { atlasLink, comparisonLink, exchangeLabel, manuscriptLink, reviewLink, timelineLink } from './proofReviews';
 import { trackingKey } from './proofTracking';
 import type { ProofCall } from './PublicProofRoom';
@@ -19,6 +19,73 @@ type Props = {
 
 const titles = new Map(openProblems.map(problem => [problem.id, problem.title]));
 const known = new Set(titles.keys());
+
+const suggestions = ['goldbach', 'falconer-plane', 'riemann-hypothesis'].flatMap(id =>
+  openProblems.filter(problem => problem.id === id),
+);
+
+function InboxWelcome({ language }: Pick<Props, 'language'>) {
+  const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
+  return (
+    <>
+      <header class="inbox-welcome">
+        <div>
+          <h1>{tx('我的研究动态', 'My research updates')}</h1>
+          <p>
+            {tx(
+              '你还没有关注证明路线。打开问题的进展时间线，选择「关注这条路线」，就能在这里读到新推导、质疑和修订。',
+              'You aren’t following any approaches yet. Choose “Follow approach” in a problem’s timeline to see new arguments, objections and revisions here.',
+            )}
+          </p>
+          <a href="#research">
+            {tx('浏览开放问题', 'Browse open problems')}
+            <Icon name="arrow-right" />
+          </a>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 400 192" fill="none">
+          <g stroke="#7dc4ba" strokeWidth="1.25">
+            <path d="M10 98H64C128 98 100 32 166 32H216C290 32 250 100 324 100H393M64 98C118 98 114 160 168 160H294C354 160 342 118 394 118M146 32C194 32 192 67 238 67H390" />
+            <path strokeDasharray="3 5" d="M64 98H392M164 160C212 160 200 98 250 98M216 32H390" opacity=".6" />
+          </g>
+          <path stroke="#ffcd85" strokeWidth="2.5" d="M10 98H111C170 98 162 121 216 121S258 67 319 67H394" />
+          {[
+            [64, 98],
+            [166, 32],
+            [216, 32],
+            [168, 160],
+            [294, 160],
+            [324, 100],
+            [238, 67],
+          ].map(([left, top]) => (
+            <circle key={left + ':' + top} cx={left} cy={top} r="4.5" fill="#13333d" stroke="#a2dbcf" strokeWidth="2" />
+          ))}
+          <g fill="#ffcd85">
+            <circle cx="111" cy="98" r="5" />
+            <circle cx="216" cy="121" r="5" />
+            <circle cx="319" cy="67" r="7" />
+            <circle cx="319" cy="67" r="16" fillOpacity=".17" />
+            <circle cx="319" cy="67" r="24" fill="none" stroke="#ffcd85" strokeOpacity=".4" />
+          </g>
+        </svg>
+      </header>
+      <section class="inbox-suggestions">
+        <h2>{tx('从一个问题开始', 'Start with an open problem')}</h2>
+        {suggestions.map(problem => (
+          <a href={'#research-open-' + problem.id} key={problem.id}>
+            <div>
+              <small>{fields[problem.field][language]}</small>
+              <h3>{problem.title[language]}</h3>
+            </div>
+            <div class="research-prose">
+              <Rich text={problem.gap[language]} />
+            </div>
+            <Icon name="arrow-right" />
+          </a>
+        ))}
+      </section>
+    </>
+  );
+}
 
 function destination(base: string, rootId: string, update: ProofUpdate) {
   const { kind, stepId } = update;
@@ -111,39 +178,43 @@ export function ResearchInbox({ language, filter, account, signed, owner, call }
         </a>
         <span>{account ? tx('账号同步', 'Synced to account') : tx('仅在此浏览器保存', 'Saved in this browser')}</span>
       </div>
-      <header class="review-banner">
-        <div>
-          <h1>{tx('我的研究动态', 'My research updates')}</h1>
-          <p>
-            {filter === 'reviews'
-              ? tx(
-                  '在你关注的路线中，哪些质疑等你回应，哪些作者答复等你复核。标为已读后仍保留。',
-                  'Objections awaiting your response and replies awaiting your review on followed approaches.',
-                )
-              : filter === 'unread'
+      {routes?.length === 0 && !failed ? (
+        <InboxWelcome language={language} />
+      ) : (
+        <header class="review-banner">
+          <div>
+            <h1>{tx('我的研究动态', 'My research updates')}</h1>
+            <p>
+              {filter === 'reviews'
                 ? tx(
-                    '每条路线展示最近一条未读进展。打开时间线可逐条阅读。',
-                    'The latest unread entry per approach. Open its timeline to read the rest.',
+                    '在你关注的路线中，哪些质疑等你回应，哪些作者答复等你复核。标为已读后仍保留。',
+                    'Objections awaiting your response and replies awaiting your review on followed approaches.',
                   )
-                : tx(
-                    '按问题汇总你关注的证明路线，最近有进展的排在前面。',
-                    'Followed approaches, grouped by problem and ordered by latest activity.',
-                  )}
-          </p>
-        </div>
-        <nav aria-label={tx('筛选研究动态', 'Filter research updates')}>
-          {filters.map(([id, label, count]) => (
-            <a
-              key={id}
-              href={id === 'all' ? '#research-inbox' : `#research-inbox-${id}`}
-              aria-current={filter === id ? 'page' : undefined}
-            >
-              <strong>{routes ? count : '–'}</strong>
-              {label}
-            </a>
-          ))}
-        </nav>
-      </header>
+                : filter === 'unread'
+                  ? tx(
+                      '每条路线展示最近一条未读进展。打开时间线可逐条阅读。',
+                      'The latest unread entry per approach. Open its timeline to read the rest.',
+                    )
+                  : tx(
+                      '按问题汇总你关注的证明路线，最近有进展的排在前面。',
+                      'Followed approaches, grouped by problem and ordered by latest activity.',
+                    )}
+            </p>
+          </div>
+          <nav aria-label={tx('筛选研究动态', 'Filter research updates')}>
+            {filters.map(([id, label, count]) => (
+              <a
+                key={id}
+                href={id === 'all' ? '#research-inbox' : `#research-inbox-${id}`}
+                aria-current={filter === id ? 'page' : undefined}
+              >
+                <strong>{routes ? count : '–'}</strong>
+                {label}
+              </a>
+            ))}
+          </nav>
+        </header>
+      )}
       {failed && (
         <p class="community-notice" role="alert">
           {tx('部分研究动态未能更新。', 'Some research updates could not be loaded.')}{' '}
@@ -152,23 +223,10 @@ export function ResearchInbox({ language, filter, account, signed, owner, call }
           </button>
         </p>
       )}
-      {!failed && !groups.length && (
+      {!failed && routes?.length !== 0 && !groups.length && (
         <div class="inbox-empty" role="status">
           {!routes ? (
             tx('正在读取研究动态…', 'Loading research updates…')
-          ) : !routes.length ? (
-            <>
-              <h2>{tx('还没有关注的路线', 'No followed approaches yet')}</h2>
-              <p>
-                {tx(
-                  '在问题的时间线中选择一条证明路线，点击「关注路线」即可追踪后续进展。',
-                  'Select an approach on a problem’s timeline and follow it to track new work.',
-                )}
-              </p>
-              <a href="#research-open-goldbach@timeline">
-                {tx('查看强哥德巴赫猜想时间线', 'Explore the Goldbach timeline')} →
-              </a>
-            </>
           ) : (
             <>
               <p>

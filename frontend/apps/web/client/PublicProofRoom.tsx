@@ -1,25 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { branchCitationLimit, branchSources, sameLemmaUse } from '../communityTypes';
 import type { ObjectionRef, ProofExchange, ProofReview, ProofStep, PublicProof } from '../communityTypes';
 import { localizeMessage } from '../i18n';
 import { loginHref, openObjection, reviewCursor, revisionObjections } from '../shared';
-import { playerLink } from './CommunityRatings';
+import { researcherLink } from './ResearchProfile';
 import { gapImpact } from './gapChecks';
+import { ReviewBranches } from './ReviewBranches';
+import { BranchCredits, BranchPicker, CitingRevisions } from './BranchCredits';
 import { CommunityProofManuscript } from './CommunityProofManuscript';
 import type { LiteraturePaper } from './goldbachSources';
 import type { OpenProblem } from './openProblems';
 import { paperIndex, proofActivity, type PaperActivity } from './paperDiscussions';
+import type { ReadingPage } from './ProblemNavigation';
+import { DiscussionContext, DiscussionOpening } from './ProblemPlate';
+import { ProofApproaches } from './ProofApproaches';
 import { ProofAtlas } from './ProofAtlas';
 import { ProofBottlenecks } from './ProofBottlenecks';
 import { ProofBulletin } from './ProofBulletin';
+import { OpinionFields, OpinionRecord, type OpinionDraft } from './JointCheckBoard';
 import { ProofCheckPanel } from './ProofCheckPanel';
+import { ProofCollaboration } from './ProofCollaboration';
 import { ProofConsensus } from './ProofConsensus';
+import { LemmaPicker, LemmaCitation } from './LemmaBridge';
 import { ProofPremises } from './ProofDependencies';
+import { PremiseRecheck } from './PremiseRecheck';
 import { collectBranches, proofDependencies } from './proofGraph';
 import { GapDecision, ProofGapLead, ProofGaps } from './ProofGaps';
 import { ProofNotes } from './ProofNotes';
+import { ProofQuestionTree } from './ProofQuestionTree';
 import { routeObstacles } from './proofPriorities';
 import { ProofReviewMap } from './ProofReviewMap';
 import { ProofTimeline } from './ProofTimeline';
+import { ProofWriting } from './ProofWriting';
 import {
   atlasLink,
   consensusLink,
@@ -31,6 +43,7 @@ import {
   reviewOverview,
   reviewStatus,
   timelineLink,
+  treeLink,
   type ReviewRoute,
 } from './proofReviews';
 import { trackingKey, useProofTracking } from './proofTracking';
@@ -45,6 +58,11 @@ type Props = {
   language: 'zh' | 'en';
   signed: boolean;
   stepId?: string;
+  readingPage?: ReadingPage;
+  collaborationId?: string;
+  reviewBranchId?: string;
+  overview?: boolean;
+  hidden?: boolean;
   gapId?: string;
   showGaps: boolean;
   reviews?: ReviewRoute;
@@ -61,13 +79,17 @@ type Target = {
   parentId?: string;
   kind: ReplyKind | 'review' | 'revise' | 'requestCheck';
   checkId?: string;
+  opinions?: OpinionDraft[];
   title?: string;
+  prompt?: OpenProblem['direction'];
   verdict?: ProofReview['verdict'];
   exchange?: ObjectionRef & { outcome: ProofExchange['outcome']; revision?: boolean };
   objections?: ObjectionRef[];
   annotationIds?: string[];
+  branchCitations?: string[];
   summary?: string;
   dependsOn?: string[];
+  lemmaUse?: ProofStep['lemmaUse'];
 };
 function readNote(key: string) {
   if (!key) return;
@@ -86,6 +108,11 @@ export function PublicProofRoom({
   language,
   signed,
   stepId,
+  readingPage,
+  collaborationId,
+  reviewBranchId,
+  overview,
+  hidden,
   gapId,
   showGaps,
   reviews: reviewMap,
@@ -116,7 +143,18 @@ export function PublicProofRoom({
   const lemmaLink = (id: string) => `${base}@lemma-${id.toLowerCase()}`;
   const origin = paper ? `${base}@cite-${paper.id}` : stepId ? link(stepId) : lemma ? lemmaLink(lemma) : base;
   const gapLink = (id: string) => link(`gap-${id}`);
-  const destination = gapId ? gapLink(gapId) : showGaps ? link('gaps') : origin;
+  const collaborating = readingPage === 'collaboration';
+  const peerLink = (id: string) => link('collaboration-' + id);
+  const destination =
+    collaborating && collaborationId
+      ? peerLink(collaborationId)
+      : gapId
+        ? gapLink(gapId)
+        : showGaps
+          ? link('gaps')
+          : readingPage
+            ? link(readingPage)
+            : origin;
   const signIn = loginHref(`/community.html?lang=${language}${destination}`);
   const noteKey = signed && proofOwner && paper ? `theoremos.note:${proofOwner}:${origin}` : '';
   const [draft] = useState(() => readNote(noteKey));
@@ -138,6 +176,7 @@ export function PublicProofRoom({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [order, setOrder] = useState('active');
+  const [showIdeas, setShowIdeas] = useState(false);
   const [confirm, setConfirm] = useState('');
   const [copied, setCopied] = useState('');
   const [revision, setRevision] = useState(0);
@@ -155,6 +194,7 @@ export function PublicProofRoom({
     if (!onPaperActivity) return;
     onPaperActivity({
       problemId: problem.id,
+      bulletinSteps: proof?.steps,
       threads: activity?.threads,
       unanswered: activity?.pending.length,
       disputed: assessments.counts.disputed,
@@ -162,13 +202,14 @@ export function PublicProofRoom({
       obstacles: activity && routeObstacles(allBranches, graph, activity.gaps),
       unavailable: !activity && !!error,
     });
-  }, [activity, allBranches, assessments, graph, !!error, problem.id, onPaperActivity]);
+  }, [activity, allBranches, assessments, graph, !!error, problem.id, onPaperActivity, proof?.steps]);
 
   useEffect(() => {
     if (!paper || !proof) return;
     const frame = requestAnimationFrame(() => {
-      room.current?.scrollIntoView({ block: 'start' });
-      room.current?.querySelector<HTMLElement>('textarea')?.focus({ preventScroll: true });
+      const input = room.current?.querySelector<HTMLTextAreaElement>('#proof-body');
+      (input?.closest('form') ?? room.current)?.scrollIntoView({ block: 'nearest' });
+      input?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [paper, !!proof]);
@@ -220,18 +261,26 @@ export function PublicProofRoom({
   const numbers = new Map(steps.map((item, index) => [item.id, index + 1]));
   const gap = gapId ? activity?.gaps.get(gapId) : undefined;
   const impact = useMemo(() => (gap ? gapImpact(gap, allBranches, graph) : []), [gap, allBranches, graph]);
-  const scoped = gapId ? [] : lemma ? steps.filter(step => step.taskId === lemma) : steps;
+  const scoped = useMemo(() => {
+    if (gapId || !proof) return [];
+    return lemma ? proof.steps.filter(step => step.taskId === lemma) : proof.steps;
+  }, [gapId, proof, lemma]);
   const active = scoped.filter(step => step.body);
   const people = new Set(active.map(step => step.author.id)).size;
-  const branches = lemma ? collectBranches(scoped) : allBranches;
-  const visible = branches.filter(branch => order !== 'gaps' || branch.gaps);
-  visible.sort((left, right) => (order === 'helpful' ? right.helpful - left.helpful : 0) || right.latest - left.latest);
+  const branches = useMemo(() => (lemma ? collectBranches(scoped) : allBranches), [lemma, scoped, allBranches]);
+  const visible = useMemo(
+    () =>
+      branches
+        .filter(branch => order !== 'gaps' || branch.gaps)
+        .sort((left, right) => (order === 'helpful' ? right.helpful - left.helpful : 0) || right.latest - left.latest),
+    [branches, order],
+  );
   const selected = steps.find(item => item.id === stepId);
   const parent = steps.find(item => item.id === target?.parentId);
   const focus = (id: string) => {
     const node = document.getElementById(`proof-${id}`);
     node?.focus({ preventScroll: true });
-    node?.scrollIntoView({ block: 'center' });
+    node?.scrollIntoView({ block: node.matches('.proof-branch > :first-child') ? 'start' : 'center' });
   };
   useEffect(() => {
     if (!stepId || !proof) return;
@@ -244,11 +293,12 @@ export function PublicProofRoom({
     lastGap.current = gapId;
     setCopied('');
     if ((!gapId && !reviewMap) || (reviewMap?.manuscript && reviewMap.sectionId)) return;
-    room.current?.querySelector('h1')?.focus({ preventScroll: true });
+    document.getElementById(gapId ? 'gap-heading' : 'review-heading')?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }, [
     gapId,
     !!reviewMap,
+    reviewMap?.tree,
     !!reviewMap?.atlas,
     reviewMap?.atlas === 'bottlenecks',
     !!reviewMap?.timeline,
@@ -342,6 +392,30 @@ export function PublicProofRoom({
         return !!saved.reading;
       }
       setConfirm('');
+      if (data.action === 'createSubproblem' || data.action === 'createReviewBranch') {
+        const published = saved.steps.find(
+          step =>
+            step.body &&
+            step.parentId === data.id &&
+            (data.action === 'createSubproblem'
+              ? step.subproblem?.replyId === data.replyId
+              : step.reviewBranch &&
+                step.reviewBranch.checkId === data.checkId &&
+                step.reviewBranch.condition === data.condition &&
+                step.reviewBranch.direction === data.direction),
+        );
+        if (!published) return false;
+        location.hash = gapLink(published.id);
+        return true;
+      }
+      if (
+        data.action === 'checkPremises' ||
+        data.action === 'withdrawPremiseCheck' ||
+        data.action === 'replyPremiseCheck' ||
+        data.action === 'withdrawPremiseReply' ||
+        data.action === 'withdraw'
+      )
+        return true;
       if (publishing) {
         close();
         if (data.action === 'reviewExchange') {
@@ -353,8 +427,13 @@ export function PublicProofRoom({
           });
           return;
         }
+        if (collaborating && data.action === 'reply' && data.checkId) {
+          location.hash = peerLink(String(data.parentId));
+          return;
+        }
         if (data.action === 'requestCheck' || data.action === 'claimCheck') {
-          if (data.id !== gapId) location.hash = atlasLink(base, 'bottlenecks', String(data.id));
+          if (collaborating) location.hash = peerLink(String(data.id));
+          else if (data.id !== gapId) location.hash = atlasLink(base, 'bottlenecks', String(data.id));
           return;
         }
         if (data.action === 'review' || data.action === 'recheckRevision') {
@@ -415,11 +494,30 @@ export function PublicProofRoom({
         ? tx('确认释疑', 'Resolve objection')
         : tx('保留异议', 'Maintain objection');
   const revising = target?.kind === 'revise';
+  const choices = useMemo(() => (revising && parent ? branchSources(parent, steps) : []), [revising, parent, steps]);
+  const citations = target?.branchCitations ?? [];
+  const staleCitation =
+    citations.length > branchCitationLimit || citations.some(id => !choices.some(item => item.reply.id === id));
   const objections = revising ? (parent?.reviews?.filter(openObjection) ?? []) : [];
   const selectedRefs = target?.objections ?? [];
   const selectedNotes = target?.annotationIds ?? [];
   const requesting = target?.kind === 'requestCheck';
   const checking = requesting || !!target?.checkId;
+  const originalCheck = revising && parent?.parentId && parent.checkId ? graph.byId.get(parent.parentId) : undefined;
+  const opinionStep = target?.checkId
+    ? parent
+    : originalCheck?.check && originalCheck.check.id === parent?.checkId
+      ? originalCheck
+      : undefined;
+  const opinions = opinionStep ? target?.opinions : undefined;
+  const incompleteOpinions = opinions?.some(item => !item.verdict || !item.reason.trim());
+  const opinionsChanged =
+    !!opinions &&
+    opinions.some(
+      (item, index) =>
+        item.verdict !== parent?.checkOpinions?.[index]?.verdict ||
+        item.reason.trim() !== parent?.checkOpinions?.[index]?.reason,
+    );
   const checkExpired = !!target?.checkId && (parent?.check?.id !== target.checkId || !parent.check.claimed);
   const requestExpired = requesting && !!(parent?.check || parent?.gapResolution);
   const draftHref =
@@ -432,8 +530,12 @@ export function PublicProofRoom({
           : base;
   const allowsPremises = target && !reviewing && !requesting && target.kind !== 'gap' && target.kind !== 'reference';
   const premises = allowsPremises ? (target.dependsOn ?? []) : [];
+  const lemmaUse = allowsPremises ? target.lemmaUse : undefined;
+  const incompleteLemma = lemmaUse?.conditions.some(item => !item.assumption.trim() || !item.basis.trim());
   const samePremises =
-    premises.length === (parent?.dependsOn?.length ?? 0) && premises.every(id => parent?.dependsOn?.includes(id));
+    sameLemmaUse(lemmaUse, parent?.lemmaUse) &&
+    premises.length === (parent?.dependsOn?.length ?? 0) &&
+    premises.every(id => parent?.dependsOn?.includes(id));
   const stalePremise = premises.some(id => {
     const item = graph.byId.get(id);
     return !item?.body || item.supersededBy;
@@ -455,7 +557,7 @@ export function PublicProofRoom({
       class="research-form proof-editor"
       onSubmit={event => {
         event.preventDefault();
-        if (checkExpired || requestExpired) return;
+        if (checkExpired || requestExpired || incompleteOpinions || staleCitation) return;
         if (exchange) {
           const { revision, ...turn } = exchange;
           const action = revision ? 'recheckRevision' : 'reviewExchange';
@@ -476,11 +578,21 @@ export function PublicProofRoom({
                 summary: target.summary,
                 objections: target.objections,
                 annotationIds: target.annotationIds,
+                branchCitations: citations.length ? citations : undefined,
               }
             : target.parentId
               ? { action: 'reply', parentId: target.parentId, kind: form.get('kind'), checkId: target.checkId }
               : { action: 'approach', title: form.get('title'), taskId: lemma };
-        void write({ ...action, body, reference, ...(allowsPremises ? { dependsOn: premises } : {}) }, true);
+        void write(
+          {
+            ...action,
+            body,
+            reference,
+            ...(opinions && { checkOpinions: opinions }),
+            ...(allowsPremises ? { dependsOn: premises, lemmaUse: lemmaUse ?? null } : {}),
+          },
+          true,
+        );
       }}
     >
       <fieldset disabled={busy}>
@@ -509,7 +621,14 @@ export function PublicProofRoom({
             {tx('取消', 'Cancel')}
           </button>
         </div>
-        {identity}
+        {target.prompt && (
+          <details class="writing-prompt" open>
+            <summary>{tx('研究切入点', 'Starting point')}</summary>
+            <div class="research-prose">
+              <Rich text={target.prompt[language]} />
+            </div>
+          </details>
+        )}
         {exchange ? (
           <small>
             {exchange.outcome === 'response'
@@ -546,6 +665,12 @@ export function PublicProofRoom({
           </div>
         ) : revising ? (
           <>
+            <BranchPicker
+              {...{ language, numbers }}
+              options={choices}
+              selected={citations}
+              change={branchCitations => setTarget({ ...target, branchCitations })}
+            />
             {!!parent?.annotations?.length && (
               <details class="revision-picker" open={!!selectedNotes.length}>
                 <summary>
@@ -648,10 +773,11 @@ export function PublicProofRoom({
               ))}
           </select>
         ) : (
-          <label>
-            {tx('路线标题', 'Approach title')}
+          <label class="writing-title">
+            <span class="sr-only">{tx('路线标题', 'Approach title')}</span>
             <input
               name="title"
+              placeholder={tx('路线标题', 'Approach title')}
               required
               maxLength={160}
               value={target.title ?? ''}
@@ -659,40 +785,46 @@ export function PublicProofRoom({
             />
           </label>
         )}
-        <label>
-          {requesting
-            ? tx('需要复核的问题', 'Question to check')
-            : reviewing
-              ? exchange
-                ? tx('回应或复核理由', 'Response or review rationale')
-                : tx('评议理由', 'Reasoning')
-              : revising
-                ? tx('新版推导', 'Revised argument')
-                : tx('推导或问题', 'Argument or question')}
-          <textarea
-            required
-            maxLength={requesting ? 800 : reviewing ? 2000 : 8000}
-            rows={5}
-            value={body}
-            onInput={event => setBody(event.currentTarget.value)}
-            placeholder={
-              requesting
+        <ProofWriting
+          language={language}
+          label={
+            requesting
+              ? tx('需要复核的问题', 'Question to check')
+              : reviewing
+                ? exchange
+                  ? tx('回应或复核理由', 'Response or review rationale')
+                  : tx('评议理由', 'Reasoning')
+                : revising
+                  ? tx('新版推导', 'Revised argument')
+                  : tx('推导或问题', 'Argument or question')
+          }
+          value={body}
+          onChange={setBody}
+          preview={preview}
+          onPreview={setPreview}
+          limit={requesting ? 800 : reviewing ? 2000 : 8000}
+          placeholder={
+            requesting
+              ? tx('请指出具体的等式、假设或参数范围。', 'Specify an identity, assumption or parameter range.')
+              : reviewing
                 ? tx(
-                    '请指出具体的等式、假设或参数范围。支持 $…$。',
-                    'Specify an identity, assumption or parameter range. Use $…$ for math.',
+                    '指出核查的等式、缺失的假设或具体反例。',
+                    'Identify the inference checked, missing hypothesis or counterexample.',
                   )
-                : reviewing
-                  ? tx(
-                      '指出核查的等式、缺失的假设或具体反例。支持 $…$ 和 $$…$$。',
-                      'Identify the inference checked, missing hypothesis or counterexample. Use $…$ or $$…$$ for math.',
-                    )
-                  : tx(
-                      '写出用到的假设、这一步的推导和待证明之处。支持 $…$ 和 $$…$$。',
-                      'State assumptions, your reasoning and what remains open. Use $…$ or $$…$$ for math.',
-                    )
-            }
+                : tx(
+                    '写出用到的假设、这一步的推导和待证明之处。',
+                    'State assumptions, your reasoning and what remains open.',
+                  )
+          }
+        />
+        {opinionStep && (
+          <OpinionFields
+            language={language}
+            step={opinionStep}
+            value={opinions}
+            onChange={value => setTarget({ ...target, opinions: value })}
           />
-        </label>
+        )}
         {allowsPremises && (
           <ProofPremises
             language={language}
@@ -703,40 +835,59 @@ export function PublicProofRoom({
             onChange={dependsOn => setTarget({ ...target, dependsOn })}
           />
         )}
-        {preview && (
-          <div class="research-prose research-preview">
-            <Rich text={body} />
-          </div>
+        {allowsPremises && (
+          <LemmaPicker
+            key={target.parentId ?? 'new'}
+            language={language}
+            call={call}
+            problemId={problem.id}
+            value={lemmaUse}
+            change={value => setTarget({ ...target, lemmaUse: value })}
+          />
         )}
         {!requesting && (
-          <label>
-            {tx('出处或引文（可选）', 'Source or citation (optional)')}
-            <input maxLength={1000} value={reference} onInput={event => setReference(event.currentTarget.value)} />
-          </label>
-        )}
-        {!requesting && !!problem.timeline?.length && (
-          <select
-            aria-label={tx('从文献进展引用', 'Cite from timeline')}
-            value=""
-            onChange={event => setReference(event.currentTarget.value)}
+          <details
+            class="writing-source"
+            key={target.parentId ?? 'approach'}
+            open={!!paper || !!draft?.reference || target.kind === 'reference' || (revising && !!parent?.reference)}
           >
-            <option value="" disabled>
-              {tx('从文献进展引用…', 'Cite from timeline…')}
-            </option>
-            {problem.timeline.map(item => (
-              <option key={item.arxiv} value={paperLink(item)}>
-                {item.authors} · {item.arxiv}
-                {item === citation ? ' ✓' : ''}
-              </option>
-            ))}
-          </select>
+            <summary>
+              <Icon name="book-open" />
+              {reference ? tx('已附引文', 'Citation attached') : tx('添加引文', 'Add citation')}
+              {reference && <span>{findPaper(reference)?.label[language] ?? reference}</span>}
+              <Icon name="chevron-down" />
+            </summary>
+            <div>
+              <input
+                aria-label={tx('出处或引文（可选）', 'Source or citation (optional)')}
+                placeholder={tx(
+                  '粘贴文献链接，或填写作者、书名与页码',
+                  'Paste a link or enter author, title and pages',
+                )}
+                maxLength={1000}
+                value={reference}
+                onInput={event => setReference(event.currentTarget.value)}
+              />
+              {!!problem.timeline?.length && (
+                <select
+                  aria-label={tx('从文献进展引用', 'Cite from timeline')}
+                  value=""
+                  onChange={event => setReference(event.currentTarget.value)}
+                >
+                  <option value="" disabled>
+                    {tx('从文献进展引用…', 'Cite from timeline…')}
+                  </option>
+                  {problem.timeline.map(item => (
+                    <option key={item.arxiv} value={paperLink(item)}>
+                      {item.authors} · {item.arxiv}
+                      {item === citation ? ' ✓' : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </details>
         )}
-        <small>
-          {tx(
-            `将以「${proof?.handle || handle || tx('公开署名', 'your handle')}」发布，任何人均可阅读。`,
-            `Public post by ${proof?.handle || handle || 'your handle'}. Anyone can read it.`,
-          )}
-        </small>
         {requestExpired && (
           <p role="alert">
             {tx(
@@ -748,7 +899,14 @@ export function PublicProofRoom({
         {checkExpired && (
           <p role="alert">
             {tx('本轮邀请已结束或认领已失效。', 'This request or claim is no longer active.')}{' '}
-            <button type="button" class="community-link" onClick={() => setTarget({ ...target, checkId: undefined })}>
+            <button
+              type="button"
+              class="community-link"
+              onClick={() => {
+                if (collaborating && target.parentId) location.hash = link(target.parentId);
+                start({ ...target, checkId: undefined, opinions: undefined });
+              }}
+            >
               {tx('保留文字，转为普通回应', 'Keep text as a regular reply')}
             </button>
           </p>
@@ -761,10 +919,13 @@ export function PublicProofRoom({
               : tx('无法保存草稿，离开前请复制正文。', 'Draft storage unavailable. Copy your text before leaving.')}
           </small>
         )}
-        <div class="proof-bar">
-          <button type="button" class="community-link" aria-pressed={preview} onClick={() => setPreview(!preview)}>
-            {preview ? tx('关闭预览', 'Hide preview') : tx('预览公式', 'Preview math')}
-          </button>
+        <div class="proof-bar writing-publish">
+          {identity || (
+            <strong>
+              <Icon name="user-round" /> <bdi>{proof?.handle}</bdi>
+            </strong>
+          )}
+          <small>{tx('发布后所有人可见', 'Visible to everyone after publishing')}</small>
           <button
             class="button primary"
             disabled={
@@ -772,9 +933,13 @@ export function PublicProofRoom({
               checkExpired ||
               requestExpired ||
               stalePremise ||
+              staleCitation ||
+              incompleteLemma ||
+              incompleteOpinions ||
               (!!parent && !parent.body) ||
               (reviewing && !exchange && !target.verdict) ||
-              (revising && (!target.summary?.trim() || (body.trim() === parent?.body && samePremises)))
+              (revising &&
+                (!target.summary?.trim() || (body.trim() === parent?.body && samePremises && !opinionsChanged)))
             }
           >
             <Icon name="send" />
@@ -915,7 +1080,7 @@ export function PublicProofRoom({
                 <article key={key} id={`review-${step.id}-${review.author.id}`} tabIndex={-1} data-mine={review.mine}>
                   <div class="proof-byline">
                     <strong data-verdict={review.verdict}>{reviewLabel(review, language)}</strong>
-                    <a class="proof-author" href={playerLink(review.author.id)}>
+                    <a class="proof-author" href={researcherLink(review.author.id)}>
                       <bdi>{review.author.name}</bdi>
                     </a>
                     <time dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString(language)}</time>
@@ -928,7 +1093,7 @@ export function PublicProofRoom({
                     <section class="review-turn" key={entry.id} tabIndex={-1} data-outcome={entry.outcome}>
                       <div class="proof-byline">
                         <strong>{exchangeLabel(entry.outcome, language)}</strong>
-                        <a class="proof-author" href={playerLink(entry.author.id)}>
+                        <a class="proof-author" href={researcherLink(entry.author.id)}>
                           <bdi>{entry.author.name}</bdi>
                         </a>
                         <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleDateString(language)}</time>
@@ -1010,23 +1175,38 @@ export function PublicProofRoom({
     );
   };
 
-  const revise = (step: ProofStep, annotationId?: string) => {
+  const revise = (step: ProofStep, annotationId?: string, citation?: string) => {
+    const retained = branchSources(step, steps)
+      .filter(({ reply }) => step.branchCitations?.includes(reply.id))
+      .map(({ reply }) => reply.id);
     setBody(step.body);
     setReference(step.reference ?? '');
     start({
       kind: 'revise',
       parentId: step.id,
       dependsOn: step.dependsOn,
+      lemmaUse: step.lemmaUse,
+      opinions: step.checkOpinions,
       annotationIds: annotationId ? [annotationId] : undefined,
+      branchCitations: citation && !retained.includes(citation) ? [...retained, citation] : retained,
     });
   };
   const reviseButton = (step: ProofStep) =>
-    signed && step.mine && !target && !step.supersededBy && reviewStatus(step) ? (
+    signed && step.mine && !step.joint && !target && !step.supersededBy && reviewStatus(step) ? (
       <button class="community-link" disabled={busy} onClick={() => revise(step)}>
         <Icon name="square-pen" /> {tx('修订推导', 'Revise argument')}
       </button>
     ) : null;
 
+  const branchParent = gap?.step.reviewBranch && gap.step.parentId ? graph.byId.get(gap.step.parentId) : undefined;
+  const destinationStep = branchParent?.supersededBy ? graph.byId.get(branchParent.supersededBy) : branchParent;
+  const citable = useMemo(
+    () =>
+      destinationStep?.mine && destinationStep.body && !destinationStep.joint && reviewStatus(destinationStep)
+        ? new Set(branchSources(destinationStep, steps).map(item => item.reply.id))
+        : undefined,
+    [destinationStep, steps],
+  );
   const renderStep = (step: ProofStep) => {
     const number = numbers.get(step.id);
     const reply = !gapId && step.parentId;
@@ -1046,9 +1226,21 @@ export function PublicProofRoom({
           </a>
           {step.body && (
             <>
-              <a class="proof-author" href={playerLink(step.author.id)}>
+              <a class="proof-author" href={researcherLink(step.author.id)}>
+                <span class="author-initial" aria-hidden="true">
+                  {Array.from(step.author.name.trim())[0]?.toUpperCase()}
+                </span>
                 <bdi>{step.author.name}</bdi>
               </a>
+              {step.joint && (
+                <>
+                  <span aria-hidden="true">×</span>
+                  <a class="proof-author" href={researcherLink(step.joint.coauthor.id)}>
+                    <bdi>{step.joint.coauthor.name}</bdi>
+                  </a>
+                  <strong>{tx('联合署名', 'Joint work')}</strong>
+                </>
+              )}
               {step.checkId && <strong>{tx('独立复核', 'Independent check')}</strong>}
               <strong>
                 {step.originalId
@@ -1056,7 +1248,9 @@ export function PublicProofRoom({
                   : step.kind === 'approach'
                     ? tx('证明路线', 'Approach')
                     : step.kind === 'gap'
-                      ? tx('论证缺口', 'Gap')
+                      ? step.subproblem || step.reviewBranch
+                        ? tx('研究子问题', 'Research question')
+                        : tx('论证缺口', 'Gap')
                       : kinds[step.kind]}
               </strong>
             </>
@@ -1067,6 +1261,11 @@ export function PublicProofRoom({
             </a>
           )}
           {!gapId && step.taskId && <a href={lemmaLink(step.taskId)}>{step.taskId}</a>}
+          {!gapId && !lemma && !target && roots.get(step.id) === step.id && (
+            <a class="approach-history" href={timelineLink(base, undefined, step.id)}>
+              <Icon name="clock-3" /> {tx('路线进展', 'Approach history')}
+            </a>
+          )}
           <time dateTime={step.createdAt}>
             {new Date(step.createdAt).toLocaleString(language, { dateStyle: 'short', timeStyle: 'short' })}
           </time>
@@ -1075,22 +1274,74 @@ export function PublicProofRoom({
           <p class="lesson-meta">{tx('这一步已撤回。', 'This step was withdrawn.')}</p>
         ) : (
           <>
-            {step.title && <h4>{step.title}</h4>}
+            {step.title && (
+              <h4>
+                {step.subproblem || step.reviewBranch ? (
+                  <a href={gapLink(step.id)}>
+                    <Rich inline text={step.title} />
+                  </a>
+                ) : (
+                  <Rich inline text={step.title} />
+                )}
+              </h4>
+            )}
             {step.changeSummary && <p class="revision-note">{step.changeSummary}</p>}
+            <BranchCredits {...{ language, base, numbers, step }} byId={graph.byId} />
+            {step.joint && (
+              <details class="joint-attribution">
+                <summary>{tx('作者贡献', 'Author contributions')}</summary>
+                <p>
+                  <bdi>{step.author.name}</bdi> · {step.joint.contributions[0]}
+                </p>
+                <p>
+                  <bdi>{step.joint.coauthor.name}</bdi> · {step.joint.contributions[1]}
+                </p>
+              </details>
+            )}
             <div class="research-prose">
               <Rich text={step.body} />
             </div>
             {source(step)}
+            <ReviewBranches
+              {...{ language, base, numbers }}
+              branches={activity?.reviewBranches.get(step.id)}
+              parent={step}
+              compact
+            />
+            <OpinionRecord
+              step={step}
+              parent={step.parentId ? graph.byId.get(step.parentId) : undefined}
+              language={language}
+            />
+            <LemmaCitation
+              problemId={problem.id}
+              step={step}
+              language={language}
+              collaboration={step.supersededBy ? undefined : base + '@collaboration-' + step.id}
+            />
             <div class="proof-actions">
               {!!step.annotations?.length && (
                 <a href={manuscriptLink(base, roots.get(step.id), step.id, step.annotations.at(-1)?.id)}>
                   {tx('同行批注', 'Annotations')} · {step.annotations.length}
                 </a>
               )}
-              {step.check && (
-                <a href={step.kind === 'gap' ? gapLink(step.id) : atlasLink(base, 'bottlenecks', step.id)}>
-                  {tx('查看协作复核', 'View check request')}
+              {!gapId &&
+              !lemma &&
+              onPaperActivity &&
+              !step.supersededBy &&
+              step.kind !== 'reference' &&
+              (!step.gapResolution || step.check) &&
+              !target ? (
+                <a href={peerLink(step.id)}>
+                  <Icon name="users" />
+                  {step.check ? tx('查看协作复核', 'View check request') : tx('邀请复核', 'Request check')}
                 </a>
+              ) : (
+                step.check && (
+                  <a href={step.kind === 'gap' ? gapLink(step.id) : atlasLink(base, 'bottlenecks', step.id)}>
+                    {tx('查看协作复核', 'View check request')}
+                  </a>
+                )
               )}
               {!!step.dependsOn?.length && (
                 <a href={reviewLink(base, 'all', step.id)}>
@@ -1107,11 +1358,23 @@ export function PublicProofRoom({
                 </a>
               )}
               {reviseButton(step)}
+              {signed && !target && destinationStep && citable?.has(step.id) && (
+                <button
+                  type="button"
+                  class="merge-start"
+                  disabled={busy}
+                  onClick={() => revise(destinationStep, undefined, step.id)}
+                >
+                  <Icon name="git-branch" /> {tx('引用并修订', 'Cite and revise')} #{numbers.get(destinationStep.id)}
+                </button>
+              )}
               {step.kind === 'gap' && onPaperActivity && (
                 <a href={gapLink(step.id)}>
                   {step.gapResolution
                     ? tx('提出者已确认回应', 'Reply confirmed by questioner')
-                    : tx('查看缺口讨论', 'Discuss this gap')}{' '}
+                    : step.subproblem || step.reviewBranch
+                      ? tx('参与讨论', 'Discuss this question')
+                      : tx('查看缺口讨论', 'Discuss this gap')}{' '}
                   <Icon name="arrow-right" />
                 </a>
               )}
@@ -1188,9 +1451,14 @@ export function PublicProofRoom({
       editing={!!target}
       editor={checking && target?.parentId === step.id && editor}
       gapThread={gapId === step.id}
+      collaborating={collaborating}
+      reviewBranchId={step.id === collaborationId ? reviewBranchId : undefined}
       identity={identity}
+      write={write}
+      refresh={() => setRevision(value => value + 1)}
+      branches={activity?.reviewBranches.get(step.id)}
       start={(checkId, kind = 'step') => {
-        if (gapId !== step.id) location.hash = atlasLink(base, 'bottlenecks', step.id);
+        if (!collaborating && gapId !== step.id) location.hash = atlasLink(base, 'bottlenecks', step.id);
         start({ kind: checkId ? kind : 'requestCheck', parentId: step.id, checkId });
       }}
       act={action => void write({ action, id: step.id, checkId: step.check?.id }, action === 'claimCheck')}
@@ -1202,6 +1470,7 @@ export function PublicProofRoom({
       {error &&
         (!target ||
           reviewMap?.timeline ||
+          reviewMap?.tree ||
           reviewMap?.manuscript ||
           reviewMap?.notes ||
           reviewMap?.consensus ||
@@ -1215,6 +1484,29 @@ export function PublicProofRoom({
         )}
     </>
   );
+  if (collaborating) {
+    return (
+      <section class="proof-room peer-room" ref={room} aria-label={tx('同行协作', 'Collaborate')}>
+        {loadState}
+        {proof && (
+          <ProofCollaboration
+            {...{ language, problem, base, steps, numbers, signed, busy, call }}
+            handle={proof.handle}
+            selected={collaborationId}
+            panel={checkPanel}
+            signIn={signIn}
+            draft={target && !checking ? (target.parentId ? draftHref : link('discussion')) : undefined}
+            editing={checking ? target?.parentId : undefined}
+            refresh={() => setRevision(value => value + 1)}
+            begin={() => {
+              location.hash = link('discussion');
+              start({ kind: 'step' });
+            }}
+          />
+        )}
+      </section>
+    );
+  }
   if (reviewMap) {
     const draft = target && {
       href: draftHref,
@@ -1222,25 +1514,17 @@ export function PublicProofRoom({
     };
     return (
       <section class="proof-room review-map" ref={room} aria-labelledby="review-heading">
-        <header class="gap-nav">
-          <a href={base}>
-            <Icon name="arrow-left" /> {tx('研究地图', 'Research map')}
-          </a>
-          <h1 id="review-heading" tabIndex={-1}>
-            <a href={base}>{problem.title[language]}</a>
-          </h1>
-          {reviewMap.atlas === 'bottlenecks' ? (
-            <a href={link('atlas')}>{tx('全题证明图谱', 'Proof atlas')}</a>
-          ) : reviewMap.atlas ? (
-            <a href={link('reviews')}>{tx('争议地图', 'Review map')}</a>
-          ) : (
-            <a href={link('atlas')}>{tx('全题证明图谱', 'Proof atlas')}</a>
-          )}
-          <a href={link('gaps')}>
-            <Icon name="message-circle-question" /> {tx('论证缺口', 'Proof gaps')}
-          </a>
-        </header>
         {loadState}
+        {proof && activity && reviewMap.tree && (
+          <ProofQuestionTree
+            {...{ problem, language, base, graph, numbers, source, tracking }}
+            branches={allBranches}
+            activity={activity}
+            filter={reviewMap.tree}
+            selected={reviewMap.id}
+            draft={draft?.href}
+          />
+        )}
         {proof && activity && reviewMap.atlas === 'bottlenecks' && (
           <ProofBottlenecks
             language={language}
@@ -1286,6 +1570,7 @@ export function PublicProofRoom({
             key={JSON.stringify([problem.id, reviewMap.id, reviewMap.bulletin, language])}
             call={call}
             signed={signed}
+            proofOwner={proofOwner}
             steps={steps}
             language={language}
             base={base}
@@ -1364,6 +1649,7 @@ export function PublicProofRoom({
         {proof &&
           activity &&
           !reviewMap.atlas &&
+          !reviewMap.tree &&
           !reviewMap.timeline &&
           !reviewMap.manuscript &&
           !reviewMap.notes &&
@@ -1382,9 +1668,16 @@ export function PublicProofRoom({
               source={source}
               reviews={step => (
                 <>
-                  {renderReviews(step)}
-                  {reviseButton(step)}
+                  <PremiseRecheck
+                    key={step.id}
+                    subproblems={activity?.subproblems}
+                    {...{ step, language, base, graph, numbers, signed, busy, write, identity }}
+                    editing={!!target}
+                    revise={reviseButton(step)}
+                    refresh={() => setRevision(value => value + 1)}
+                  />
                   {revising && target.parentId === step.id && editor}
+                  {renderReviews(step)}
                 </>
               )}
               draft={draft}
@@ -1395,8 +1688,17 @@ export function PublicProofRoom({
   }
   if (gapId) {
     const original = steps.find(item => item.id === gap?.step.parentId);
+    const question = gap?.step.subproblem || gap?.step.reviewBranch;
+    const citing = gap?.step.reviewBranch
+      ? steps
+          .filter(item => item.body && item.branchCitations?.some(id => graph.byId.get(id)?.parentId === gapId))
+          .reverse()
+      : [];
     const showCheck =
-      !!gap?.step.check || (checking && target?.parentId === gapId) || (!target && !gap?.step.gapResolution);
+      !!activity?.reviewBranches.has(gapId) ||
+      !!gap?.step.check ||
+      (checking && target?.parentId === gapId) ||
+      (!target && !gap?.step.gapResolution);
     const sharing = `gap-${gapId}`;
     const editing = target?.parentId === gapId;
     return (
@@ -1405,9 +1707,11 @@ export function PublicProofRoom({
           <a href={link('gaps')}>
             <Icon name="arrow-left" /> {tx('全部缺口', 'All gaps')}
           </a>
-          <h1 id="gap-heading" tabIndex={-1}>
-            <a href={base}>{problem.title[language]}</a>
-          </h1>
+          {question && (
+            <a href={treeLink(base, 'all', gapId)}>
+              <Icon name="git-branch" /> {tx('研究问题树', 'Question tree')}
+            </a>
+          )}
           {gap && (
             <button onClick={() => void copy(sharing)}>
               <Icon name={copied === sharing ? 'check' : 'copy'} />
@@ -1430,13 +1734,39 @@ export function PublicProofRoom({
               base={base}
               numbers={numbers}
               gap={gap}
+              byId={graph.byId}
               parent={original}
               source={source}
             >
               {!signed ? (
                 <a href={signIn} class="gap-respond">
-                  {tx('登录回应缺口', 'Sign in to reply')}
+                  {question ? tx('登录参与讨论', 'Sign in to contribute') : tx('登录回应缺口', 'Sign in to reply')}
                 </a>
+              ) : !target && question ? (
+                <div class="subproblem-actions">
+                  {gap.step.reviewBranch && !gap.step.gapResolution && (
+                    <a class="gap-respond" href={peerLink(gapId)}>
+                      <Icon name="users" /> {tx('邀请同行', 'Invite peers')}
+                    </a>
+                  )}
+                  <button class="gap-respond" disabled={busy} onClick={() => start({ parentId: gapId, kind: 'step' })}>
+                    <Icon name="square-pen" /> {tx('写出论证', 'Give an argument')}
+                  </button>
+                  <button
+                    class="gap-respond"
+                    disabled={busy}
+                    onClick={() => start({ parentId: gapId, kind: 'counterexample' })}
+                  >
+                    {tx('提出反例', 'Propose a counterexample')}
+                  </button>
+                  <button
+                    class="gap-respond"
+                    disabled={busy}
+                    onClick={() => start({ parentId: gapId, kind: 'reference' })}
+                  >
+                    {kinds.reference}
+                  </button>
+                </div>
               ) : !target ? (
                 <button class="gap-respond" disabled={busy} onClick={() => start({ parentId: gapId, kind: 'step' })}>
                   <Icon name="corner-down-left" /> {tx('回应缺口', 'Reply to this gap')}
@@ -1451,12 +1781,13 @@ export function PublicProofRoom({
                 </a>
               ) : null}
             </ProofGapLead>
+            <CitingRevisions {...{ language, base, numbers }} versions={citing} />
             {(showCheck || !!impact.length) && (
               <section class="gap-collaboration" aria-label={tx('缺口协作', 'Gap collaboration')}>
                 {showCheck && (
                   <div>
                     {checkPanel(gap.step)}
-                    {!gap.step.gapResolution && !target && (
+                    {!question && !gap.step.gapResolution && !target && (
                       <p>
                         {impact.length
                           ? tx(
@@ -1486,13 +1817,16 @@ export function PublicProofRoom({
                 )}
               </section>
             )}
-            {original && renderReviews(original)}
-            {original?.supersededBy && (
+            {!question && original && renderReviews(original)}
+            {!question && original?.supersededBy && (
               <a class="community-link" href={reviewLink(base, 'all', original.supersededBy)}>
                 {tx('这条缺口针对旧版，查看最新推导', 'This gap concerns an earlier version. View latest')}
               </a>
             )}
-            {revising && original && target.parentId === original.id && editor}
+            {revising &&
+              original &&
+              (target.parentId === original.id || target.parentId === destinationStep?.id) &&
+              editor}
             <section class="gap-responses" aria-labelledby="responses-title">
               {editing && !checking && editor}
               <h2 id="responses-title">
@@ -1504,6 +1838,11 @@ export function PublicProofRoom({
                     {tx('查看提出者的确认理由', 'Read the confirmation')} · #
                     {numbers.get(gap.step.gapResolution.replyId)} ↓
                   </button>
+                ) : question ? (
+                  tx(
+                    '请围绕子问题的假设和结论讨论。提出者确认回应不代表原推导成立。',
+                    'Discuss the hypotheses and claim here. Confirmation by the questioner does not validate the original argument.',
+                  )
                 ) : gap.replies.length ? (
                   tx(
                     '已有回应，待缺口提出者确认。',
@@ -1526,66 +1865,146 @@ export function PublicProofRoom({
 
   const starts = lemma
     ? (problem.startingPoints?.filter(point => point.focus?.id === lemma) ?? [])
-    : (problem.startingPoints ?? [{ title: undefined, question: problem.direction }]);
+    : problem.startingPoints?.length
+      ? problem.startingPoints
+      : [{ title: undefined, question: problem.direction, focus: undefined }];
+  const summary = active.length
+    ? tx(
+        `${people} 人参与 · ${branches.length} 条路线 · ${active.length} 条贡献`,
+        `${people} contributor${people === 1 ? '' : 's'} · ${branches.length} approach${branches.length === 1 ? '' : 'es'} · ${active.length} contribution${active.length === 1 ? '' : 's'}`,
+      )
+    : tx('还没有公开推导。', 'No contributions yet.');
+  const mainDiscussion = !lemma && !showGaps && !overview && !hidden && !!onPaperActivity;
+  const opening = proof && !active.length && !target && !lemma && !showGaps && !overview && !hidden;
+  const createApproach = !signed ? (
+    <a class="button primary" href={signIn}>
+      {tx('登录参与共证', 'Sign in to contribute')}
+    </a>
+  ) : (
+    !target && (
+      <button class="button primary" disabled={!proof || busy} onClick={() => start({ kind: 'step' })}>
+        <Icon name="plus" />
+        {lemma
+          ? tx('写研究笔记', 'Write a note')
+          : opening
+            ? tx('发起首条路线', 'Start the first approach')
+            : tx('发起路线', 'New approach')}
+      </button>
+    )
+  );
+  const reload = (
+    <button
+      disabled={busy}
+      aria-label={tx('刷新共证', 'Refresh contributions')}
+      title={tx('刷新共证', 'Refresh contributions')}
+      onClick={() => setRevision(value => value + 1)}
+    >
+      <Icon name="refresh-cw" />
+      {opening && <span>{tx('刷新讨论', 'Refresh')}</span>}
+    </button>
+  );
+  const ideas = (
+    <div class="origin-list">
+      {starts.map((point, index) => (
+        <section class="proof-origin" key={point.question.en}>
+          {starts.length > 1 && (
+            <span class="origin-number" aria-hidden="true">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+          )}
+          <div>
+            {point.title ? (
+              <h4>{point.title[language]}</h4>
+            ) : (
+              !opening && <h4>{tx('研究切入点', 'A possible direction')}</h4>
+            )}
+            <div class="research-prose">
+              <Rich text={point.question[language]} />
+            </div>
+            <div class="origin-actions">
+              {signed && !target && (
+                <button
+                  class="community-link"
+                  disabled={busy}
+                  onClick={() => start({ kind: 'step', title: point.title?.[language], prompt: point.question })}
+                >
+                  <Icon name="square-pen" />
+                  {tx('沿此思路写推导', 'Develop this approach')}
+                </button>
+              )}
+              {point.focus && !lemma && onPaperActivity && (
+                <a href={lemmaLink(point.focus.id)}>
+                  {point.focus.id} · {point.focus.label[language]} <Icon name="arrow-right" />
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+  const orders = [
+    ['active', tx('最近活跃', 'Recently active')],
+    ['helpful', tx('最多启发', 'Most helpful')],
+    ['gaps', tx('含缺口的路线', 'With gaps')],
+  ] as const;
   const discussion = (
-    <section class="proof-room" ref={room} tabIndex={-1} aria-label={tx('多人共证', 'Collaborative proof')}>
-      <header class="proof-bar">
-        <h3>
-          <Icon name="git-branch" />
-          {lemma ? tx(`${lemma} · 引理讨论`, `${lemma} · Discussion`) : tx('多人共证', 'Collaborative proof')}
-        </h3>
-        {!signed ? (
-          <a class="button primary" href={signIn}>
-            {tx('登录参与共证', 'Sign in to contribute')}
+    <section
+      class="proof-room"
+      data-forum={mainDiscussion ? 'true' : undefined}
+      hidden={overview || hidden}
+      ref={room}
+      tabIndex={-1}
+      aria-label={tx('多人共证', 'Collaborative proof')}
+    >
+      {mainDiscussion && !!proof && !opening && <DiscussionContext {...{ problem, language }} />}
+      {!opening && !(mainDiscussion && target && !target.parentId) && (
+        <header class="proof-bar discussion-bar">
+          {lemma && <h3>{tx(`${lemma} · 引理讨论`, `${lemma} · Discussion`)}</h3>}
+          {proof && (
+            <div class="proof-stats">
+              <span>{summary}</span>
+              <div class="discussion-status">
+                {!onPaperActivity && !lemma && !!steps.length && (
+                  <>
+                    <a class="community-link" href={manuscriptLink(base)}>
+                      {tx('共证手稿', 'Manuscript')} →
+                    </a>
+                    <a class="community-link" href={link('timeline')}>
+                      {tx('研究进展时间线', 'Research timeline')} →
+                    </a>
+                  </>
+                )}
+                {!lemma && tracking.unread.size > 0 && (
+                  <a class="community-link" href={timelineLink(base, { category: 'all', oldest: false, unread: true })}>
+                    {tx(`${tracking.unread.size} 条未读`, `${tracking.unread.size} unread`)}
+                  </a>
+                )}
+
+                {!!active.length && <small>{tx('公开推导待核查', 'Arguments await verification')}</small>}
+                {reload}
+              </div>
+            </div>
+          )}
+          {createApproach}
+        </header>
+      )}
+      {lemma &&
+        (paper ? (
+          <a href={lemmaLink(lemma)}>
+            <Icon name="network" /> {tx('查看引理', 'View lemma')} {lemma}
           </a>
         ) : (
-          !target && (
-            <button class="button primary" disabled={!proof || busy} onClick={() => start({ kind: 'step' })}>
-              <Icon name="plus" />
-              {lemma ? tx('写研究笔记', 'Write a note') : tx('发起路线', 'New approach')}
-            </button>
-          )
-        )}
-      </header>
-      {lemma && <a href={base}>{tx('查看全题讨论', 'View all discussions')}</a>}
+          <a href={link('discussion')}>{tx('查看全题讨论', 'View all discussions')}</a>
+        ))}
       {loadState}
       {proof && (
         <>
-          <div class="proof-stats">
-            <span>
-              {tx(
-                `${people} 人参与 · ${branches.length} 条路线 · ${active.length} 条贡献`,
-                `${people} contributor${people === 1 ? '' : 's'} · ${branches.length} approach${branches.length === 1 ? '' : 'es'} · ${active.length} contribution${active.length === 1 ? '' : 's'}`,
-              )}
-            </span>
-            {!lemma && (
-              <>
-                <a class="community-link" href={manuscriptLink(base)}>
-                  {tx('共证手稿', 'Manuscript')} →
-                </a>
-                <a class="community-link" href={link('timeline')}>
-                  {tx('研究进展时间线', 'Research timeline')} →
-                </a>
-              </>
-            )}
-            {!lemma && tracking.unread.size > 0 && (
-              <a class="community-link" href={timelineLink(base, { category: 'all', oldest: false, unread: true })}>
-                {tx(`关注的路线 · ${tracking.unread.size} 条未读`, `Following · ${tracking.unread.size} unread`)}
-              </a>
-            )}
-            <button
-              disabled={busy}
-              aria-label={tx('刷新共证', 'Refresh contributions')}
-              onClick={() => setRevision(value => value + 1)}
-            >
-              <Icon name="refresh-cw" />
-            </button>
-          </div>
-          <p class="lesson-meta">
-            {tx('公开讨论中的推导均待核查。', 'Contributions are public and await verification.')}
-          </p>
+          {opening && <DiscussionOpening {...{ problem, language, ideas, reload }} action={createApproach} />}
           {stepId && !selected?.body && (
-            <p role="status">{tx('此步骤已撤回或不存在。', 'Step unavailable or withdrawn.')}</p>
+            <p class="step-unavailable" role="status">
+              {tx('此步骤已撤回或不存在。', 'Step unavailable or withdrawn.')}
+            </p>
           )}
           {paper && (
             <aside class="proof-paper">
@@ -1598,53 +2017,81 @@ export function PublicProofRoom({
             </aside>
           )}
           {target && !target.parentId && editor}
-          <details
-            class="proof-starts"
-            hidden={!starts.length}
-            open={!showGaps && !active.length && !target && !!starts.length}
-          >
-            <summary>{tx('可讨论的问题 · 编辑建议', 'Questions for discussion · Editorial suggestions')}</summary>
-            {starts.map(point => (
-              <div class="proof-origin" key={point.question.en}>
-                {point.title && <h4>{point.title[language]}</h4>}
-                <div class="research-prose">
-                  <Rich text={point.question[language]} />
+          {!opening && ((!target && starts.length > 0) || active.length > 0) && (
+            <div class="discussion-controls">
+              {!!active.length && (
+                <div class="proof-sort">
+                  {orders.map(([key, label]) => (
+                    <button key={key} aria-pressed={order === key} disabled={!!target} onClick={() => setOrder(key)}>
+                      {label}
+                    </button>
+                  ))}
+                  <label>
+                    <Icon name="sliders-horizontal" />
+                    {orders.find(([key]) => key === order)?.[1]}
+                    <Icon name="chevron-down" />
+                    <select
+                      aria-label={tx('路线排序与筛选', 'Order and filter approaches')}
+                      disabled={!!target}
+                      value={order}
+                      onChange={event => setOrder(event.currentTarget.value)}
+                    >
+                      {orders.map(([key, label]) => (
+                        <option value={key} key={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
-                {signed && !target && (
-                  <button
-                    class="community-link"
-                    onClick={() => start({ kind: 'step', title: point.title?.[language] })}
-                  >
-                    <Icon name="git-branch-plus" />
-                    {tx('从这里发起', 'Start here')}
-                  </button>
-                )}
-              </div>
-            ))}
-          </details>
+              )}
+              {!!starts.length && !target && (
+                <button
+                  type="button"
+                  class="community-link idea-toggle"
+                  aria-expanded={showIdeas}
+                  onClick={() => setShowIdeas(previous => !previous)}
+                >
+                  <Icon name="route" />
+                  {tx('研究思路', 'Suggested approaches')} <Icon name={showIdeas ? 'chevron-up' : 'chevron-down'} />
+                </button>
+              )}
+            </div>
+          )}
+          {!opening && !target && showIdeas && ideas}
           {!!active.length && (
             <>
-              <div class="proof-sort">
-                {(
-                  [
-                    ['active', tx('最近活跃', 'Recently active')],
-                    ['helpful', tx('最多启发', 'Most helpful')],
-                    ['gaps', tx('含缺口的路线', 'With gaps')],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button key={key} aria-pressed={order === key} disabled={!!target} onClick={() => setOrder(key)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
               {!visible.length && (
                 <p class="community-empty">{tx('还没有标注缺口的路线。', 'No gaps have been flagged.')}</p>
               )}
-              {visible.map(branch => (
-                <div key={branch.entries[0]!.id} class="proof-branch">
-                  {branch.entries.map(renderStep)}
+              {!!visible.length && (
+                <div class="proof-reading">
+                  {(visible.length > 1 || visible[0]!.entries.length > 1) && (
+                    <ProofApproaches
+                      language={language}
+                      branches={visible}
+                      numbers={numbers}
+                      unread={tracking.counts}
+                    />
+                  )}
+                  <div class="proof-stream">
+                    {visible.map(branch => {
+                      const root = branch.entries[0]!;
+                      return (
+                        <section
+                          key={root.id}
+                          class="proof-branch"
+                          id={`approach-${root.id}`}
+                          tabIndex={-1}
+                          aria-label={tx(`证明路线 #${numbers.get(root.id)}`, `Approach #${numbers.get(root.id)}`)}
+                        >
+                          {branch.entries.map(renderStep)}
+                        </section>
+                      );
+                    })}
+                  </div>
                 </div>
-              ))}
+              )}
             </>
           )}
         </>
@@ -1653,6 +2100,23 @@ export function PublicProofRoom({
   );
   return (
     <>
+      {overview && proof && (
+        <a class="discussion-entry" href={link('discussion')}>
+          <Icon name="message-square-text" />
+          <span>
+            <strong>{tx('共证讨论', 'Discussion')}</strong>
+            <span>
+              {active.length
+                ? summary
+                : tx(
+                    '从一个问题或一条候选引理发起首条路线。',
+                    'Start the first approach with a question or a proposed lemma.',
+                  )}
+            </span>
+          </span>
+          <Icon name="arrow-right" />
+        </a>
+      )}
       {showGaps && activity && (
         <ProofGaps
           language={language}

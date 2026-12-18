@@ -1,9 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ProofStep } from '../communityTypes';
-import { playerLink } from './CommunityRatings';
+import { researcherLink } from './ResearchProfile';
+import { directionName, reviewBranchSource, subproblemSource } from './gapChecks';
 import type { LiteratureBranch } from './goldbachSources';
 import type { ProofGap } from './paperDiscussions';
+import { reviewLink, treeLink } from './proofReviews';
 import { Rich } from './richText';
 import { Icon } from './ui/Icon';
 
@@ -66,18 +68,23 @@ function ReadingPrompt({
 
 type LeadProps = Pick<Props, 'language' | 'base' | 'numbers'> & {
   gap: ProofGap;
+  byId: ReadonlyMap<string, ProofStep>;
   parent?: ProofStep;
   source: (step: ProofStep) => ComponentChildren;
   children: ComponentChildren;
 };
 
-export function ProofGapLead({ language, base, numbers, gap, parent, source, children }: LeadProps) {
+export function ProofGapLead({ language, base, numbers, gap, byId, parent, source, children }: LeadProps) {
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const { step, paper } = gap;
+  const branch = step.reviewBranch;
+  const question = step.subproblem || branch;
+  const origin = branch ? reviewBranchSource(step, byId) : subproblemSource(step, byId);
+  const premise = step.subproblem && byId.get(step.subproblem.premiseId);
   const [expanded, setExpanded] = useState(false);
   const long = parent && (parent.body.length > 320 || parent.body.split('\n').length > 6);
   const author = (entry: ProofStep) => (
-    <a href={playerLink(entry.author.id)}>
+    <a href={researcherLink(entry.author.id)}>
       <bdi>{entry.author.name}</bdi>
     </a>
   );
@@ -86,11 +93,21 @@ export function ProofGapLead({ language, base, numbers, gap, parent, source, chi
       <article class="gap-question">
         <div class="gap-credit">
           <h2>
-            {tx('论证缺口', 'Proof gap')} #{numbers.get(step.id)}
+            {branch
+              ? directionName(branch.direction, language)
+              : question
+                ? tx('研究子问题', 'Research question')
+                : tx('论证缺口', 'Proof gap')}{' '}
+            #{numbers.get(step.id)}
           </h2>
           {author(step)}
           <time dateTime={step.createdAt}>{new Date(step.createdAt).toLocaleDateString(language)}</time>
         </div>
+        {question && step.title && (
+          <h3 class="subproblem-title">
+            <Rich inline text={step.title} />
+          </h3>
+        )}
         <div class="research-prose">
           <Rich text={step.body} />
         </div>
@@ -109,47 +126,122 @@ export function ProofGapLead({ language, base, numbers, gap, parent, source, chi
         {children}
       </article>
       <aside class="gap-context">
-        <div class="gap-credit">
-          <h2>{tx('原推导', 'Parent step')}</h2>
-          {parent?.body && (
-            <>
-              <a href={`${base}@${parent.id}`}>
-                #{numbers.get(parent.id)} <Icon name="arrow-up-right" />
-              </a>
-              {author(parent)}
-            </>
-          )}
-        </div>
-        {parent?.body ? (
+        {question ? (
           <>
-            {parent.title && <h3>{parent.title}</h3>}
-            <div class="research-prose" id="gap-parent-body" data-collapsed={long && !expanded}>
-              <Rich text={parent.body} />
+            <div class="gap-credit">
+              <h2>
+                {branch
+                  ? tx('联合复核 · 条件 ', 'Joint review · Condition ') + (branch.condition + 1)
+                  : tx('分歧来自哪里？', 'Origin of the question')}
+              </h2>
+              {origin?.state === 'current' && (
+                <a href={researcherLink(origin.author.id)}>
+                  <bdi>{origin.author.name}</bdi>
+                </a>
+              )}
             </div>
-            {long && (
-              <button
-                class="community-link"
-                aria-controls="gap-parent-body"
-                aria-expanded={expanded}
-                onClick={() => setExpanded(!expanded)}
-              >
-                {expanded ? tx('收起推导', 'Show less') : tx('展开完整推导', 'Read full argument')}
-                <Icon name={expanded ? 'chevron-up' : 'chevron-down'} />
-              </button>
-            )}
-            {source(parent)}
-            {parent.kind === 'gap' && (
-              <a class="community-link" href={`${base}@gap-${parent.id}`}>
-                {tx('查看上一级缺口', 'Open parent gap')} <Icon name="arrow-right" />
-              </a>
-            )}
+            <div class="research-prose">
+              {origin?.state === 'current' ? (
+                <Rich text={origin.condition} />
+              ) : origin?.state === 'stale' ? (
+                branch ? (
+                  tx(
+                    '原复核已结束，或推导、意见已有变化。此分支可继续独立讨论。',
+                    'The review ended or its argument or finding changed. This branch remains open for discussion.',
+                  )
+                ) : (
+                  tx(
+                    '原推导或前提已有变化。子问题保留原陈述，供独立讨论。',
+                    'The argument or its premises changed. The question remains open for independent discussion.',
+                  )
+                )
+              ) : (
+                tx(
+                  '原分歧已不可见。子问题仍可独立讨论。',
+                  'The original concern is unavailable. The question can still be discussed independently.',
+                )
+              )}
+            </div>
+            <nav class="subproblem-sources" aria-label={tx('回到原讨论', 'Back to the discussion')}>
+              {parent?.body ? (
+                <a href={branch ? base + '@' + parent.id : reviewLink(base, 'all', parent.id)}>
+                  {branch ? tx('原文', 'Original post') : tx('原推导与评议', 'Argument and reviews')} #
+                  {numbers.get(parent.id)} ↗
+                </a>
+              ) : (
+                <span>{tx('原推导不可用', 'Argument unavailable')}</span>
+              )}
+              {branch ? (
+                origin?.state === 'current' &&
+                parent && (
+                  <>
+                    <a href={base + '@collaboration-' + parent.id + '/' + step.id}>
+                      {tx('返回联合复核', 'Return to joint review')} ↗
+                    </a>
+                    <a href={base + '@' + branch.findingId}>
+                      {tx('复核意见', 'Review finding')} #{numbers.get(branch.findingId)} ↗
+                    </a>
+                  </>
+                )
+              ) : premise?.body ? (
+                <a href={reviewLink(base, 'all', premise.id)}>
+                  {tx('所引前提', 'Cited premise')} #{numbers.get(premise.id)} ↗
+                </a>
+              ) : (
+                <span>{tx('所引前提不可用', 'Premise unavailable')}</span>
+              )}
+              {parent?.supersededBy && byId.get(parent.supersededBy)?.body && (
+                <a href={reviewLink(base, 'all', parent.supersededBy)}>
+                  {tx('最新推导', 'Latest argument')} #{numbers.get(parent.supersededBy)} ↗
+                </a>
+              )}
+            </nav>
           </>
         ) : (
-          <p>
-            {parent
-              ? tx('原推导已撤回。', 'The parent step was withdrawn.')
-              : tx('找不到原推导。', 'Parent step unavailable.')}
-          </p>
+          <>
+            <div class="gap-credit">
+              <h2>{tx('原推导', 'Parent step')}</h2>
+              {parent?.body && (
+                <>
+                  <a href={`${base}@${parent.id}`}>
+                    #{numbers.get(parent.id)} <Icon name="arrow-up-right" />
+                  </a>
+                  {author(parent)}
+                </>
+              )}
+            </div>
+            {parent?.body ? (
+              <>
+                {parent.title && <h3>{parent.title}</h3>}
+                <div class="research-prose" id="gap-parent-body" data-collapsed={long && !expanded}>
+                  <Rich text={parent.body} />
+                </div>
+                {long && (
+                  <button
+                    class="community-link"
+                    aria-controls="gap-parent-body"
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    {expanded ? tx('收起推导', 'Show less') : tx('展开完整推导', 'Read full argument')}
+                    <Icon name={expanded ? 'chevron-up' : 'chevron-down'} />
+                  </button>
+                )}
+                {source(parent)}
+                {parent.kind === 'gap' && (
+                  <a class="community-link" href={`${base}@gap-${parent.id}`}>
+                    {tx('查看上一级缺口', 'Open parent gap')} <Icon name="arrow-right" />
+                  </a>
+                )}
+              </>
+            ) : (
+              <p>
+                {parent
+                  ? tx('原推导已撤回。', 'The parent step was withdrawn.')
+                  : tx('找不到原推导。', 'Parent step unavailable.')}
+              </p>
+            )}
+          </>
         )}
       </aside>
     </div>
@@ -201,7 +293,9 @@ export function GapDecision({ language, gap, reply, number, busy, error, identit
                     if (await write({ action: 'reopenGap', id: gap.id, resolutionId: decision.id })) setUndo('');
                   }}
                 >
-                  {tx('撤销确认并重开缺口', 'Remove confirmation and reopen')}
+                  {gap.reviewBranch || gap.subproblem
+                    ? tx('撤销确认并继续讨论', 'Remove confirmation and resume discussion')
+                    : tx('撤销确认并重开缺口', 'Remove confirmation and reopen')}
                 </button>
                 <button disabled={busy} onClick={() => setUndo('')}>
                   {tx('取消', 'Cancel')}
@@ -210,7 +304,9 @@ export function GapDecision({ language, gap, reply, number, busy, error, identit
               </>
             ) : (
               <button disabled={busy} onClick={() => setUndo(decision.id)}>
-                {tx('重新打开缺口', 'Reopen gap')}
+                {gap.subproblem || gap.reviewBranch
+                  ? tx('重新讨论子问题', 'Reopen question')
+                  : tx('重新打开缺口', 'Reopen gap')}
               </button>
             )}
           </div>
@@ -243,7 +339,9 @@ export function GapDecision({ language, gap, reply, number, busy, error, identit
     >
       <fieldset disabled={busy}>
         <label>
-          {tx(`回应 #${number} 补上了哪一步？`, `Which step does reply #${number} supply?`)}
+          {gap.subproblem || gap.reviewBranch
+            ? tx('这条回应解答了哪个条件？', 'What does this reply establish?')
+            : tx(`回应 #${number} 补上了哪一步？`, `Which step does reply #${number} supply?`)}
           <textarea
             ref={input}
             rows={3}
@@ -265,8 +363,8 @@ export function GapDecision({ language, gap, reply, number, busy, error, identit
         )}
         <p>
           {tx(
-            '理由将公开署名。这条回应被修订或撤回时，缺口会重新打开。',
-            'Your signed reason will be public. Revising or withdrawing this reply reopens the gap.',
+            '理由将公开署名。这条回应被修订或撤回时，确认会自动失效。',
+            'Your signed reason will be public. Revising or withdrawing this reply clears the confirmation.',
           )}
         </p>
         {error && <span role="alert">{error}</span>}
@@ -319,7 +417,10 @@ export function ProofGaps({
     <section class="proof-gaps" ref={panel} tabIndex={-1} aria-labelledby="gap-title">
       <header class="gap-head">
         <h3 id="gap-title">{tx('论证缺口', 'Proof gaps')}</h3>
-        <a href={base}>
+        <a href={treeLink(base)}>
+          <Icon name="git-branch" /> {tx('研究问题树', 'Question tree')}
+        </a>
+        <a href={`${base}@desk`}>
           <Icon name="network" /> {tx('返回研究地图', 'Back to map')}
         </a>
         <button onClick={discuss}>
@@ -363,7 +464,12 @@ export function ProofGaps({
             return (
               <article key={step.id} class="gap-entry">
                 <div class="proof-byline">
-                  <a class="proof-author" href={playerLink(step.author.id)}>
+                  {step.reviewBranch ? (
+                    <strong>{directionName(step.reviewBranch.direction, language)}</strong>
+                  ) : (
+                    step.subproblem && <strong>{tx('研究子问题', 'Research question')}</strong>
+                  )}
+                  <a class="proof-author" href={researcherLink(step.author.id)}>
                     <bdi>{step.author.name}</bdi>
                   </a>
                   {step.taskId && <a href={`${base}@lemma-${step.taskId.toLowerCase()}`}>{step.taskId}</a>}
@@ -380,6 +486,13 @@ export function ProofGaps({
                     </a>
                   )}
                 </div>
+                {(step.subproblem || step.reviewBranch) && step.title && (
+                  <h4>
+                    <a href={`${base}@gap-${step.id}`}>
+                      <Rich inline text={step.title} />
+                    </a>
+                  </h4>
+                )}
                 <div class="research-prose">
                   <Rich text={step.body} />
                 </div>
@@ -405,7 +518,8 @@ export function ProofGaps({
                   </a>
                   {reply && (
                     <button onClick={() => reply(step.id)}>
-                      <Icon name="corner-down-left" /> {tx('回应缺口', 'Reply')}
+                      <Icon name="corner-down-left" />{' '}
+                      {step.subproblem || step.reviewBranch ? tx('回应子问题', 'Reply') : tx('回应缺口', 'Reply')}
                     </button>
                   )}
                   {step.gapResolution ? (

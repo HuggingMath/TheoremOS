@@ -2,7 +2,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ProofStep } from '../communityTypes';
 import { loginHref, revisionObjections } from '../shared';
-import { playerLink } from './CommunityRatings';
+import { researcherLink } from './ResearchProfile';
+import { BranchCredits } from './BranchCredits';
 import type { ProofGap } from './paperDiscussions';
 import { ProofFlow } from './ProofDependencies';
 import type { proofDependencies } from './proofGraph';
@@ -135,7 +136,7 @@ export function ProofReviewMap({
             '还没有可评议的推导。发起一条路线后，同行就可以逐步核查。',
             'No arguments to review yet. Start an approach to invite feedback.',
           )}{' '}
-          <a href={base}>{tx('返回共证研究台', 'Back to the research desk')}</a>
+          <a href={`${base}@discussion`}>{tx('进入共证讨论', 'Go to discussion')}</a>
         </p>
       ) : (
         <div class="review-layout">
@@ -194,7 +195,7 @@ export function ProofReviewMap({
                   <a href={`${base}@${step.id}`}>
                     {tx('查看原帖', 'View post')} #{numbers.get(step.id)}
                   </a>
-                  <a href={playerLink(step.author.id)}>
+                  <a href={researcherLink(step.author.id)}>
                     <bdi>{step.author.name}</bdi>
                   </a>
                   {step.taskId && <a href={`${base}@lemma-${step.taskId.toLowerCase()}`}>{step.taskId}</a>}
@@ -208,6 +209,7 @@ export function ProofReviewMap({
                 )}
                 <h3>{step.title || `${kind(step)} #${numbers.get(step.id)}`}</h3>
                 <ProofFlow language={language} graph={graph} numbers={numbers} step={step} base={base} />
+                <BranchCredits {...{ language, base, numbers, step }} byId={graph.byId} />
                 {versions.length > 1 && (
                   <section class="proof-versions" key={step.id} aria-label={tx('版本记录', 'Version history')}>
                     <nav aria-label={tx('切换版本', 'Switch version')}>

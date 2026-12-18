@@ -2,6 +2,9 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { ProofStep } from '../communityTypes';
 import { loginHref } from '../shared';
+import { JointCheckBoard } from './JointCheckBoard';
+import type { ProofGap } from './paperDiscussions';
+import { ReviewBranches } from './ReviewBranches';
 import { atlasLink } from './proofReviews';
 import { Rich } from './richText';
 
@@ -16,8 +19,13 @@ type Props = {
   editing: boolean;
   editor: ComponentChildren;
   identity: ComponentChildren;
+  write: (data: Record<string, unknown>, publishing: boolean) => Promise<boolean | undefined>;
+  refresh: () => void;
+  branches?: ProofGap[];
+  reviewBranchId?: string;
   start: (checkId?: string, kind?: 'step' | 'counterexample') => void;
   gapThread?: boolean;
+  collaborating?: boolean;
   act: (action: 'claimCheck' | 'leaveCheck' | 'closeCheck') => void;
 };
 
@@ -26,21 +34,39 @@ export function ProofCheckPanel(props: Props) {
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const [closing, setClosing] = useState(false);
   const check = step.check;
+  const { write, refresh, branches } = props;
+  const previous = (
+    <ReviewBranches
+      {...{ language, base, numbers }}
+      parent={step}
+      branches={branches?.filter(gap => gap.step.reviewBranch?.checkId !== check?.id)}
+      compact
+    />
+  );
   const results = check
     ? steps.filter(item => item.parentId === step.id && item.checkId === check.id && item.body && !item.supersededBy)
     : [];
-  const href = props.gapThread ? `${base}@gap-${step.id}` : atlasLink(base, 'bottlenecks', step.id);
+  const href = props.collaborating
+    ? `${base}@collaboration-${step.id}`
+    : props.gapThread
+      ? `${base}@gap-${step.id}`
+      : atlasLink(base, 'bottlenecks', step.id);
   const login = loginHref(`/community.html?lang=${language}${href}`);
   if (!check && !editor) {
-    if (editing || step.gapResolution) return null;
-    return signed ? (
-      <button class="check-request" disabled={busy} onClick={() => start()}>
-        {tx('发起协作复核', 'Request an independent check')} →
-      </button>
-    ) : (
-      <a class="check-request" href={login}>
-        {tx('登录后发起协作复核', 'Sign in to request a check')} →
-      </a>
+    if (editing || step.gapResolution) return previous;
+    return (
+      <>
+        {previous}
+        {signed ? (
+          <button class="check-request" disabled={busy} onClick={() => start()}>
+            {tx('发起协作复核', 'Request an independent check')} →
+          </button>
+        ) : (
+          <a class="check-request" href={login}>
+            {tx('登录后发起协作复核', 'Sign in to request a check')} →
+          </a>
+        )}
+      </>
     );
   }
   return (
@@ -65,18 +91,37 @@ export function ProofCheckPanel(props: Props) {
               ))}
             </p>
           )}
-          {results.map(result => (
-            <a key={result.id} class="check-result" href={`${base}@${result.id}`}>
-              #{numbers.get(result.id)} · <bdi>{result.author.name}</bdi> ·{' '}
-              {result.kind === 'counterexample'
-                ? tx('阅读候选反例', 'Read proposed counterexample')
-                : tx('阅读独立论证', 'Read argument')}{' '}
-              →
-            </a>
-          ))}
+          {!editing && (
+            <JointCheckBoard
+              key={props.reviewBranchId ?? check.id}
+              reviewBranchId={props.reviewBranchId}
+              {...{ language, step, steps, base, numbers, signed, busy, identity, write, refresh, login }}
+              branches={branches?.filter(gap => gap.step.reviewBranch?.checkId === check.id)}
+            />
+          )}
+          {previous}
+          {results
+            .filter(result => !result.checkOpinions || editing)
+            .map(result => (
+              <a key={result.id} class="check-result" href={`${base}@${result.id}`}>
+                #{numbers.get(result.id)} · <bdi>{result.author.name}</bdi> ·{' '}
+                {result.kind === 'counterexample'
+                  ? tx('阅读候选反例', 'Read proposed counterexample')
+                  : tx('阅读独立论证', 'Read argument')}{' '}
+                →
+              </a>
+            ))}
           {!editing && (
             <div class="check-actions">
               {!signed && <a href={login}>{tx('登录后认领复核', 'Sign in to participate')} →</a>}
+              {signed && !check.canClaim && !check.claimed && step.mine && (
+                <span>
+                  {tx(
+                    '本人署名的推导须由其他研究者独立复核。',
+                    'Another researcher must independently check your own contribution.',
+                  )}
+                </span>
+              )}
               {check.canClaim && (
                 <form
                   class="check-claim"
