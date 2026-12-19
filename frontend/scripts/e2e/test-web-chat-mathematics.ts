@@ -460,10 +460,15 @@ async function screenshot(page: Page, name: string) {
   await page.screenshot({ path: path.join(output, name), fullPage: true, timeout: 15_000 });
   screenshots.push(name);
 }
-async function visibleNavigation(page: Page, labels: string[]) {
+async function visibleNavigation(page: Page, language: 'zh' | 'en') {
+  const labels = language === 'en'
+    ? ['My research', 'Theorem', 'Mathematicians', 'Library', 'Research community', 'HuggingMath community']
+    : ['我的研究', '定理', '数学家', '数学库', '研究社区', 'HuggingMath 社区'];
   await openNavigationMenu(page);
   const links = page.locator('#topbar .research-space-links a:not(#open-classics)');
-  assert.deepEqual(await links.allTextContents(), labels.slice(1));
+  assert.deepEqual((await links.allTextContents()).map(label => label.trim()), labels);
+  assert.equal(await links.nth(4).getAttribute('href'), 'community.html?lang=' + language + '#research');
+  assert.equal(await links.nth(5).getAttribute('href'), 'https://huggingmath.com/');
   assert.equal(await page.locator('#workbench-home:visible').count(), 1, 'the brand returns to the workbench');
   const boxes = await links.evaluateAll(items =>
     items.map(item => {
@@ -930,7 +935,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin + '/', { timeout: 15_000 });
     await page.locator('[data-navigation-toggle]').waitFor({ timeout: 15_000 });
-    await visibleNavigation(page, ['工作台', '我的研究', '定理', '数学家', '数学库']);
+    await visibleNavigation(page, 'zh');
     const participation = page.locator('[data-chat-participation]'),
       input = page.locator('#formalize-original');
     await participation.waitFor({ state: 'attached', timeout: 15_000 });
@@ -1949,7 +1954,7 @@ try {
       await page.goto(origin + '/', { timeout: 15_000 });
       await input.waitFor({ timeout: 15_000 });
       await page.setViewportSize({ width: 640, height: 360 });
-      await visibleNavigation(page, ['工作台', '我的研究', '定理', '数学家', '数学库']);
+      await visibleNavigation(page, 'zh');
       await fit(page);
       await screenshot(page, '640-360-visible-navigation.png');
       await page.setViewportSize({ width: 320, height: 568 });
@@ -1958,7 +1963,7 @@ try {
         clickWorkbenchAction(page, '#locale-switch'),
       ]);
       await input.waitFor({ timeout: 15_000 });
-      await visibleNavigation(page, ['Workbench', 'My research', 'Theorem', 'Mathematicians', 'Library']);
+      await visibleNavigation(page, 'en');
       await fit(page);
       await screenshot(page, '320-en-visible-navigation.png');
       mark('text navigation in the menu fits Chinese 640×360 landscape and English 320px');

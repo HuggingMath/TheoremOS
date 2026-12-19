@@ -140,7 +140,14 @@ try {
     }
     const [owner, peer] = await Promise.all(actors.map(actor => actor.newPage()));
     active = owner;
-    await Promise.all([owner, peer].map(page => page.goto(origin + '/theorems.html')));
+    // Let the page finish creating its anonymous session before the fixture writes the profile.
+    await Promise.all(
+      [owner, peer].map(async page => {
+        const ready = page.waitForResponse(response => response.url() === origin + '/api/session');
+        await page.goto(origin + '/theorems.html');
+        assert.equal((await ready).status(), 200);
+      }),
+    );
     for (const [page, name] of [
       [owner, 'Stage author'],
       [peer, 'Stage peer'],
