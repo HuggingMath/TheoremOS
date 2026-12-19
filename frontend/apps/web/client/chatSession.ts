@@ -2235,9 +2235,8 @@ export class ChatSession {
       ? chatMathematics(this.run, formalization ? this.options.formalizationActivity.activity(formalization.id) : [])
       : undefined;
     const answer = this.answers.sync(this.run);
-    const autoResearch = solve?.research && solve.process.state === 'proving';
     if (
-      (autoResearch || detailLevel() === 'full') &&
+      detailLevel() === 'full' &&
       solve?.process.active &&
       (solve.process.state === 'formalizing' || solve.process.state === 'proving') &&
       solve.wide &&
@@ -2248,7 +2247,7 @@ export class ChatSession {
       this.liveShown.add(solve.process.key);
       queueMicrotask(() => {
         if (
-          (!autoResearch && detailLevel() !== 'full') ||
+          detailLevel() !== 'full' ||
           !this.wide.matches ||
           document.body.dataset.chatArtifact ||
           this.solve()?.process.key !== solve.process.key
