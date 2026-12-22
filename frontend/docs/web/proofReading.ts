@@ -34,8 +34,8 @@ function mountReadingLocation(ready: Promise<void>) {
   const definitionOrigins = new Map<string, { section: HTMLElement; trigger: HTMLElement; x: number; y: number }>();
   let restoring = Boolean(requested),
     selected = '',
+    frame = 0,
     ignoreScrollUntil = 0;
-  let positionTimer: ReturnType<typeof setTimeout> | undefined;
 
   function updateResearchLink() {
     const reading = new URL(location.href),
@@ -79,6 +79,7 @@ function mountReadingLocation(ready: Promise<void>) {
   }
 
   function update() {
+    frame = 0;
     if (restoring || performance.now() < ignoreScrollUntil || !root!.isConnected) return;
     let active: HTMLElement | undefined;
     for (const section of sections) {
@@ -90,9 +91,7 @@ function mountReadingLocation(ready: Promise<void>) {
     if (active) remember(active);
   }
   function schedule() {
-    // Scrolling back to the tabs can cross several steps. Save only the settled position.
-    clearTimeout(positionTimer);
-    positionTimer = setTimeout(update, 150);
+    if (!frame) frame = requestAnimationFrame(update);
   }
 
   let revealTimer: ReturnType<typeof setTimeout> | undefined;
@@ -227,7 +226,7 @@ function mountReadingLocation(ready: Promise<void>) {
     },
     dispose: () => {
       clearTimeout(revealTimer);
-      clearTimeout(positionTimer);
+      cancelAnimationFrame(frame);
       abort.abort();
       resize.disconnect();
     },
