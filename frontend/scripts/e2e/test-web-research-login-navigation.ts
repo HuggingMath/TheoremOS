@@ -13,7 +13,6 @@ import { createWebService } from '../../apps/web/server';
 import { loginHref } from '../../apps/web/shared';
 import { audit } from './web-a11y';
 import { freePort } from './web-scenario';
-import { workbenchCommand } from './web-ui-controls';
 
 const root = path.resolve(import.meta.dirname, '../..'),
   output = path.join(root, 'out/web-research-login-navigation');
@@ -285,21 +284,39 @@ try {
     const draft = `${width}px: retain this unsent draft across the shared navigation`;
     await page.locator('#formalize-original').fill(draft);
     for (const destination of ['workspace', 'theorems', 'people', 'library'] as const) {
+      const nav = await navigation();
+      const practice = nav.locator('[data-community-practice]');
+      assert.equal(await practice.innerText(), '研究社区');
+      assert.equal(await practice.getAttribute('href'), 'community.html?lang=zh#research');
+      assert.equal(await practice.getAttribute('target'), '_blank');
+      assert.deepEqual(await nav.locator('a:not(#open-classics, [data-community-practice])').allTextContents(), [
+        ...labels.slice(1),
+        'HuggingMath 社区',
+      ]);
+      assert.equal(
+        new URL((await page.locator('#workbench-home').getAttribute('href')) ?? '', origin).searchParams.get('chat'),
+        chatId,
+      );
+      const links = await nav
+        .locator('a:not(#open-classics, [data-community-practice])')
+        .evaluateAll(nodes => nodes.map(node => ({ text: node.textContent, href: (node as HTMLAnchorElement).href })));
+      for (const link of links) {
+        if (link.text === 'HuggingMath 社区') {
+          assert.equal(link.href, 'https://huggingmath.com/');
+          continue;
+        }
+        const url = new URL(link.href);
+        assert.equal(url.origin, origin);
+        assert.equal(url.searchParams.get(link.text === '工作台' ? 'chat' : 'workbenchChat'), chatId);
+      }
       if (destination === 'workspace') {
-        const nav = await navigation();
         const community = nav.locator('[data-huggingmath]');
-        assert.deepEqual(await nav.locator('a').allTextContents(), ['我的研究', 'HuggingMath']);
-        assert.equal(await community.getAttribute('href'), 'https://huggingmath.com/?lang=zh');
         assert.equal(await community.getAttribute('target'), '_blank');
         assert.equal(await community.getAttribute('rel'), 'noopener noreferrer');
-        const home = await page.locator('#workbench-home').getAttribute('href');
-        assert.equal(new URL(home!, origin).searchParams.get('chat'), chatId);
         await fit();
         await screenshot(`workbench-navigation-${width}.png`);
-        await nav.locator('a[href^="workspace.html"]').click();
-      } else {
-        await (await workbenchCommand(page, destination)).click();
       }
+      await nav.locator(`a[href^="${destination}.html"]`).click();
       await page.waitForURL(
         url => url.pathname === `/${destination}.html` && url.searchParams.get('workbenchChat') === chatId,
         { timeout: 0 },

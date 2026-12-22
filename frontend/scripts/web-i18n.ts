@@ -118,14 +118,19 @@ export function scanBundle(files = bundleSources(), readFile = read) {
         const { left, operatorToken, right } = node.condition;
         if (
           operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken &&
-          ['language', 'locale', 'props.language'].includes(left.getText(source)) &&
+          ['language', 'locale', 'lang', 'props.language'].includes(left.getText(source)) &&
           ts.isStringLiteral(right) &&
           (right.text === 'zh' || right.text === 'en')
         ) {
           const chinese = right.text === 'zh' ? node.whenTrue : node.whenFalse;
           const english = right.text === 'zh' ? node.whenFalse : node.whenTrue;
-          if ((ts.isStringLiteralLike(chinese) || ts.isTemplateExpression(chinese)) && englishLabel(english)) {
+          if (
+            (ts.isStringLiteralLike(chinese) || ts.isTemplateExpression(chinese)) &&
+            (ts.isStringLiteralLike(english) || englishLabel(english))
+          ) {
             visitChinese(chinese);
+            if (ts.isStringLiteralLike(english) && !english.text.trim())
+              stray.push(where(english) + ' translation needs nonempty English');
             visit(english);
             return;
           }
@@ -222,6 +227,10 @@ export function scanBundle(files = bundleSources(), readFile = read) {
  * Chinese token units (English uses K/M), and the language switch's search keywords, which match in both languages.
  */
 const allowedText = new Set([
+  '/[,、;·|/。:()]+/u',
+  '/[;；\\n]/u',
+  '/[\\s,，]+/u',
+  "'、'",
   '/会话/u',
   '/^(Theorem|定理)/iu',
   '/[\\s,，]+/u',

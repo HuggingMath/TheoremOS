@@ -258,16 +258,16 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
         : selected.researcher
           ? tx('研究者主页', 'Researcher profile')
           : (selected.source?.title[language] ?? tx('数学研究社区', 'Mathematics research')),
-    practice: tx('练习题库', 'Practice'),
-    tasks: practiceEnabled ? tx('证明任务', 'Proof tasks') : tx('开放题目', 'Open problems'),
-    boards: practiceEnabled ? tx('积分榜', 'Leaderboard') : tx('排行榜', 'Rankings'),
+    practice: tx('练习题库', 'Practice library'),
+    tasks: practiceEnabled ? tx('证明悬赏', 'Proof bounties') : tx('开放题目', 'Open problems'),
+    boards: practiceEnabled ? tx('悬赏榜', 'Bounty rankings') : tx('排行榜', 'Rankings'),
     activity: tx('核验动态', 'Verification activity'),
     join: tx('参与共证', 'Contribute'),
   };
   const title = tab === 'research' && selected.teamDesk ? tx('个人研究工作台', 'Research desk') : titles[tab];
   useEffect(() => {
     const previous = document.title;
-    document.title = title + ' · HuggingMath';
+    document.title = title + ' · TheoremOS';
     return () => {
       document.title = previous;
     };
@@ -335,8 +335,8 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
   };
   const bounty = tab !== 'practice' && tab !== 'research';
   const primary = bounty ? 'tasks' : tab;
-  const names: [Tab, string][] = [['tasks', practiceEnabled ? titles.tasks : tx('题目', 'Problems')]];
-  if (practiceEnabled) names.unshift(['practice', titles.practice]);
+  const names: [Tab, string][] = [['tasks', practiceEnabled ? tx('证明悬赏', 'Bounties') : tx('题目', 'Problems')]];
+  if (practiceEnabled) names.unshift(['practice', tx('练习题库', 'Practice')]);
   if (researchEnabled) names.unshift(['research', tx('开放研究', 'Research')]);
   const subpages: [Tab, string][] = [
     ['tasks', tx('题目', 'Problems')],
@@ -507,7 +507,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
           </dl>
         )}
       </header>
-      <nav class="bounty-nav" aria-label={tx('证明任务栏目', 'Proof task navigation')}>
+      <nav class="bounty-nav" aria-label={tx('证明悬赏栏目', 'Bounty navigation')}>
         {subpages.map(([id, name]) => (
           <a key={id} href={'#' + id} aria-current={tab === id ? 'page' : undefined}>
             {name}
@@ -784,7 +784,7 @@ function BountyOpening({
       ? tx('还没有计分的证明', 'No scored proofs yet')
       : tab === 'activity'
         ? tx('暂无核验动态', 'No activity yet')
-        : tx('暂无证明任务', 'No proof tasks yet');
+        : tx('暂无悬赏命题', 'No bounties yet');
   return (
     <section class="bounty-opening">
       <div>

@@ -2,7 +2,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon';
 import { locale, otherLocale, t } from '../../i18n';
-import { huggingMathOrigin } from '../../huggingMathProblem';
+import { classicLibraryUrl } from '../classicLibrary';
 import { researchNavigation } from '../../shared';
 
 export type TopbarLive = { label: string; detail: string; tone: string; count: number };
@@ -30,6 +30,7 @@ export type TopbarProps = {
   onPalette(): void;
   onLive(): void;
   onAccount(): void;
+  onGlossary(): void;
   onLocale(): void;
 };
 const tx = (zh: string, en: string) => (locale === 'en' ? en : zh);
@@ -56,6 +57,12 @@ function Topbar(props: TopbarProps) {
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
   const navigation = props.navigation ?? researchNavigation(location.search, 'workbench');
+  const links = [
+    { href: navigation.workspace, label: t('我的研究') },
+    { href: navigation.theorems, label: t('定理') },
+    { href: navigation.people, label: tx('社区成员', 'Members') },
+    { href: navigation.library, label: tx('研究资源', 'Resources'), library: true },
+  ];
   return (
     <>
       <a
@@ -186,18 +193,34 @@ function Topbar(props: TopbarProps) {
           <span>{tx('菜单', 'Menu')}</span>
         </summary>
         <div id="workbench-navigation-panel" class="navigation-panel" data-navigation-panel>
-          <nav class="navigation-links research-space-links" aria-label={t('研究空间')} onClick={() => close(true)}>
-            <a href={navigation.workspace}>
-              <Icon name="folder-open" />
-              {t('我的研究')}
+          <nav class="navigation-links research-space-links" aria-label={t('研究空间')} onClick={() => close()}>
+            {links.map(link => (
+              <a key={link.href} href={link.href} data-workbench-library={link.library || undefined}>
+                {link.label}
+              </a>
+            ))}
+            <a data-community-practice href={`community.html?lang=${locale}#research`} target="_blank" rel="noopener">
+              {tx('研究社区', 'Research community')} <Icon name="arrow-up-right" />
             </a>
-            <a href={`${huggingMathOrigin}/?lang=${locale}`} target="_blank" rel="noopener noreferrer" data-huggingmath>
-              <Icon name="users" />
-              <span translate={false}>HuggingMath</span>
-              <Icon name="arrow-up-right" />
+            <a id="open-classics" href={classicLibraryUrl} target="_blank" rel="noopener">
+              {t('经典题库')} <Icon name="arrow-up-right" />
+            </a>
+            <a data-huggingmath href="https://huggingmath.com/" target="_blank" rel="noopener noreferrer">
+              {t('HuggingMath 社区')}
             </a>
           </nav>
           <div class="navigation-actions">
+            <button
+              type="button"
+              id="open-glossary"
+              class="navigation-item"
+              title={t('术语说明')}
+              aria-haspopup="dialog"
+              onClick={() => choose(props.onGlossary)}
+            >
+              <Icon name="circle-help" />
+              <span>{t('术语说明')}</span>
+            </button>
             {props.admin && (
               <a href="/admin/accounts" class="navigation-item account-admin-link">
                 <Icon name="shield-check" />

@@ -124,7 +124,7 @@ export function PeerInvitation({
             '，你好！我读了你在《' +
             reference +
             '》中的' +
-            (recipient.cross?.review ? '评议' : '贡献') +
+            (recipient.cross?.review ? tx('评议', 'review') : tx('贡献', 'contribution')) +
             '。',
           'Hello ' +
             recipient.author.name +

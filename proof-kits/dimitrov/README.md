@@ -1,6 +1,6 @@
 # Dimitrov Theorem Standalone Proof Kit
 
-[简体中文](./README.zh-CN.md) | [Back to Repository README](https://github.com/LikC1606/TheoremOS/blob/main/README.md) | [Verification Guide](https://github.com/LikC1606/TheoremOS/blob/main/docs/VERIFY.md)
+[简体中文](./README.zh-CN.md) | [Back to Repository README](https://github.com/HuggingMath/TheoremOS/blob/main/README.md) | [Verification Guide](https://github.com/HuggingMath/TheoremOS/blob/main/docs/VERIFY.md)
 
 This proof kit provides a self-contained local workspace for mathematicians and formal verification researchers to re-verify the formal proof of `Submission.dimitrov` on Linux using the pinned Lean 4 kernel and upstream comparators, without a TheoremOS account, API key, or model calls.
 
@@ -19,8 +19,8 @@ This proof kit provides a self-contained local workspace for mathematicians and 
 
 You can either `cd proof-kits/dimitrov` inside a clone of the public repository, or download the standalone release archive:
 
-- ZIP archive: [theoremos-dimitrov-proof-kit-20261108.zip](https://github.com/LikC1606/TheoremOS/releases/download/v0.1.0-preview.1/theoremos-dimitrov-proof-kit-20261108.zip)
-- SHA256 file: [theoremos-dimitrov-proof-kit-20261108.zip.sha256](https://github.com/LikC1606/TheoremOS/releases/download/v0.1.0-preview.1/theoremos-dimitrov-proof-kit-20261108.zip.sha256)
+- ZIP archive: [theoremos-dimitrov-proof-kit-20261108.zip](https://github.com/HuggingMath/TheoremOS/releases/download/v0.1.0-preview.1/theoremos-dimitrov-proof-kit-20261108.zip)
+- SHA256 file: [theoremos-dimitrov-proof-kit-20261108.zip.sha256](https://github.com/HuggingMath/TheoremOS/releases/download/v0.1.0-preview.1/theoremos-dimitrov-proof-kit-20261108.zip.sha256)
 
 After downloading both files into the same directory, verify the checksum, extract the archive, and enter the kit directory:
 

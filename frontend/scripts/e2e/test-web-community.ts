@@ -268,7 +268,7 @@ try {
     await page.locator('.community-detail h2:focus').waitFor();
     await page.goBack();
     await page.locator('[data-task="T1"]:focus').waitFor();
-    await page.getByRole('tab', { name: 'Proof tasks' }).focus();
+    await page.getByRole('tab', { name: 'Bounties' }).focus();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await page.getByRole('tab', { name: 'Activity', selected: true }).and(page.locator(':focus')).waitFor();
@@ -279,7 +279,7 @@ try {
     await page.locator('.community-activity').waitFor();
     await page.goBack();
     await page.goBack();
-    await page.getByRole('tab', { name: 'Proof tasks', selected: true }).waitFor();
+    await page.getByRole('tab', { name: 'Bounties', selected: true }).waitFor();
     await page.getByRole('button', { name: /^All/u, pressed: true }).click(); // opening the solved T2 widened the filter so its row is there to return to
   });
   await visit(admin, 'zh', 1440, '#join', 'admin', async page => {

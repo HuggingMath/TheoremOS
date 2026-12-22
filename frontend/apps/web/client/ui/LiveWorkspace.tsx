@@ -19,9 +19,13 @@ import { LeanReport, base } from './AgentRoute';
 import { Elapsed, ToneMark } from './SolveProcess';
 import { Icon, Spinner } from './Icon';
 import { agentTrace, ProofMap, type ProofMapProps, revealBelowHeader } from './ProofMap';
+import { LiveResearch } from './LiveResearch';
+import type { ResearchProgress } from '../researchTrail';
 
 export type LiveWorkspaceProps = {
   process?: SolveProcess;
+  research?: ResearchProgress;
+  onLeadGuide?(context: string): void;
   formalization?: WebFormalization;
   run?: WebRun;
   /** The check the reader picked; without one the panel follows the latest. */ selected?: string;
@@ -389,6 +393,18 @@ function Plan({
       aria-labelledby="chat-live-tab-plan"
       hidden={hidden}
     >
+      {props.research && (
+        <LiveResearch
+          key={process.key}
+          progress={props.research}
+          goal={
+            proofMap.goalBridge?.originalGoal ||
+            props.run?.observation?.inspection.problem?.statement ||
+            props.run?.title
+          }
+          onGuide={props.onLeadGuide}
+        />
+      )}
       <ProofMap
         key={process.key}
         model={proofMap}
@@ -397,6 +413,7 @@ function Plan({
         idPrefix="live-pm"
         time={props.time}
         onCheck={onCheck}
+        onLeadGuide={props.onLeadGuide}
         {...(props.onGuide ? { onGuide: props.onGuide } : {})}
         {...(props.onTask ? { onTask: props.onTask } : {})}
         {...(props.onEditPlan && planned ? { onEditPlan: props.onEditPlan } : {})}
@@ -500,7 +517,12 @@ function LiveWorkspace(props: LiveWorkspaceProps) {
   // first; picking a Lean check brings its file forward, and the reader's own choice of tab stays for this task.
   const planned = process.tasks.length > 0;
   const [chosen, setChosen] = useState<{ key: string; tab: Tab }>();
-  const tab: Tab = chosen?.key === process.key ? chosen.tab : planned || proofMap?.mode === 'native' ? 'plan' : 'file';
+  const tab: Tab =
+    chosen?.key === process.key
+      ? chosen.tab
+      : planned || props.research || proofMap?.mode === 'native'
+        ? 'plan'
+        : 'file';
   const show = (next: Tab) => setChosen({ key: process.key, tab: next });
   const pickedBefore = useRef(props.selected);
   const workspaceRef = useRef<HTMLDivElement>(null);

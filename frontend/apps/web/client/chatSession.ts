@@ -30,6 +30,8 @@ import { quoteThinkingStep, type ThinkingStep } from './thinkingProcess';
 import { nextSteps, summarizeGoals } from '../report';
 import type { ChatArtifactKind } from './chatArtifactNavigation';
 import { clockTime } from './collaborationUi';
+import { researchProgress, type ResearchProgress } from './researchTrail';
+import type { LeadComposer } from './ui/LeadGuidance';
 import type { PlanApprovalProps } from './ui/RunHeader';
 import {
   decodeChatDraft,
@@ -189,12 +191,12 @@ export class ChatSession {
   private liveRenderer?: typeof import('./ui/LiveWorkspace').renderLiveWorkspace;
   private liveLoading?: Promise<void>;
   private readonly reading: ChatReadingPosition;
-  /** Detailed reading can open the workspace automatically on a wide screen. */
   private readonly wide = matchMedia('(min-width: 1101px)');
   /** The tasks whose live workspace opened by itself, so a redraw does not reopen one the reader closed. */
   private readonly liveShown = new Set<string>();
   /** The check the reader picked in each task's live workspace; without one it follows the latest. */
   private readonly liveSelected = new Map<string, string>();
+  private leadDraft?: Pick<LeadComposer, 'context' | 'open'> & { runId: string; solverRunId: string };
   private solveCache?: { key: string; process: SolveProcess };
   private liveFrame = false;
   private lastActionPoll = 0;
@@ -350,6 +352,7 @@ export class ChatSession {
     this.lastActionPoll = 0;
     this.liveShown.clear();
     this.liveSelected.clear();
+    this.leadDraft = undefined;
     this.solveCache = undefined;
     this.guidanceFeedback = { runId: '', records: [], loading: false, error: '', readAt: 0 };
     this.draft = scope ? this.restoredDraft('home') : '';
@@ -1700,12 +1703,14 @@ export class ChatSession {
     this.focus();
   }
   private leaveGuidance() {
+    if (this.leadDraft) this.leadDraft.open = false;
     const draft = this.activeGuidance;
     if (!draft) return;
     this.rememberDraft();
     this.guidanceDraft = draft.text || draft.references?.length ? { ...draft, active: false } : undefined;
   }
   private questionStep(entry: ThinkingStep) {
+    this.leaveGuidance();
     const quote = quoteThinkingStep(entry);
     this.reading.capture();
     if (!this.draft.includes(quote)) {
@@ -2148,9 +2153,40 @@ export class ChatSession {
    * and the formalization did, the selected task's routes. A sample builds its read-only process from the embedded
    * run and run.events, without polling the server for formalization or Agent activity.
    */
+  private leadComposer(): LeadComposer | undefined {
+    const run = this.run;
+    const solverRunId = run?.observation?.solverRunId;
+    if (this.leadDraft && (this.leadDraft.runId !== run?.id || this.leadDraft.solverRunId !== solverRunId))
+      this.leadDraft = undefined;
+    if (!run || !solverRunId || run.researchMode !== 'skill' || run.status !== 'running' || this.options.isSample(run))
+      return;
+    return {
+      run,
+      api: this.options.request,
+      context: this.leadDraft?.context ?? t('原始目标'),
+      open: Boolean(this.leadDraft?.open),
+      onOpen: (context = this.leadDraft?.context ?? t('原始目标')) => {
+        if (this.run?.id !== run.id || this.run.observation?.solverRunId !== solverRunId) return;
+        this.reading.capture();
+        if (!this.wide.matches && document.body.dataset.outputOpen === 'true')
+          document.querySelector<HTMLElement>('#close-research-output')?.click();
+        else if (document.body.dataset.resultsExpanded === 'true')
+          document.querySelector<HTMLElement>('#expand-research-output')?.click();
+        this.leadDraft = { runId: run.id, solverRunId, context, open: true };
+        this.draw();
+        this.composer.querySelector<HTMLTextAreaElement>('[data-lead-guidance] textarea')?.focus();
+      },
+      onClose: () => {
+        this.leaveGuidance();
+        this.draw();
+        this.focus();
+      },
+    };
+  }
   private solve():
     | {
         process: SolveProcess;
+        research?: ResearchProgress;
         loading?: boolean;
         failed?: boolean;
         wide: boolean;
@@ -2218,6 +2254,7 @@ export class ChatSession {
     };
     return {
       process,
+      ...(run?.researchMode === 'skill' && !sample ? { research: researchProgress(run, agents.research(run.id)) } : {}),
       wide: this.wide.matches,
       time: clockTime,
       onRetry,
@@ -2234,7 +2271,8 @@ export class ChatSession {
     const activeRun = !!this.run && ['queued', 'running'].includes(this.run.status) && !this.options.isSample(this.run);
     const canEditPlan = activeRun && this.run?.coordination === 'cooperative' && this.run.workers > 1;
     const canDecide = canEditPlan || (activeRun && Boolean(this.run?.nativeTeamCapacity && this.run.planApproval));
-    const showGuidance = canEditPlan && !!this.conversation;
+    const lead = this.leadComposer();
+    const showGuidance = canEditPlan && !!this.conversation && !lead;
     const canGuide = showGuidance && this.run?.status === 'running' && !!this.run.observation?.plan;
     const guidance = this.activeGuidance,
       taskRef = guidance?.taskRef;
@@ -2272,8 +2310,6 @@ export class ChatSession {
       ? chatMathematics(this.run, formalization ? this.options.formalizationActivity.activity(formalization.id) : [])
       : undefined;
     const answer = this.answers.sync(this.run);
-    // Simple reading keeps the conversation until the reader opens a workspace. Detailed reading opens an active
-    // task's workspace once on a wide screen; closing it or choosing another panel remains the reader's choice.
     if (
       detailLevel() === 'full' &&
       solve?.process.active &&
@@ -2285,7 +2321,13 @@ export class ChatSession {
     ) {
       this.liveShown.add(solve.process.key);
       queueMicrotask(() => {
-        if (detailLevel() !== 'full' || this.solve()?.process.key !== solve.process.key) return;
+        if (
+          detailLevel() !== 'full' ||
+          !this.wide.matches ||
+          document.body.dataset.chatArtifact ||
+          this.solve()?.process.key !== solve.process.key
+        )
+          return;
         this.options.onArtifact('live', undefined, true);
         // The workspace narrows the composer and rewraps a long draft: its saved editing position belongs to this layout.
         this.restoreDraftPosition(this.editorDraftId);
@@ -2495,6 +2537,7 @@ export class ChatSession {
               problem: this.formalization?.original ?? this.run?.formalization?.original ?? this.draft,
             }
           : undefined,
+      lead,
       ...(newProblem && !this.loading && !this.seed ? { home } : {}),
       ...(this.unsavedDrafts.has(this.draftId)
         ? {
@@ -2745,6 +2788,7 @@ export class ChatSession {
                     this.conversation &&
                       this.run?.status === 'running' &&
                       !showGuidance &&
+                      !lead &&
                       !canDecide &&
                       !this.options.isSample(this.run)
                     ? t('这里发送的是讨论，不会调整正在进行的解题。')
@@ -2781,6 +2825,7 @@ export class ChatSession {
     this.drawHistory();
     this.drawOriginal();
     this.drawLive(solve, {
+      lead,
       guide: canGuide && !unresolvedGuidance,
       edit:
         canEditPlan &&
@@ -2794,7 +2839,10 @@ export class ChatSession {
     renderChatOriginal(this.originalPanel, { formalization: this.formalization, run: this.run });
   }
   /** The panel beside the conversation; it keeps the process it was last drawn with while the task did not change. */
-  private drawLive(solve: ReturnType<ChatSession['solve']>, can: { guide: boolean; edit: boolean }) {
+  private drawLive(
+    solve: ReturnType<ChatSession['solve']>,
+    can: { guide: boolean; edit: boolean; lead?: LeadComposer },
+  ) {
     const process = solve?.process,
       run = this.run,
       formalization = this.formalization ?? this.seed;
@@ -2832,6 +2880,8 @@ export class ChatSession {
     }
     this.liveRenderer(this.livePanel, {
       process,
+      research: solve?.research,
+      onLeadGuide: can.lead?.onOpen,
       time: clockTime,
       onSelect: id => this.selectCheck(process, id),
       ...(formalization ? { formalization } : {}),

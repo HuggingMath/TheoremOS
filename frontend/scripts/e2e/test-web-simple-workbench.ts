@@ -257,13 +257,11 @@ try {
       await toggle.focus();
       await toggle.press('Enter');
       await menu.locator('[data-navigation-panel]').waitFor();
-      assert.equal(await menu.locator('nav a').count(), 2);
-      assert.ok(await menu.locator('a[href^="workspace.html"]').isVisible());
-      assert.equal(
-        await menu.locator('[data-huggingmath]').getAttribute('href'),
-        `https://huggingmath.com/?lang=${locale}`,
-      );
-      assert.equal(await menu.locator('.palette-trigger, #open-glossary').count(), 0);
+      for (const destination of ['workspace', 'theorems', 'people', 'library'])
+        assert.ok(await menu.locator(`a[href^="${destination}.html"]`).isVisible());
+      assert.equal(await menu.locator('[data-huggingmath]').getAttribute('href'), 'https://huggingmath.com/');
+      assert.ok(await menu.locator('#open-glossary').isVisible());
+      assert.equal(await menu.locator('.palette-trigger').count(), 0);
       assert.ok(await actor.locator('#topbar > .topbar-command').isVisible());
       await toggle.press('Tab');
       assert.equal(

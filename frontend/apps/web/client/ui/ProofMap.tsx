@@ -56,6 +56,7 @@ export type ProofMapProps = {
   idPrefix: string;
   time?: (at: string) => string;
   onGuide?(taskId: string): void;
+  onLeadGuide?(context: string): void;
   onTask?(taskId: string): void;
   onCheck?(checkId: string, laneId?: string, source?: 'summary'): void;
   onEditPlan?(): void;
@@ -1076,6 +1077,21 @@ export function ProofMap(props: ProofMapProps) {
                                   </p>
                                 )}
                                 {node.native && <TeamEvidence evidence={node.native} onCheck={props.onCheck} />}
+                                {props.onLeadGuide && (node.native || taskId) && (
+                                  <button
+                                    type="button"
+                                    class="pm-action"
+                                    data-guide-node={node.id}
+                                    onClick={() =>
+                                      props.onLeadGuide!(
+                                        [node.id, node.title, node.statement].filter(Boolean).join(' · '),
+                                      )
+                                    }
+                                  >
+                                    <Icon name="message-square" />
+                                    {t('针对这一步指导 Agent')}
+                                  </button>
+                                )}
                                 {taskId !== undefined && ((props.onGuide && node.canGuide) || props.onTask) && (
                                   <div class="pm-detail-actions">
                                     {props.onGuide && node.canGuide && (

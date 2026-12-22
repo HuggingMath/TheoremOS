@@ -18,7 +18,7 @@
     </div>
     <section class="login-card" aria-labelledby="login-heading">
       <h1 id="login-heading">登录研究工作台</h1>
-      <p class="login-lead" id="login-lead">可使用已分配的用户名和密码，或已获准邮箱的验证码登录。</p>
+      <p class="login-lead" id="login-lead"></p>
       <p class="login-access" id="login-access" hidden><span>还没有内测资格？</span><a class="text-button" href="https://theoremos.huggingmath.com/#start" data-site="#start">申请内测</a></p>
       <div id="login-error" class="inline-error" role="alert" hidden></div>
       <button type="button" id="retry-session" class="text-button" hidden><i data-lucide="refresh-cw"></i><span>重试</span></button>
@@ -38,7 +38,7 @@
         <input id="login-email" type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" required spellcheck="false">
         <label for="login-captcha">图形验证码</label>
         <div class="login-captcha-row">
-          <input id="login-captcha" name="captcha" inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-9]{5}" required aria-describedby="captcha-note">
+          <input id="login-captcha" name="captcha" inputmode="numeric" autocomplete="off" pattern="[0-9]{5}" required aria-describedby="captcha-note">
           <img id="captcha-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='186' height='56' viewBox='0 0 186 56'%3E%3Crect width='100%25' height='100%25' fill='%23f3f1ea'/%3E%3C/svg%3E" alt="图形验证码，5 位数字" width="186" height="56">
           <button type="button" id="refresh-captcha" class="icon-button" aria-label="换一张图形验证码" title="换一张" disabled><i data-lucide="refresh-cw"></i></button>
         </div>
@@ -49,7 +49,7 @@
       <form id="password-step" class="login-form" novalidate hidden>
         <label for="password-email">用户名或邮箱</label>
         <input id="password-email" type="text" name="username" autocomplete="username" autocapitalize="none" maxlength="254" required spellcheck="false">
-        <label for="login-password">密码</label>
+        <div class="login-password-label"><label for="login-password">密码</label><button type="button" class="text-button" id="reveal-password" aria-controls="login-password"></button></div>
         <input id="login-password" type="password" name="password" autocomplete="current-password" required>
         <p class="field-note">用户名账号由管理员分配；忘记密码请联系管理员。邮箱账号可用验证码找回。</p>
         <button type="submit" id="password-submit" class="button button-primary login-submit" disabled><i data-lucide="log-in"></i><span>登录</span></button>
@@ -58,7 +58,7 @@
       <form id="code-step" class="login-form" novalidate hidden>
         <p class="login-sent" id="code-sent" role="status"></p>
         <label for="login-code">邮箱验证码</label>
-        <input id="login-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required class="login-code mono">
+        <input id="login-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required aria-describedby="code-sent" class="login-code mono">
         <button type="submit" id="verify-code" class="button button-primary login-submit"><i data-lucide="log-in"></i><span>登录</span></button>
         <div class="login-secondary"><button type="button" id="change-email" class="text-button">换一个邮箱</button><button type="button" id="resend-code" class="text-button" disabled>重新发送</button></div>
       </form>

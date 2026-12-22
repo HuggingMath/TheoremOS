@@ -484,6 +484,7 @@ function Preview() {
                 onPalette: () => palette.open(),
                 onLive: noop,
                 onAccount: noop,
+                onGlossary: noop,
                 onLocale: noop,
               })
             }
@@ -505,6 +506,7 @@ function Preview() {
                 onPalette: noop,
                 onLive: noop,
                 onAccount: noop,
+                onGlossary: noop,
                 onLocale: noop,
               })
             }

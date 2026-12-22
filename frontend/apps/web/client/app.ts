@@ -111,6 +111,7 @@ import {
 import { nextSteps, summarizeGoals, summarizeReport, summarizeStuck } from '../report';
 import { filterRuns, ownerFirst, type RunFilter } from './history';
 import { looksLikeLeanSource, readLeanFile } from './sourceFile';
+import { setupLeanProjectDialog } from './leanProjectDialog';
 import { sourceIndentEdit, type IndentDirection } from './sourceIndent';
 import type { SourceSelection } from './sourceText';
 import { EditorNavigation, revealOffset } from './editorNavigation';
@@ -1847,7 +1848,6 @@ function renderPreparation(issues?: SubmissionIssue[]) {
   // A Key nobody has been asked for yet is the next step, as an empty task is: one quiet line, the storage notes stay in the settings.
   const firstKey = phase === 'missing' && issue?.field === 'api-key' && !validationShown.has('api-key');
   target.toggleAttribute('data-quiet', firstKey);
-  // Ready says what the run will work on; a statement Lean already accepts without sorry leaves the Agents nothing to prove.
   const checked = phase === 'ready' ? sourceCheck.current() : undefined,
     settled = checked?.status === 'complete';
   target.toggleAttribute('data-settled', settled);
@@ -1869,9 +1869,9 @@ function renderPreparation(issues?: SubmissionIssue[]) {
                   ? t('连接模型后即可提交')
                   : (issue?.message ??
                     (settled
-                      ? t('原题里没有 sorry')
+                      ? t('Lean 未报告 sorry 警告')
                       : checked?.status === 'ready'
-                        ? t('可以提交 · {0} 处 sorry 待证明', checked.sorries)
+                        ? t('可以提交 · {0} 条 sorry 警告', checked.sorries)
                         : t('可以提交'))),
   );
   patchText(
@@ -1904,7 +1904,7 @@ function renderPreparation(issues?: SubmissionIssue[]) {
                         : issue
                           ? t('补全配置后即可提交当前题目。')
                           : settled
-                            ? t('提交只会验收现有证明；要让 Agent 研究，把待证部分写成 sorry。')
+                            ? t('预检只检查编译。要让 Agent 研究，请把待证部分写成 sorry。')
                             : '',
   );
   patchText(
@@ -5783,6 +5783,7 @@ function renderShell() {
     account: session?.account && accountLogin(session.account),
     admin: session?.account?.admin,
     onAccount: openAccount,
+    onGlossary: () => openGlossary(),
     onHistory: toggleHistory,
     onHome: () => {
       void openNaturalResearch();
@@ -5807,6 +5808,202 @@ function changeLocale() {
   saveDraft();
   switchLocale(otherLocale.locale);
 }
+const resetStart = element<HTMLButtonElement>('#account-reset-start'),
+  passwordResetForm = element<HTMLFormElement>('#account-reset-form'),
+  resetSubmit = element<HTMLButtonElement>('#account-reset-submit'),
+  resetRefresh = element<HTMLButtonElement>('#account-refresh-captcha'),
+  resetResend = element<HTMLButtonElement>('#account-resend-code'),
+  resetImage = element<HTMLImageElement>('#account-captcha-image'),
+  resetCaptcha = element<HTMLInputElement>('#account-captcha'),
+  resetCode = element<HTMLInputElement>('#account-code'),
+  passwordNote = element('#account-password-note'),
+  passwordError = element('#account-password-error');
+let resetCaptchaId = '',
+  resetRequest = 0,
+  resetTimer: ReturnType<typeof setInterval> | undefined,
+  pendingReset: { csrf: string; resendAt: number; expiresAt: number } | undefined;
+
+function closePasswordReset() {
+  resetRequest++;
+  clearInterval(resetTimer);
+  resetCaptchaId = '';
+  resetImage.hidden = true;
+  resetImage.removeAttribute('src');
+  passwordResetForm.reset();
+  passwordResetForm.hidden = true;
+  passwordError.hidden = true;
+}
+function renderPasswordSettings() {
+  const account = state.session?.account;
+  if (!account) return;
+  closePasswordReset();
+  const recentCode = account.passwordResetAllowed;
+  resetStart.hidden = !account.email || Boolean(recentCode);
+  resetStart.textContent = account.passwordSet
+    ? tx('忘记密码？用邮箱验证', 'Forgot your password? Verify by email')
+    : tx('验证邮箱并设置密码', 'Verify email to set a password');
+  element('#account-password-form').hidden = !account.passwordSet && !recentCode;
+  element('#account-current-wrap').hidden = !account.passwordSet || Boolean(recentCode);
+  passwordNote.textContent = recentCode
+    ? tx(
+        '邮箱已验证。验证后 10 分钟内可设置至少 12 位的密码。',
+        'Email verified. Set a password of at least 12 characters within 10 minutes of verification.',
+      )
+    : !account.email
+      ? t('输入当前密码和至少 12 位的新密码。忘记密码请联系管理员重置。')
+      : account.passwordSet
+        ? tx(
+            '输入当前密码和至少 12 位的新密码。',
+            'Enter your current password and a new one of at least 12 characters.',
+          )
+        : tx(
+            '尚未设置密码。你可以继续用邮箱验证码登录。',
+            'No password set. You can keep signing in with email codes.',
+          );
+  element('#save-password').textContent = account.passwordSet ? t('修改密码') : t('设置密码');
+}
+
+function showResetCode() {
+  const pending = pendingReset,
+    email = state.session?.account?.email;
+  if (!pending || !email) return;
+  element('#account-reset-image-step').hidden = true;
+  element('#account-reset-code-step').hidden = false;
+  resetCaptcha.value = '';
+  resetCaptchaId = '';
+  resetSubmit.textContent = tx('验证邮箱', 'Verify email');
+  resetSubmit.disabled = false;
+  resetResend.hidden = false;
+  passwordNote.textContent = tx(
+    `验证码已发至 ${email}，10 分钟内有效。`,
+    `Code sent to ${email}. It expires in 10 minutes.`,
+  );
+  const tick = () => {
+    const left = Math.ceil((pending.resendAt - Date.now()) / 1000);
+    resetResend.disabled = left > 0;
+    resetResend.textContent = left > 0 ? t('{0} 秒后可重新发送', left) : t('重新发送');
+    if (left <= 0) clearInterval(resetTimer);
+  };
+  resetTimer = setInterval(tick, 1000);
+  tick();
+  resetCode.focus();
+}
+
+async function showResetCaptcha() {
+  const session = state.session,
+    request = ++resetRequest;
+  clearInterval(resetTimer);
+  passwordResetForm.reset();
+  element('#account-reset-code-step').hidden = true;
+  element('#account-reset-image-step').hidden = false;
+  resetResend.hidden = true;
+  resetImage.hidden = true;
+  resetCaptchaId = '';
+  resetSubmit.disabled = resetRefresh.disabled = true;
+  resetSubmit.textContent = t('发送验证码');
+  passwordNote.textContent = tx(
+    '输入图中的 5 位数字，向当前邮箱发送验证码。',
+    'Enter the 5 digits in the image to get an email code.',
+  );
+  resetCaptcha.focus();
+  try {
+    const image = await api<{ id: string; image: string }>('/api/auth/password/captcha', {
+      method: 'POST',
+      body: '{}',
+    });
+    if (request !== resetRequest || !sameSession(session)) return;
+    resetCaptchaId = image.id;
+    resetImage.src = image.image;
+    resetImage.hidden = resetSubmit.disabled = false;
+  } catch (error) {
+    if (request !== resetRequest || !sameSession(session)) return;
+    passwordError.textContent = message(error);
+    passwordError.hidden = false;
+  } finally {
+    if (request === resetRequest) resetRefresh.disabled = false;
+  }
+}
+
+async function submitPasswordReset(event: Event) {
+  event.preventDefault();
+  const session = state.session;
+  if (passwordResetForm.hidden || resetSubmit.disabled || !session?.account?.email) return;
+  const verifying = !element('#account-reset-code-step').hidden,
+    input = verifying ? resetCode : resetCaptcha,
+    request = ++resetRequest;
+  passwordError.hidden = true;
+  if (input.value.length !== (verifying ? 6 : 5)) {
+    passwordError.textContent = verifying ? t('请输入邮件中的 6 位验证码。') : t('请输入图中的 5 位数字。');
+    passwordError.hidden = false;
+    input.focus();
+    return;
+  }
+  resetSubmit.disabled = resetRefresh.disabled = true;
+  try {
+    if (verifying) {
+      await api('/api/auth/password/verify', { method: 'POST', body: JSON.stringify({ code: input.value }) });
+      if (!sameSession(session) || !state.session?.account) return;
+      pendingReset = undefined;
+      state.session.account.passwordResetAllowed = true;
+      if (request !== resetRequest) return;
+      renderPasswordSettings();
+      field('account-new-password').focus();
+    } else {
+      const sent = await api<{ resendAfterSeconds: number; expiresInSeconds: number }>('/api/auth/password/code', {
+        method: 'POST',
+        body: JSON.stringify({ captcha: input.value, captchaId: resetCaptchaId }),
+      });
+      if (!sameSession(session)) return;
+      pendingReset = {
+        csrf: session.csrfToken,
+        resendAt: Date.now() + sent.resendAfterSeconds * 1000,
+        expiresAt: Date.now() + sent.expiresInSeconds * 1000,
+      };
+      if (request === resetRequest) showResetCode();
+    }
+  } catch (error) {
+    if (request !== resetRequest || !sameSession(session)) return;
+    passwordError.textContent = message(error);
+    passwordError.hidden = false;
+    if (
+      !verifying ||
+      (error instanceof ApiError &&
+        [t('验证码已过期，请重新获取。'), t('验证码错误次数过多，请重新获取。')].includes(error.message))
+    ) {
+      pendingReset = undefined;
+      void showResetCaptcha();
+    } else resetCode.select();
+  } finally {
+    if (request === resetRequest) resetSubmit.disabled = resetRefresh.disabled = false;
+  }
+}
+
+resetStart.addEventListener('click', () => {
+  resetStart.hidden = passwordError.hidden = true;
+  const form = element<HTMLFormElement>('#account-password-form');
+  form.reset();
+  form.hidden = true;
+  passwordResetForm.hidden = false;
+  if (pendingReset && pendingReset.csrf === state.session?.csrfToken && pendingReset.expiresAt > Date.now())
+    showResetCode();
+  else void showResetCaptcha();
+});
+for (const button of [resetRefresh, resetResend])
+  button.addEventListener('click', () => {
+    if (button === resetResend && resetSubmit.disabled) return;
+    passwordError.hidden = true;
+    void showResetCaptcha();
+  });
+for (const input of [resetCaptcha, resetCode])
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/\D/gu, '').slice(0, input === resetCaptcha ? 5 : 6);
+    passwordError.hidden = true;
+  });
+passwordResetForm.addEventListener('submit', event => void submitPasswordReset(event));
+element('#account-reset-cancel').addEventListener('click', () => {
+  renderPasswordSettings();
+  resetStart.focus();
+});
 function openAccount() {
   element('#account-email').textContent = state.session?.account ? accountLogin(state.session.account) : '';
   // The allowance is only sent for signed-in accounts that are not admins; anything else leaves the line out.
@@ -5824,19 +6021,8 @@ function openAccount() {
   element<HTMLInputElement>('#completion-email').checked = state.session?.account?.completionEmail !== false;
   element('.completion-email').hidden = !state.session?.account?.email;
   element('#open-admin').hidden = !state.session?.account?.admin;
-  const account = state.session?.account,
-    recentCode = account?.passwordResetAllowed;
-  element('#account-current-wrap').hidden = !account?.passwordSet || Boolean(recentCode);
-  element('#account-password-note').textContent = recentCode
-    ? t('刚通过邮箱验证，可在 10 分钟内设置或重设密码。')
-    : !account?.email
-      ? t('输入当前密码和至少 8 位的新密码。忘记密码请联系管理员重置。')
-      : account.passwordSet
-        ? t('输入当前密码和至少 8 位的新密码。忘记密码请用邮箱验证码重新登录。')
-        : t('请用邮箱验证码重新登录，在 10 分钟内设置至少 8 位的密码。');
-  element<HTMLButtonElement>('#save-password').textContent = account?.passwordSet ? t('修改密码') : t('设置密码');
-  for (const id of ['account-current-password', 'account-new-password', 'account-repeat-password'])
-    field(id).value = '';
+  renderPasswordSettings();
+  element<HTMLFormElement>('#account-password-form').reset();
   element('#account-password-error').hidden = true;
   field('account-confirm').value = '';
   element<HTMLButtonElement>('#delete-account').disabled = true;
@@ -5905,39 +6091,52 @@ async function changePassword(event: Event) {
   event.preventDefault();
   const error = element('#account-password-error'),
     button = element<HTMLButtonElement>('#save-password');
-  const password = field('account-new-password').value,
+  if (button.disabled || element('#account-password-form').hidden) return;
+  const current = field('account-current-password'),
+    password = field('account-new-password').value,
     repeat = field('account-repeat-password').value,
     session = state.session;
   error.hidden = true;
-  if (password.length < 8 || new TextEncoder().encode(password).length > 256) {
-    error.textContent = t('密码至少 8 位且不超过 256 字节。');
+  if (!element('#account-current-wrap').hidden && !current.value) {
+    error.textContent = tx('请输入当前密码。', 'Enter your current password.');
     error.hidden = false;
+    current.focus();
+    return;
+  }
+  if (password.length < 12 || new TextEncoder().encode(password).length > 256) {
+    error.textContent = t('密码至少 12 位且不超过 256 字节。');
+    error.hidden = false;
+    field('account-new-password').focus();
     return;
   }
   if (password !== repeat) {
     error.textContent = t('两次输入的密码不一致。');
     error.hidden = false;
+    field('account-repeat-password').focus();
     return;
   }
   button.disabled = true;
+  resetStart.disabled = true;
   try {
     await api('/api/auth/password', {
       method: 'PATCH',
       body: JSON.stringify({ password, currentPassword: field('account-current-password').value }),
     });
     if (!sameSession(session)) return;
+    pendingReset = undefined;
     if (state.session?.account) {
       state.session.account.passwordSet = true;
       state.session.account.passwordResetAllowed = false;
     }
-    element('#account-current-wrap').hidden = false;
-    element('#account-password-note').textContent = state.session?.account?.email
-      ? t('输入当前密码和至少 8 位的新密码。忘记密码请用邮箱验证码重新登录。')
-      : t('输入当前密码和至少 8 位的新密码。忘记密码请联系管理员重置。');
-    button.textContent = t('修改密码');
+    renderPasswordSettings();
     toast(t('密码已更新；其他设备需要重新登录'));
   } catch (cause) {
     if (sameSession(session)) {
+      if (cause instanceof ApiError && cause.status === 403 && state.session?.account?.passwordResetAllowed) {
+        state.session.account.passwordResetAllowed = false;
+        renderPasswordSettings();
+        resetStart.focus();
+      }
       error.textContent = message(cause);
       error.hidden = false;
     }
@@ -5945,7 +6144,7 @@ async function changePassword(event: Event) {
     if (sameSession(session))
       for (const id of ['account-current-password', 'account-new-password', 'account-repeat-password'])
         field(id).value = '';
-    button.disabled = false;
+    button.disabled = resetStart.disabled = false;
   }
 }
 async function changeAllowlist(method: 'POST' | 'DELETE', email: string): Promise<boolean> {
@@ -7628,6 +7827,7 @@ for (const id of ['source', 'task'])
     if (id === 'source') sourceChanged();
     else updateCounts();
   });
+setupLeanProjectDialog(element('#open-lean-project'), element<HTMLDialogElement>('#lean-project'), showDialog, api);
 element('#import-source').addEventListener('click', () => element<HTMLInputElement>('#source-file').click());
 element<HTMLInputElement>('#source-file').addEventListener('change', event => {
   const input = event.target as HTMLInputElement,
@@ -8288,6 +8488,10 @@ window.addEventListener('pageshow', event => {
   }
 });
 element('#close-account').addEventListener('click', () => element<HTMLDialogElement>('#account-dialog').close());
+element('#account-dialog').addEventListener('close', () => {
+  closePasswordReset();
+  element<HTMLFormElement>('#account-password-form').reset();
+});
 element('#open-admin').addEventListener('click', () => void openAdmin());
 element('#close-admin').addEventListener('click', () => element<HTMLDialogElement>('#admin-dialog').close());
 element('#close-glossary').addEventListener('click', () => element<HTMLDialogElement>('#glossary-dialog').close());

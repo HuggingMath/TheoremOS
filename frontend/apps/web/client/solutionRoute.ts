@@ -1,4 +1,4 @@
-import type { WebInspectedTask, WebProofRoute } from '../collaboration';
+import type { WebInspectedTask, WebNativeTeam, WebProofRoute } from '../collaboration';
 import { locale, localizeText, t } from '../i18n';
 import type { WebRunStatus } from '../shared';
 import type {
@@ -8,9 +8,10 @@ import type {
   SolutionRouteSection,
   SolutionRouteStatus,
 } from '../solutionRoute';
-import type { TrajectoryDelivery, TrajectoryPlanItem } from '../trajectory';
+import type { ResearchEntry, TrajectoryDelivery, TrajectoryPlanItem } from '../trajectory';
 import { buildResearchRoadmap, type ResearchRoadmap } from './researchRoadmap';
 import { leanTheoremTypeLookup } from './leanTheoremType';
+import { entryId, entryTitle } from './researchTrail';
 import {
   proofDeliveryLookup,
   trajectoryTaskNames,
@@ -30,6 +31,7 @@ export type RecordedSolutionRouteInput = {
   originalSource?: string;
   problem?: { statement: string; formalStatement: string; assumptions: readonly string[] };
   proofRoutes?: readonly WebProofRoute[];
+  nativeTeam?: WebNativeTeam;
   coverage?: { sources: 'recorded' | 'partial'; checks: 'recorded' | 'partial' };
   roadmap?: ResearchRoadmap;
 };
@@ -54,6 +56,11 @@ const recordAction = (index: number, source = false) => ({
   label: source ? t('打开这一版源码') : t('打开保存记录'),
   target: `step:${index}`,
 });
+const entryGroup = (entry: ResearchEntry) => {
+  if (entry.file) return entry.file.replace(/^\.\//u, '');
+  if (entry.kind === 'check') return t('局部 Lean 检查');
+  return entryTitle(entry);
+};
 function stepRecordId(step: TrajectoryStep): string {
   const identity =
     step.kind === 'plan'
@@ -198,7 +205,7 @@ export function recordedSolutionRoute(input: RecordedSolutionRouteInput): Soluti
         node.kind === 'task'
           ? (node.statement ?? node.type ?? node.objective)
           : node.kind === 'problem'
-            ? (problemText || strings(data.context.targets.map(targetPreview)))
+            ? problemText || strings(data.context.targets.map(targetPreview))
             : (guidance?.text ?? node.detail),
       at: node.at === undefined ? undefined : at(node.at),
       sections:
@@ -271,6 +278,74 @@ export function recordedSolutionRoute(input: RecordedSolutionRouteInput): Soluti
     records.set(node.parentId, lane);
     connect(node.parentId, node.id, node.kind === 'decision' ? 'decision' : 'evidence');
   };
+  for (const task of input.nativeTeam?.tasks ?? []) {
+    const active = ['running', 'preparing', 'checking'].includes(task.status);
+    const failed = ['failed', 'rejected'].includes(task.status);
+    const id = `native:${task.id}`;
+    add({
+      id,
+      kind: 'task',
+      title: task.objective || task.id,
+      summary: task.finding ?? task.reason ?? task.memberId,
+      status: failed ? 'failed' : active && input.status === 'running' ? 'running' : 'recorded',
+      sections: [
+        ...section('Agent', task.memberId),
+        ...section(t('保存的状态'), task.status),
+        ...section(t('研究发现'), task.finding),
+        ...section(t('最近的反馈'), task.reason),
+        ...section(t('证据引用'), task.researchRef, true),
+      ],
+    });
+    connect('problem', id, 'sequence');
+    for (const finding of input.nativeTeam!.findings) {
+      if (finding.taskId !== task.id || !finding.text) continue;
+      attach(
+        {
+          id: `native-record:${finding.ref}`,
+          kind: 'finding',
+          title: t('研究发现'),
+          status: 'recorded',
+          summary: finding.text,
+          at: finding.at === undefined ? undefined : at(finding.at),
+          sections: [...section('Agent', finding.from), ...section(t('证据引用'), finding.ref, true)],
+        },
+        id,
+      );
+    }
+  }
+  for (const entry of [...(data.research?.entries ?? [])].reverse()) {
+    const group = entryGroup(entry);
+    const parent = `exploration:${entry.workerId}:${group}`;
+    const title = entryTitle(entry);
+    add({
+      id: parent,
+      kind: entry.kind === 'plan' ? 'plan' : 'finding',
+      title: `${entry.workerId} · ${group.split('/').at(-1)}`,
+      status: 'recorded',
+      at: entry.at,
+      summary: entry.file ? title : (entry.text ?? title),
+      sections: section(t('文件'), entry.file, true),
+    });
+    connect('problem', parent, 'evidence');
+    attach(
+      {
+        id: entryId(entry),
+        kind: entry.kind === 'check' ? 'check' : entry.kind === 'plan' ? 'plan' : 'finding',
+        status: 'recorded',
+        title: `${title} · #${entry.sequence}`,
+        at: entry.at,
+        summary: entry.text ?? entry.file,
+        sections: [
+          ...section('Agent', entry.workerId),
+          ...section(t('文件'), entry.file, true),
+          ...section(entry.kind === 'check' ? t('Lean 反馈') : title, entry.text, entry.kind === 'check'),
+          ...section('SHA-256', entry.digest, true),
+          ...(entry.kind === 'check' ? section(t('检查范围'), t('仅记录这次检查，原题以独立验收为准。')) : []),
+        ],
+      },
+      parent,
+    );
+  }
   steps.forEach((step, index) => {
     const id = stepRecordId(step);
     const common = { id, at: at(step.at), action: recordAction(index) };
@@ -473,7 +548,10 @@ export function recordedSolutionRoute(input: RecordedSolutionRouteInput): Soluti
     nodes,
     edges,
     initial: 'problem',
-    ...(roadmap.partial || input.coverage?.sources === 'partial' || input.coverage?.checks === 'partial'
+    ...(roadmap.partial ||
+    input.nativeTeam?.taskOmissions ||
+    input.coverage?.sources === 'partial' ||
+    input.coverage?.checks === 'partial'
       ? { partial: true }
       : {}),
   };

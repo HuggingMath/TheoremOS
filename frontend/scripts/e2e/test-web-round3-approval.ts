@@ -235,7 +235,7 @@ const runner: WebRunner = {
       control.emit();
       return { id: command.approval.id, status: 'queued', observation: structuredClone(control.observation) };
     }
-    return { id: command.type === 'guidance' ? command.guidance.id : command.proposal.id, status: 'queued' };
+    return { id: 'guidance' in command ? command.guidance.id : command.proposal.id, status: 'queued' };
   },
 };
 const service = createWebService(

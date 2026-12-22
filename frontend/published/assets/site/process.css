@@ -904,3 +904,5 @@
 .solution-route-node .math,.solution-route-record-preview .math { vertical-align:baseline; }
 .solution-route-node .math-display { display:inline-block; padding:2px 1px; margin:-2px -1px; }
 @media print { .math { overflow:visible; } }
+.proof-walkthrough .math:not(.math-display),
+.proof-walkthrough .math:not(.math-display) .katex { overflow: visible; }

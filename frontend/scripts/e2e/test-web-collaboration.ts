@@ -327,6 +327,8 @@ const runner: WebRunner = {
       return { id: 'capture', status: 'captured', observation: control.observation, catalog: control.catalog };
     if (command.type === 'guidance-withdraw')
       return { id: command.id, status: 'rejected', reason: 'fixture_guidance_withdraw_not_simulated' };
+    if (command.type === 'lead-guidance')
+      return { id: command.guidance.id, status: 'rejected', reason: 'fixture_lead_guidance_not_simulated' };
     if (command.type === 'guidance') {
       if (command.guidance.text === 'Uncertain fixture guidance')
         return { id: command.guidance.id, status: 'unknown', reason: 'fixture transport uncertainty' };
