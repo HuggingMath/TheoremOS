@@ -3245,7 +3245,15 @@ summary.route-item-head:focus-visible{outline-offset:-2px}
   padding-block-start:16px;border-block-start:1px solid var(--line)
 }
 .explain-mainline{margin:10px 0 0;padding-inline-start:0;list-style-position:inside}
+.explain-overview-detail>ul.explain-mainline{list-style:none;margin-top:2px}
 .explain-mainline>li{min-width:0}
+.explain-application{margin:10px 0;padding-inline-start:14px;border-inline-start:2px solid var(--blue-200)}
+.explain-application>dt{font-weight:600;font-size:var(--text-sm);color:var(--gray-600)}
+.explain-application>dd{margin:2px 0 8px}
+.explain-mainline .explain-stage-title,.explain-steps .explain-stage-title{
+  display:inline;font:inherit;font-weight:600;color:var(--ink);overflow-wrap:anywhere
+}
+.explain-stage-title+.explain-rich{margin-top:4px}
 .explain-mainline>li::marker{font-family:var(--mono);font-size:var(--text-sm);font-weight:600;color:var(--blue-700)}
 .explain-mainline>li+li{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .explain-mainline-links{display:flex;flex-wrap:wrap;gap:0 14px;padding:0;margin:2px 0 0;list-style:none}
@@ -3340,6 +3348,16 @@ summary.route-item-head:focus-visible{outline-offset:-2px}
 .explain-step-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:4px;font-size:var(--text-xs);line-height:1.6}
 .explain-lines{border:1px solid transparent;border-radius:var(--radius-sm);background:var(--gray-100);padding:0 7px;font:var(--text-xs)/1.6 var(--mono);color:var(--gray-600);cursor:pointer;transition:background-color .15s,color .15s}
 .explain-lines:hover{background:var(--amber-100);color:var(--amber-700)}
+.explain-lemma,.explain-lemma-sites{margin-top:6px;min-width:0;cursor:auto}
+.explain-lemma>summary,.explain-lemma-proof>summary,.explain-lemma-sites>summary{
+  cursor:pointer;overflow-wrap:anywhere;font-size:var(--text-sm);line-height:1.6;color:var(--blue-700);padding-block:5px
+}
+.explain-lemma-kind{margin-inline-end:8px;font-weight:600}
+.explain-lemma-body{padding:6px 0 6px 16px;border-inline-start:2px solid var(--blue-200)}
+.explain-lemma-role{font-size:var(--text-sm);color:var(--gray-600);margin-bottom:4px}
+.explain-lemma-proof{margin-block:5px}
+.explain-lemma-proof .explain-rich+.explain-rich{margin-top:8px}
+.explain-lemma-jump{font-size:var(--text-sm);padding-block:4px}
 .explain-uses{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px;color:var(--gray-500)}
 .explain-use{border:1px solid transparent;border-radius:var(--radius-sm);padding:0 5px;background:var(--blue-50);color:var(--blue-700);font:var(--text-xs)/1.6 var(--mono);cursor:pointer;overflow-wrap:anywhere}
 .explain-use:hover{text-decoration:underline}
@@ -3500,6 +3518,10 @@ button.formal-lean{vertical-align:top}
   .explain-prose{padding:16px 16px 45vh}
   #explain-prose:has(.explain-document){padding-inline:0}
   #explain-prose .explain-document{max-width:none}
+  #explain-prose .explain-statement-block{margin-inline:0}
+  .explain-step-meta .explain-lines{min-height:32px}
+  .explain-lemma summary,.explain-lemma-jump,.explain-lemma-sites>summary{padding-block:10px}
+  .explain-lemma-body{padding-inline-start:12px}
   .explain-shell:has(#explain-split[data-pane=lean])>#explain-page-heading{display:block}
   .explain-topbar .workspace-name,.explain-topbar .topbar-divider{display:none}
 }

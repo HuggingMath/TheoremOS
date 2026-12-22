@@ -1,5 +1,6 @@
 import { Component, render } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
+import { proofReadingId } from '../shared';
 import type {
   WebExplanation,
   WebExplanationDocument,
@@ -12,8 +13,16 @@ import type {
   WebExplanationUse,
 } from '../shared';
 import { effortLabels, formatDuration, formatTokens } from '../presentation';
-import { t } from '../i18n';
-import { explanationEstimate, type StepRef } from './explainText';
+import { locale, t } from '../i18n';
+import {
+  explanationEstimate,
+  explanationStages,
+  hasMainReading,
+  lemmaIndex,
+  sectionFolded,
+  type ReadingDetail,
+  type StepRef,
+} from './explainText';
 import {
   explanationModelRequestFailuresText,
   explanationReasonText,
@@ -53,7 +62,7 @@ export type ExplainView = {
   /** Which declaration was in view when the contents dialog opened. */ readingSection?: number;
   onRouteOpen?: (target: string) => void;
   /** `outline` shows each declaration's statement only; `opened` are the sections whose steps the reader unfolded. */
-  detail?: 'outline' | 'steps';
+  detail?: ReadingDetail;
   opened?: ReadonlySet<number>;
   /** The route node a link named or the reader chose, and where a choice is reported. */
   node?: string;
@@ -156,6 +165,7 @@ function Toolbar(view: ExplainView) {
 /** The saved document's reading controls and actions. */
 function ProseHead(view: ExplainView) {
   const approved = view.explanation?.status === 'approved';
+  const hasLemmas = view.document && hasMainReading(view.document);
   const canDelete = view.explanation && !view.report && !['queued', 'running'].includes(view.explanation.status);
   if (!view.document && !approved && !canDelete) return null;
   const query = new URLSearchParams({ target: view.target, language: view.language }).toString();
@@ -178,8 +188,18 @@ function ProseHead(view: ExplainView) {
           <button type="button" data-action="detail" data-detail="outline" aria-pressed={view.detail === 'outline'}>
             {t('概要')}
           </button>
-          <button type="button" data-action="detail" data-detail="steps" aria-pressed={view.detail !== 'outline'}>
-            {t('逐步')}
+          {hasLemmas && (
+            <button type="button" data-action="detail" data-detail="main" aria-pressed={view.detail === 'main'}>
+              {locale === 'zh' ? '主证明' : 'Main proof'}
+            </button>
+          )}
+          <button
+            type="button"
+            data-action="detail"
+            data-detail="steps"
+            aria-pressed={view.detail !== 'outline' && !(hasLemmas && view.detail === 'main')}
+          >
+            {hasLemmas ? (locale === 'zh' ? '全部' : 'All') : t('逐步')}
           </button>
         </div>
       )}
@@ -250,7 +270,7 @@ function Prose(view: ExplainView) {
           gap={view.gap}
           chosen={view.chosen}
           onRouteOpen={view.onRouteOpen}
-          outline={view.detail === 'outline'}
+          detail={view.detail}
           opened={view.opened}
           node={view.node}
           onRouteSelect={view.onRouteSelect}
@@ -281,7 +301,10 @@ function Prose(view: ExplainView) {
         </div>
       </div>
     );
-  const estimate = explanationEstimate(declarations, generation.reference, generation);
+  // The reference run measures the concise workflow, not a planned and reader-reviewed article.
+  const estimate = proofReadingId.test(view.overview.run.id)
+    ? undefined
+    : explanationEstimate(declarations, generation.reference, generation);
   return (
     <div class="explain-card">
       {explanation ? (
@@ -296,9 +319,17 @@ function Prose(view: ExplainView) {
           </p>
         </>
       )}
-      <p class="explain-estimate">
-        {t('预计{0}，约 {1} Token。', hours(estimate.seconds), formatTokens(estimate.tokens))}
-      </p>
+      {estimate ? (
+        <p class="explain-estimate">
+          {t('预计{0}，约 {1} Token。', hours(estimate.seconds), formatTokens(estimate.tokens))}
+        </p>
+      ) : (
+        <p class="explain-estimate">
+          {locale === 'zh'
+            ? '生成期间可查看已用时间和 Token 用量。'
+            : 'Track elapsed time and token usage during generation.'}
+        </p>
+      )}
       <button type="button" class="button button-primary" data-action="generate">
         {fill(explanation ? t('{0}重新生成') : t('{0}生成讲解'), <Icon name={explanation ? 'rotate-ccw' : 'play'} />)}
       </button>
@@ -311,6 +342,8 @@ const phaseTitle: Record<WebExplanationPhase, string> = {
   queued: t('排队等待生成'),
   preparing: t('正在准备 Lean 环境'),
   extracting: t('正在提取证明结构'),
+  planning: locale === 'zh' ? '正在梳理证明思路' : 'Planning the proof exposition',
+  reading: locale === 'zh' ? '正在独立复核正文推理' : 'Reviewing the argument from the prose alone',
   writing: t('正在撰写讲解'),
   auditing: t('正在逐步审核'),
   revising: t('按审核意见修改'),
@@ -403,7 +436,7 @@ function StoppedView({ explanation }: { explanation: WebExplanation }) {
   );
 }
 
-/** The approved explanation: overview, then one section per declaration in file order, each step tied to its Lean lines. */
+/** The approved explanation: overview, then one section per declaration, each step tied to its Lean lines. */
 const linkedDocument = (document: WebExplanationDocument) =>
   document.sections.some(section => section.statementLinks?.length || section.steps.some(step => step.links?.length));
 /** A statement's or step's linked phrases, each pointing back at it so explain.ts finds the Lean spans. */
@@ -417,8 +450,7 @@ const richLinks = (
     attributes: { 'data-action': 'link', ...at, 'data-link': index },
     title: t('在 Lean 中标出'),
   }));
-// Which section explains each declaration, once per document, so a section's props stay the same between draws.
-const ownedBy = new WeakMap<WebExplanationDocument, Map<string, number>>();
+type LemmaIndex = ReturnType<typeof lemmaIndex>;
 function DocumentView({
   document,
   proof,
@@ -427,7 +459,7 @@ function DocumentView({
   gap,
   chosen,
   onRouteOpen,
-  outline,
+  detail,
   opened,
   node,
   onRouteSelect,
@@ -441,7 +473,7 @@ function DocumentView({
   gap?: number;
   chosen?: ReadonlySet<number>;
   onRouteOpen?: (target: string) => void;
-  outline?: boolean;
+  detail?: ReadingDetail;
   opened?: ReadonlySet<number>;
   node?: string;
   onRouteSelect?: (id: string) => void;
@@ -457,20 +489,37 @@ function DocumentView({
         : undefined,
     [loadGraph, document, proof, runId],
   );
-  let owned = ownedBy.get(document);
-  if (!owned)
-    ownedBy.set(document, (owned = new Map(document.sections.map((section, index) => [section.name, index]))));
-  const mainline = (document.route ?? []).flatMap(stage => {
+  const lemmas = useMemo(() => lemmaIndex(document), [document]);
+  const { owned } = lemmas;
+  const mode = detail === 'main' && !hasMainReading(document) ? 'steps' : (detail ?? 'steps');
+  const stages = useMemo(() => explanationStages(document), [document]);
+  const headings = useMemo(() => {
+    const titles = new Map<number, string>();
+    for (const stage of stages) {
+      if (stage.paragraphs && stage.title) titles.set(stage.paragraphs.first - 1, stage.title);
+    }
+    return titles;
+  }, [stages]);
+  const mainline = stages.flatMap(stage => {
     const sections: number[] = [];
     for (const name of new Set(stage.declarations)) {
       const index = owned.get(name);
       if (index !== undefined) sections.push(index);
     }
-    return sections.length && stage.claim.trim() ? [{ claim: stage.claim, sections }] : [];
+    return sections.length && stage.claim.trim() ? [{ ...stage, sections }] : [];
   });
   const overview = document.overview.trim();
+  const showOverview = document.readerReviewed || headings.size > 0 || !mainline.length;
   const targetIndex = document.sections.findIndex(section => section.target);
   const target = document.sections[targetIndex];
+  const motivation = document.motivationParagraphs;
+  const guide = document.articleGuide;
+  const references = guide
+    ? [
+        ...guide.definitions.map(declaration => ({ declaration, paragraph: undefined, application: undefined })),
+        ...guide.lemmas,
+      ]
+    : [];
   return (
     <article class="explain-document container" lang={document.language === 'en' ? 'en' : 'zh-CN'}>
       {target && (
@@ -487,15 +536,125 @@ function DocumentView({
           </button>
         </header>
       )}
-      {mainline.length > 0 ? (
+      {overview && showOverview && (
+        <section class="explain-overview">
+          <h2>{t('证明思路')}</h2>
+          <p class="explain-rich">
+            <Rich text={document.overview} />
+          </p>
+          {target && motivation && (
+            <ul class="explain-mainline-links">
+              {[...new Set([motivation.introduce, motivation.usedBy])].map(paragraph => (
+                <li key={paragraph}>
+                  <button
+                    type="button"
+                    class="text-button"
+                    data-action="mainline-jump"
+                    data-stage={'motivation-' + paragraph}
+                    data-paragraph={paragraph}
+                    data-target={targetIndex}
+                  >
+                    <span>
+                      {paragraph === motivation.introduce
+                        ? locale === 'zh'
+                          ? '为什么这样做'
+                          : 'Why this works'
+                        : locale === 'zh'
+                          ? '在哪里用到'
+                          : 'Where it is used'}
+                      {locale === 'zh' ? ' · 第 ' + paragraph + ' 段' : ' · ¶' + paragraph}
+                    </span>
+                    <Icon name="arrow-down" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {target && references.length > 0 && (
+            <details class="explain-overview-detail explain-disclosure">
+              <summary>{locale === 'zh' ? '记号与关键引理' : 'Notation and key lemmas'}</summary>
+              <ul class="explain-mainline">
+                {references.map(({ declaration, paragraph, application }) => {
+                  const index = owned.get(declaration);
+                  if (index === undefined) return null;
+                  const source = document.sections[index]!;
+                  return (
+                    <li key={declaration}>
+                      <p class="explain-rich">
+                        <Rich text={source.statement} />
+                      </p>
+                      {application?.conditions && (
+                        <dl class="explain-application">
+                          <dt>{locale === 'zh' ? '适用依据' : 'Conditions'}</dt>
+                          <dd class="explain-rich">
+                            <Rich text={application.conditions} />
+                          </dd>
+                          <dt>{locale === 'zh' ? '代入结果' : 'Consequence'}</dt>
+                          <dd class="explain-rich">
+                            <Rich text={application.result} />
+                          </dd>
+                        </dl>
+                      )}
+                      <ul class="explain-mainline-links">
+                        <li>
+                          <button
+                            type="button"
+                            class="text-button"
+                            data-action="mainline-jump"
+                            data-stage={'article-' + index}
+                            data-target={index}
+                          >
+                            <span>
+                              <Rich text={source.title || source.name} />
+                            </span>
+                            <Icon name="arrow-down" />
+                          </button>
+                        </li>
+                        {paragraph !== undefined && (
+                          <li>
+                            <button
+                              type="button"
+                              class="text-button"
+                              data-action="mainline-jump"
+                              data-stage={'application-' + index}
+                              data-target={targetIndex}
+                              data-paragraph={paragraph}
+                            >
+                              <span>
+                                {locale === 'zh'
+                                  ? '查看第 ' + paragraph + ' 段的应用'
+                                  : 'See application in paragraph ' + paragraph}
+                              </span>
+                              <Icon name="arrow-down" />
+                            </button>
+                          </li>
+                        )}
+                      </ul>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
+      {mainline.length > 0 && (
         <section class="explain-overview explain-mainline-section" aria-labelledby="explain-mainline-heading">
           <h2 id="explain-mainline-heading">{t('证明主线')}</h2>
           <ol class="explain-mainline">
             {mainline.map((stage, index) => {
+              const range = stage.paragraphs;
+              const numbers =
+                range && (range.first === range.last ? String(range.first) : range.first + '–' + range.last);
               const links = (
                 <ul class="explain-mainline-links">
                   {stage.sections.map(section => {
                     const declaration = document.sections[section]!;
+                    const jump = declaration.target && range;
+                    const label =
+                      locale === 'zh'
+                        ? '查看第 ' + numbers + ' 段推导'
+                        : (range?.first === range?.last ? 'Read paragraph ' : 'Read paragraphs ') + numbers;
                     return (
                       <li key={declaration.name}>
                         <button
@@ -503,11 +662,10 @@ function DocumentView({
                           class="text-button"
                           data-action="mainline-jump"
                           data-stage={index}
+                          data-paragraph={jump ? jump.first : undefined}
                           data-target={section}
                         >
-                          <span>
-                            <Rich text={declaration.title || declaration.name} />
-                          </span>
+                          <span>{jump ? label : <Rich text={declaration.title || declaration.name} />}</span>
                           <Icon name="arrow-down" />
                         </button>
                       </li>
@@ -517,10 +675,21 @@ function DocumentView({
               );
               return (
                 <li key={index}>
+                  {stage.title && (
+                    <h3 class="explain-stage-title">
+                      <Rich text={stage.title} />
+                    </h3>
+                  )}
                   <p class="explain-rich explain-mainline-claim">
                     <Rich text={stage.claim} />
+                    {stage.reason && (
+                      <>
+                        {' '}
+                        <Rich text={stage.reason} />
+                      </>
+                    )}
                   </p>
-                  {stage.sections.length > 3 ? (
+                  {!range && stage.sections.length > 3 ? (
                     <details class="explain-mainline-declarations">
                       <summary>{t('相关声明（{0}）', stage.sections.length)}</summary>
                       {links}
@@ -533,18 +702,9 @@ function DocumentView({
             })}
           </ol>
         </section>
-      ) : (
-        overview && (
-          <section class="explain-overview">
-            <h2>{t('证明思路')}</h2>
-            <p class="explain-rich">
-              <Rich text={document.overview} />
-            </p>
-          </section>
-        )
       )}
       <div class="explain-reading-options">
-        {mainline.length > 0 && overview && (
+        {!showOverview && overview && (
           <details class="explain-overview-detail explain-disclosure">
             <summary>
               <Icon name="book-open" />
@@ -577,10 +737,30 @@ function DocumentView({
             {t('讲解来源与审阅')}
           </summary>
           <p>
-            {t('Lean 已检查证明。讲解由模型撰写，{0} 个审核模型逐步对照 Lean 核对，未经人工审阅。', document.auditors)}
+            {document.auditors > 0
+              ? t(
+                  'Lean 已检查证明。讲解由模型撰写，{0} 个审核模型逐步对照 Lean 核对，未经人工审阅。',
+                  document.auditors,
+                )
+              : locale === 'zh'
+                ? 'Lean 已检查原证明。讲解样稿尚待独立审阅。'
+                : 'Lean checked the proof. This draft awaits independent review.'}
           </p>
+          {document.readerReviewed && (
+            <p>
+              {locale === 'zh'
+                ? '独立模型会话仅根据主定理的陈述、思路与证明，检查推理是否完整、符号是否清楚。'
+                : 'A separate model session checked the main argument for gaps and unclear notation using only the prose.'}
+            </p>
+          )}
           {linkedDocument(document) && (
-            <p>{t('讲解中划虚线的短语各对应一段 Lean，点它标出那段 Lean；审核模型核对过每一对。')}</p>
+            <p>
+              {document.auditors > 0
+                ? t('讲解中划虚线的短语各对应一段 Lean，点它标出那段 Lean；审核模型核对过每一对。')
+                : locale === 'zh'
+                  ? '点击讲解中的虚线短语，可标出对应的 Lean 源码。'
+                  : 'Select an underlined phrase to highlight its Lean source.'}
+            </p>
           )}
           <DocumentFacts document={document} />
         </details>
@@ -593,8 +773,9 @@ function DocumentView({
           index={index}
           total={document.sections.length}
           next={document.sections[index + 1]}
-          owned={owned}
-          folded={!!outline && !opened?.has(index)}
+          lemmas={lemmas}
+          headings={section.target ? headings : undefined}
+          folded={sectionFolded(mode, section.target, !!opened?.has(index))}
           active={active?.section === index ? active : undefined}
           gap={active?.section === index ? gap : undefined}
         />
@@ -607,9 +788,10 @@ type SectionProps = {
   index: number;
   total: number;
   next?: WebExplanationSection;
-  owned: Map<string, number>;
+  lemmas: LemmaIndex;
   active?: StepRef;
   gap?: number;
+  headings?: ReadonlyMap<number, string>;
   folded?: boolean;
 };
 /**
@@ -618,12 +800,13 @@ type SectionProps = {
  */
 class CachedSection extends Component<SectionProps> {
   override shouldComponentUpdate(next: SectionProps) {
-    const { section, index, total, next: following, owned, active, gap, folded } = this.props;
+    const { section, index, total, next: following, lemmas, active, gap, folded } = this.props;
     return (
+      next.headings !== this.props.headings ||
       next.folded !== folded ||
       next.section !== section ||
       next.index !== index ||
-      next.owned !== owned ||
+      next.lemmas !== lemmas ||
       next.gap !== gap ||
       next.total !== total ||
       next.next !== following ||
@@ -731,6 +914,7 @@ function SectionView(props: SectionProps) {
           </span>
         </p>
       )}
+      {!props.folded && <LemmaSites lemmas={props.lemmas} index={index} />}
       {props.folded && (section.steps.length > 0 || section.summary) && (
         <button type="button" class="text-button explain-unfold" data-action="unfold" data-section={index}>
           {section.steps.length
@@ -746,7 +930,13 @@ function SectionView(props: SectionProps) {
               class={active?.step === stepIndex ? 'is-active' : undefined}
               data-anchor={index}
               data-step={stepIndex}
+              tabIndex={-1}
             >
+              {props.headings?.has(stepIndex) && (
+                <h3 class="explain-stage-title">
+                  <Rich text={props.headings.get(stepIndex)!} />
+                </h3>
+              )}
               <p class="explain-rich">
                 <Rich
                   text={step.text}
@@ -754,18 +944,35 @@ function SectionView(props: SectionProps) {
                 />
               </p>
               <div class="explain-step-meta">
-                <button
-                  type="button"
-                  class="explain-lines"
-                  data-action="lines"
-                  data-section={index}
-                  data-step={stepIndex}
-                  title={t('在 Lean 中定位')}
-                >
-                  {step.lines.length ? linesLabel(step.lines) : t('整个声明')}
-                </button>
-                {step.uses.length > 0 && <Uses uses={step.uses} owned={props.owned} section={index} step={stepIndex} />}
+                {(step.lines.length ? step.lines : [undefined]).map((range, excerpt) => (
+                  <button
+                    key={excerpt}
+                    type="button"
+                    class="explain-lines"
+                    data-action="lines"
+                    data-section={index}
+                    data-step={stepIndex}
+                    data-excerpt={excerpt}
+                    title={t('在 Lean 中定位')}
+                  >
+                    {range ? linesLabel([range]) : t('整个声明')}
+                  </button>
+                ))}
+                {step.uses.length > 0 && (
+                  <Uses uses={step.uses} lemmas={props.lemmas} section={index} step={stepIndex} />
+                )}
               </div>
+              {[...props.lemmas.references[index]![stepIndex]!].map(([target, use]) => (
+                <LemmaPreview
+                  key={target}
+                  lemma={props.lemmas.sections[target]!}
+                  target={target}
+                  section={index}
+                  step={stepIndex}
+                  use={use}
+                  citation={step.uses[use]!}
+                />
+              ))}
               <ProofEvidence notes={step.reviews} goals={step.goals} checked={step.goalsChecked} />
             </li>
           ))}
@@ -849,18 +1056,136 @@ function ProofEvidence({ notes, goals, checked }: { notes: string[]; goals?: Web
     </details>
   );
 }
+/** Keep the proof in one canonical section. Inline reading never creates a second set of scroll anchors. */
+function LemmaPreview({
+  lemma,
+  target,
+  section,
+  step,
+  use,
+  citation,
+}: {
+  lemma: WebExplanationSection;
+  target: number;
+  section: number;
+  step: number;
+  use: number;
+  citation: WebExplanationUse;
+}) {
+  const data = { 'data-section': section, 'data-step': step, 'data-use': use };
+  // Keep the jump control available for history restoration, but typeset only visible citations.
+  const [showLemma, setShowLemma] = useState(false);
+  const [showProof, setShowProof] = useState(false);
+  return (
+    <details class="explain-lemma" onToggle={event => setShowLemma(event.currentTarget.open)}>
+      <summary {...data} title={placeNote[citation.place]}>
+        <span class="explain-lemma-kind">{t('引理')}</span>
+        <Rich text={lemma.title || lemma.name} />
+      </summary>
+      <div class="explain-lemma-body">
+        {showLemma && lemma.summary && lemma.summary !== lemma.statement && (
+          <p class="explain-rich explain-lemma-role">
+            <Rich text={lemma.summary} />
+          </p>
+        )}
+        {showLemma && (
+          <p class="explain-rich">
+            <Rich text={lemma.statement} />
+          </p>
+        )}
+        {lemma.steps.length > 0 && (
+          <details class="explain-lemma-proof" onToggle={event => setShowProof(event.currentTarget.open)}>
+            <summary>
+              {locale === 'zh' ? '证明（' + lemma.steps.length + ' 步）' : 'Proof (' + lemma.steps.length + ' steps)'}
+            </summary>
+            {showLemma &&
+              showProof &&
+              lemma.steps.map((item, i) => (
+                <p key={i} class="explain-rich">
+                  <Rich text={item.text} />
+                </p>
+              ))}
+          </details>
+        )}
+        <div class="explain-step-meta">
+          <button
+            type="button"
+            class="text-button explain-lemma-jump"
+            data-action="use"
+            data-unfold=""
+            {...data}
+            data-target={target}
+          >
+            {locale === 'zh' ? '查看完整引理' : 'Go to full lemma'}
+          </button>
+          {citation.spans.length > 0 && (
+            <button
+              type="button"
+              class="text-button explain-lemma-jump"
+              data-action="use-lean"
+              {...data}
+              title={placeNote[citation.place]}
+            >
+              {locale === 'zh' ? '在 Lean 中定位引用' : 'Show citation in Lean'}
+            </button>
+          )}
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function LemmaSites({ lemmas, index }: { lemmas: LemmaIndex; index: number }) {
+  const sites = lemmas.sites[index]!;
+  if (!sites.length) return null;
+  return (
+    <details class="explain-lemma-sites">
+      <summary>
+        {locale === 'zh' ? '使用这条引理的段落（' + sites.length + '）' : 'Cited in (' + sites.length + ')'}
+      </summary>
+      <ul class="explain-mainline-links">
+        {sites.map(({ section, step }) => {
+          const source = lemmas.sections[section]!;
+          return (
+            <li key={section + '-' + step}>
+              <button
+                type="button"
+                class="text-button"
+                data-action="lemma-site"
+                data-section={index}
+                data-target={section}
+                data-paragraph={step + 1}
+              >
+                <span>
+                  <Rich text={source.target ? t('主定理') : source.title || source.name} /> ·{' '}
+                  {locale === 'zh' ? '第 ' + (step + 1) + ' 段' : '¶' + (step + 1)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
 const placeNote: Record<WebExplanationUse['place'], string> = {
   step: t('写在这一步引用的 Lean 里'),
   declaration: t('写在这个声明的其他行里'),
   implicit: t('Lean 源码里没有直接写出这个名字，通过记号或自动化（如 simp）用到'),
 };
 /** Cited names: owned ones jump to their section; a name written in the Lean is marked there on hover, focus or click. */
-function Uses(props: { uses: WebExplanationUse[]; owned: Map<string, number>; section: number; step: number }) {
+function Uses(props: { uses: WebExplanationUse[]; lemmas: LemmaIndex; section: number; step: number }) {
+  const previews = props.lemmas.references[props.section]![props.step]!;
+  const { owned: names } = props.lemmas;
+  const citations = props.uses
+    .map((use, index) => ({ use, index }))
+    .filter(({ use }) => !previews.has(names.get(use.name) ?? -1));
+  if (!citations.length) return null;
   return (
     <span class="explain-uses">
       <span>{t('用到')}</span>
-      {props.uses.map((use, index) => {
-        const owned = props.owned.get(use.name),
+      {citations.map(({ use, index }) => {
+        const owned = names.get(use.name),
           place = `explain-use place-${use.place}${owned === undefined ? ' external' : ''}`;
         const data = { 'data-section': props.section, 'data-step': props.step, 'data-use': index };
         const hint = <span class="sr-only">{t('（{0}）', placeNote[use.place])}</span>;
@@ -1072,8 +1397,10 @@ function Dialog(view: ExplainView) {
   );
   if (view.dialog === 'generate' && !('reason' in generation)) {
     const declarations = view.overview.targets.find(item => item.name === view.target)?.declarations ?? 1;
-    const estimate = explanationEstimate(declarations, generation.reference, generation),
-      { reference } = generation;
+    const { reference } = generation;
+    const estimate = proofReadingId.test(view.overview.run.id)
+      ? undefined
+      : explanationEstimate(declarations, reference, generation);
     return (
       <form id="explain-generate-form" method="dialog">
         {header(t('生成证明讲解'))}
@@ -1084,8 +1411,8 @@ function Dialog(view: ExplainView) {
           <dl class="facts explain-dialog-facts">
             <Fact label={t('讲解语言')} value={view.language === 'zh' ? t('中文') : t('英文')} />
             <Fact label={t('模型')} value={`${generation.model} · ${effortLabels[generation.effort]}`} mono />
-            <Fact label={t('预计时间')} value={hours(estimate.seconds)} />
-            <Fact label={t('预计 Token')} value={formatTokens(estimate.tokens)} mono />
+            {estimate && <Fact label={t('预计时间')} value={hours(estimate.seconds)} />}
+            {estimate && <Fact label={t('预计 Token')} value={formatTokens(estimate.tokens)} mono />}
             <Fact
               label={t('上限')}
               value={t(
@@ -1095,15 +1422,17 @@ function Dialog(view: ExplainView) {
               )}
             />
           </dl>
-          <p class="field-note explain-dialog-note">
-            {t(
-              '按 {0} 个声明估算：参考运行 {1} 个声明用了{2}和 {3} Token。实际用量取决于证明长度和审核轮数。',
-              declarations,
-              reference.declarations,
-              hours(reference.seconds),
-              formatTokens(reference.tokens),
-            )}
-          </p>
+          {estimate && (
+            <p class="field-note explain-dialog-note">
+              {t(
+                '按 {0} 个声明估算：参考运行 {1} 个声明用了{2}和 {3} Token。实际用量取决于证明长度和审核轮数。',
+                declarations,
+                reference.declarations,
+                hours(reference.seconds),
+                formatTokens(reference.tokens),
+              )}
+            </p>
+          )}
           {generation.key === 'required' ? (
             <>
               <label for="explain-api-key">API Key</label>

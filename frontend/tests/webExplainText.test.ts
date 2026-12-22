@@ -3,6 +3,10 @@ import {
   anchorSpan,
   coversAll,
   explanationEstimate,
+  explanationStages,
+  hasMainReading,
+  lemmaIndex,
+  sectionFolded,
   leanGutter,
   leanLines,
   linkedProse,
@@ -85,6 +89,67 @@ const DOCUMENT: WebExplanationDocument = {
   tokens: null,
 };
 
+describe('local lemma reading', () => {
+  const step = (...names: string[]) => ({ text: 'Apply a result.', uses: names.map(use), lines: [] });
+  const target = section('main', 10, 20, [step('def', 'A', 'A', 'external', 'B'), step('A')], { target: true });
+  const a = { ...section('A', 3, 5, [step('B', 'A', 'main')]), kind: 'theorem' as const };
+  const b = { ...section('B', 6, 9, [step('A')]), kind: 'theorem' as const };
+  const def = section('def', 1, 2, []);
+  it('matches proof dependencies at the original citation indices and deduplicates each site', () => {
+    const document = { ...DOCUMENT, sections: [{ ...target, lemmaDependencies: ['A'] }, def, a, b] };
+    const index = lemmaIndex(document);
+    expect([...index.references[0]![0]!]).toEqual([[2, 1]]);
+    expect(index.sites[2]).toEqual([
+      { section: 0, step: 0 },
+      { section: 0, step: 1 },
+      { section: 3, step: 0 },
+    ]);
+    expect(index.sites[3]).toEqual([{ section: 2, step: 0 }]);
+    expect(index.sites[0]).toEqual([]);
+    expect(index.sites[1]).toEqual([]);
+    expect(hasMainReading(document)).toBe(true);
+  });
+  it('reads legacy citations in file order, excluding explicit empty dependencies', () => {
+    const document = {
+      ...DOCUMENT,
+      sections: [a, b, target, { ...def, kind: 'theorem' as const, lemmaDependencies: [], steps: a.steps }],
+    };
+    expect(hasMainReading(document)).toBe(false);
+    const index = lemmaIndex(document);
+    expect([...index.references[2]![0]!]).toEqual([
+      [3, 0],
+      [0, 1],
+      [1, 4],
+    ]);
+    expect(index.references[3]![0]!.size).toBe(0);
+  });
+  it('keeps the main proof visible and opens requested lemmas independently', () => {
+    expect(sectionFolded('main', true, false)).toBe(false);
+    expect(sectionFolded('main', false, false)).toBe(true);
+    expect(sectionFolded('main', false, true)).toBe(false);
+    expect(sectionFolded('outline', true, false)).toBe(true);
+    expect(sectionFolded('steps', false, false)).toBe(false);
+  });
+});
+
+describe('proof stages', () => {
+  it('groups consecutive target paragraphs independently of section order and Lean line order', () => {
+    const route = [1, 2, 4].map(startParagraph => ({ claim: 'Result', startParagraph, declarations: ['main'] }));
+    for (const sections of [DOCUMENT.sections, DOCUMENT.sections.slice().reverse()]) {
+      const stages = explanationStages({ ...DOCUMENT, sections, route });
+      expect(stages.map(stage => stage.paragraphs)).toEqual([
+        { first: 1, last: 1 },
+        { first: 2, last: 3 },
+        { first: 4, last: 4 },
+      ]);
+    }
+  });
+  it('retains declaration links for legacy stages', () => {
+    const route = [{ claim: 'Lemma', declarations: ['double'] }];
+    expect(explanationStages({ ...DOCUMENT, route })[0]?.paragraphs).toBeUndefined();
+  });
+});
+
 describe('Lean lines', () => {
   it('splits highlighted tokens at line breaks and drops the trailing empty line', () => {
     const lines = leanLines('theorem a : 1 = 1 := by\r\n  rfl -- done\n/- block\ncomment -/\n');
@@ -115,6 +180,14 @@ describe('Lean lines', () => {
 });
 
 describe('line and step mapping', () => {
+  it('keeps Lean order for gaps around a main theorem that is presented first', () => {
+    const article = { ...DOCUMENT, readerReviewed: true as const, sections: [...DOCUMENT.sections].reverse() };
+    expect(proseAt(article, 0)).toEqual({ ref: { section: 1 }, fraction: 0 });
+    expect(proseAt(article, 4.5)).toEqual({ ref: { section: 0 }, fraction: 0 });
+    expect(proseAt(article, 9.5)).toEqual({ ref: { section: 0, step: 1 }, fraction: 0.25 });
+    expect(proseAt(article, 30)).toEqual({ ref: { section: 0 }, fraction: 1 });
+  });
+
   it('picks the tightest quoting step, then a proof line no step quotes, then the statement, then nothing', () => {
     expect(stepAtLine(DOCUMENT, 9)).toEqual({ section: 1, step: 1 });
     expect(stepAtLine(DOCUMENT, 8)).toEqual({ section: 1, step: 0 });

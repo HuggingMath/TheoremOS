@@ -35,7 +35,55 @@ export function leanLines(source: string): LeanSegment[][] {
   return lines;
 }
 
-/** A declaration (`step` absent), its statement (the signature's lines), or one of its steps. */
+/** The route indexes the main proof, independently of where auxiliary declarations appear on the page. */
+export function explanationStages(document: WebExplanationDocument) {
+  const route = document.route ?? [];
+  const target = document.sections.find(section => section.target);
+  const count = target?.steps.length ?? 0;
+  return route.map((stage, index) => {
+    const first = stage.startParagraph;
+    const last = (route[index + 1]?.startParagraph ?? count + 1) - 1;
+    const paragraphs = first && first > 0 && first <= last && last <= count ? { first, last } : undefined;
+    return { ...stage, paragraphs };
+  });
+}
+
+export type ReadingDetail = 'outline' | 'main' | 'steps';
+
+/** Only local lemmas have a proof the reader can open. Older reports recorded citations alone. */
+export function lemmaIndex(document: WebExplanationDocument) {
+  const sections = document.sections;
+  const owned = new Map(sections.map((section, index) => [section.name, index]));
+  const sites = sections.map((): { section: number; step: number }[] => []);
+  const references = sections.map((section, source) => {
+    const dependencies = section.lemmaDependencies && new Set(section.lemmaDependencies);
+    return section.steps.map((step, paragraph) => {
+      const citations = new Map<number, number>();
+      step.uses.forEach((use, index) => {
+        const target = owned.get(use.name);
+        if (target === undefined || target === source || citations.has(target)) return;
+        const lemma = sections[target]!;
+        if (lemma.target || lemma.kind !== 'theorem' || (dependencies && !dependencies.has(use.name))) return;
+        citations.set(target, index);
+        sites[target]!.push({ section: source, step: paragraph });
+      });
+      return citations;
+    });
+  });
+  return { sections, owned, references, sites };
+}
+
+export function hasMainReading(document: WebExplanationDocument) {
+  return (
+    document.sections[0]?.target && document.sections.some(section => !section.target && section.kind === 'theorem')
+  );
+}
+
+export function sectionFolded(detail: ReadingDetail, target: boolean, opened: boolean) {
+  return !opened && (detail === 'outline' || (detail === 'main' && !target));
+}
+
+/** A declaration (no step), its statement, or one proof step. */
 export type StepRef = { section: number; step?: number; statement?: true };
 const span = (lines: readonly WebExplanationLines[]) => lines.reduce((sum, item) => sum + item.end - item.start + 1, 0);
 const within = (lines: readonly WebExplanationLines[], line: number) =>
@@ -101,9 +149,15 @@ export function proseAt(
   const line = Math.floor(exact),
     index = sectionAt(document, line);
   if (index < 0) {
-    const next = document.sections.findIndex(section => section.lines.start > line);
+    // The article can lead with a theorem that comes after its helpers in the file.
+    let next = -1,
+      last = -1;
+    for (const [index, { lines }] of document.sections.entries()) {
+      if (lines.start > line && (next < 0 || lines.start < document.sections[next]!.lines.start)) next = index;
+      if (last < 0 || lines.end > document.sections[last]!.lines.end) last = index;
+    }
     if (next >= 0) return { ref: { section: next }, fraction: 0 };
-    return document.sections.length ? { ref: { section: document.sections.length - 1 }, fraction: 1 } : undefined;
+    return last >= 0 ? { ref: { section: last }, fraction: 1 } : undefined;
   }
   const section = document.sections[index]!,
     step = tightestStep(section, line);

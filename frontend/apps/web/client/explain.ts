@@ -1,6 +1,7 @@
 import { createIcons, ArrowLeft } from 'lucide';
 import {
   defaultProofId,
+  proofReadingId,
   type WebEffort,
   type WebExplanation,
   type WebExplanationDocument,
@@ -11,7 +12,16 @@ import {
   type WebSession,
 } from '../shared';
 import { locale, mountLocaleSwitch, t } from '../i18n';
-import { anchorSpan, leanGutter, proseAt, refLines, stepAtLine, type StepRef } from './explainText';
+import {
+  anchorSpan,
+  hasMainReading,
+  leanGutter,
+  proseAt,
+  refLines,
+  stepAtLine,
+  type ReadingDetail,
+  type StepRef,
+} from './explainText';
 import { renderContentsRail, renderExplain, type ExplainView } from './explainView';
 import { correspondenceSpans, fragmentLadder } from './correspondence';
 import { buildLeanRows, highlightSpans, reportData, spanScrollLeft } from './leanPane';
@@ -53,7 +63,7 @@ const state = {
   active: undefined as StepRef | undefined,
   gap: undefined as number | undefined,
   chosen: new Set<number>(),
-  detail: 'steps' as 'outline' | 'steps',
+  detail: 'main' as ReadingDetail,
   opened: new Set<number>(),
   node: undefined as string | undefined,
   routeOpen: false,
@@ -215,7 +225,7 @@ const linkSpans = (element: HTMLElement): WebExplanationSpan[] => {
   return links?.[index]?.lean ?? [];
 };
 const pointed = (target: HTMLElement) => {
-  const use = target.closest<HTMLElement>('.explain-use[data-use]');
+  const use = target.closest<HTMLElement>('[data-use]');
   if (use) return useSpans(use);
   const link = target.closest<HTMLElement>('[data-action="link"], [data-action="correspondence"]');
   return link ? linkSpans(link) : undefined;
@@ -483,7 +493,11 @@ function revealStep(ref: StepRef) {
  * Marks a step, statement or declaration and brings the other side into view; on phones it switches to that side.
  * `gap` is a proof line no step quotes, `spans` where a clicked name is written; either replaces the lines shown.
  */
-function select(ref: StepRef, show: 'lean' | 'prose', options: { gap?: number; spans?: WebExplanationSpan[] } = {}) {
+function select(
+  ref: StepRef,
+  show: 'lean' | 'prose',
+  options: { gap?: number; spans?: WebExplanationSpan[]; excerpt?: number } = {},
+) {
   const explained = currentDocument();
   if (!explained) return;
   const singlePane = narrow();
@@ -507,7 +521,8 @@ function select(ref: StepRef, show: 'lean' | 'prose', options: { gap?: number; s
   // The pane may have just become visible; positions are only meaningful after layout.
   requestAnimationFrame(() => {
     const span = options.spans?.[0];
-    if (show === 'lean') revealLine(span?.line ?? options.gap ?? refLines(explained, ref)[0]?.start ?? 1, span);
+    if (show === 'lean')
+      revealLine(span?.line ?? options.gap ?? refLines(explained, ref)[options.excerpt ?? 0]?.start ?? 1, span);
     else revealStep(ref);
     if (moveFocus) (show === 'lean' ? leanScroll : proseScroll).focus({ preventScroll: true });
   });
@@ -515,11 +530,14 @@ function select(ref: StepRef, show: 'lean' | 'prose', options: { gap?: number; s
 
 /** The address names the chosen declaration and step, so a copied link opens the same place. The entry's state is kept. */
 function writeLink() {
+  const explained = currentDocument();
   const ref = state.active,
-    name = ref && currentDocument()?.sections[ref.section]?.name;
+    name = ref && explained?.sections[ref.section]?.name;
   const place = new URLSearchParams({
     ...(name ? { at: name, ...(ref.step === undefined ? {} : { step: String(ref.step + 1) }) } : {}),
-    ...(state.detail === 'outline' ? { view: 'outline' } : {}),
+    ...(state.detail === 'outline' || (state.detail === 'steps' && explained && hasMainReading(explained))
+      ? { view: state.detail }
+      : {}),
     ...(state.node ? { node: state.node } : {}),
   });
   try {
@@ -535,7 +553,8 @@ function openLinked(explained: WebExplanationDocument) {
   const place = new URLSearchParams(fragment);
   // Older links from the workbench named the declaration by its position.
   const previousAnchor = /^explain-section-(\d+)$/u.exec(fragment);
-  if (place.get('view') === 'outline') state.detail = 'outline';
+  const view = place.get('view');
+  state.detail = view === 'outline' || view === 'steps' ? view : 'main';
   if (place.has('node')) {
     state.node = place.get('node')!;
     state.routeOpen = true;
@@ -578,13 +597,14 @@ type Place = {
   compare?: boolean;
   active?: StepRef;
   gap?: number;
-  detail?: 'outline' | 'steps';
+  detail?: ReadingDetail;
   contents?: boolean;
   rail?: RailPlace;
   opened?: number[];
   nextFrom?: number;
-  mainline?: { stage: string; section: number };
-  use?: { section: string; step: string; use: string };
+  mainline?: { stage: string; section: number; offset?: number };
+  use?: { section: string; step: string; use: string; offset?: number };
+  site?: { section: string; target: number; paragraph: string; offset: number };
 };
 type Entry = {
   explain: 'place' | 'jump';
@@ -593,6 +613,7 @@ type Entry = {
   depth: number;
   place?: Place;
   section?: number;
+  step?: number;
   unfold?: boolean;
 };
 // How many jumps the current entry is from the reader's first; the head offers the way back while it is above zero.
@@ -602,7 +623,9 @@ const entryOf = (value: unknown) => ((value as Partial<Entry> | null)?.explain ?
 function jump(action: HTMLElement, keyboard: boolean) {
   const section = Number(action.dataset.target),
     { action: kind, section: from = '', step = '', use = '' } = action.dataset;
+  const targetStep = action.dataset.paragraph ? Number(action.dataset.paragraph) - 1 : undefined;
   const fromCitation = kind === 'use',
+    unfold = !fromCitation || action.dataset.unfold !== undefined,
     fromContents = kind === 'contents-jump',
     fromRail = kind === 'contents-rail-jump';
   // Remember the visible text as well as its pixels for a return after the reader resizes the window.
@@ -610,6 +633,7 @@ function jump(action: HTMLElement, keyboard: boolean) {
   const railAnchor = rail && readingPosition()?.anchor.closest<HTMLElement>('[data-anchor]');
   if (rail && railAnchor)
     rail.reading = { ref: refOf(railAnchor), offset: offsetIn(proseScroll, railAnchor) - proseScroll.scrollTop };
+  const offset = offsetIn(proseScroll, action) - proseScroll.scrollTop;
   if (fromRail) state.pane = 'prose';
   const place: Place = {
     prose: proseScroll.scrollTop,
@@ -619,32 +643,54 @@ function jump(action: HTMLElement, keyboard: boolean) {
     detail: state.detail,
     ...(state.active ? { active: state.active } : {}),
     ...(state.gap !== undefined ? { gap: state.gap } : {}),
-    ...(state.detail === 'outline' ? { opened: [...state.opened] } : {}),
+    ...(state.detail !== 'steps' ? { opened: [...state.opened] } : {}),
     ...(fromContents ? { contents: true } : {}),
     ...(rail ? { rail } : {}),
-    ...(kind === 'mainline-jump' ? { mainline: { stage: action.dataset.stage!, section } } : {}),
+    ...(kind === 'mainline-jump'
+      ? {
+          mainline: {
+            stage: action.dataset.stage!,
+            section,
+            offset,
+          },
+        }
+      : {}),
     ...(kind === 'section-next' ? { nextFrom: Number(from) } : {}),
-    ...(fromCitation ? { use: { section: from, step, use } } : {}),
+    ...(fromCitation ? { use: { section: from, step, use, offset } } : {}),
+    ...(kind === 'lemma-site'
+      ? { site: { section: from, target: section, paragraph: action.dataset.paragraph!, offset } }
+      : {}),
   };
   const at = { target: state.target, language: state.language };
   try {
     history.replaceState({ explain: 'place', ...at, depth, place } satisfies Entry, '');
-    history.pushState({ explain: 'jump', ...at, depth: depth + 1, section, unfold: !fromCitation } satisfies Entry, '');
+    history.pushState(
+      { explain: 'jump', ...at, depth: depth + 1, section, step: targetStep, unfold } satisfies Entry,
+      '',
+    );
     depth += 1;
   } catch {
     /* A copy opened without history still jumps; there is just no way back. */
   }
   if (fromContents) state.dialog = undefined;
-  showDeclaration(section, !fromCitation);
+  showDeclaration(section, unfold, targetStep);
   if (keyboard || fromContents || fromRail)
-    requestAnimationFrame(() => document.getElementById(`explain-section-${section}`)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const destination =
+        targetStep === undefined
+          ? document.getElementById('explain-section-' + section)
+          : anchorOf({ section, step: targetStep });
+      destination?.focus({ preventScroll: true });
+    });
 }
-function showDeclaration(section: number, unfold = false) {
+function showDeclaration(section: number, unfold = false, step?: number) {
   if (unfold) state.opened.add(section);
-  select({ section }, 'prose');
+  const ref = { section, step };
+  select(ref, 'prose');
   if (unfold && !narrow())
     requestAnimationFrame(() => {
-      const line = currentDocument()?.sections[section]?.lines.start;
+      const explained = currentDocument();
+      const line = explained && refLines(explained, ref)[0]?.start;
       if (line !== undefined) revealLine(line);
     });
 }
@@ -670,18 +716,24 @@ function restore(place: Place) {
       ? '[data-action="contents"]'
       : place.use
         ? `[data-action="use"][data-section="${place.use.section}"][data-step="${place.use.step}"][data-use="${place.use.use}"]`
-        : place.mainline
-          ? `[data-action="mainline-jump"][data-stage="${place.mainline.stage}"][data-target="${place.mainline.section}"]`
-          : place.nextFrom === undefined
-            ? '[data-action="proof-jump"]'
-            : `[data-action="section-next"][data-section="${place.nextFrom}"]`;
+        : place.site
+          ? `[data-action="lemma-site"][data-section="${place.site.section}"][data-target="${place.site.target}"][data-paragraph="${place.site.paragraph}"]`
+          : place.mainline
+            ? `[data-action="mainline-jump"][data-stage="${place.mainline.stage}"][data-target="${place.mainline.section}"]`
+            : place.nextFrom === undefined
+              ? '[data-action="proof-jump"]'
+              : `[data-action="section-next"][data-section="${place.nextFrom}"]`;
     const control = railOrigin ?? (fromContents ? hosts.head : proseScroll).querySelector<HTMLElement>(origin);
-    const related = place.mainline ? control?.closest<HTMLDetailsElement>('details') : undefined;
+    const related = control?.closest<HTMLDetailsElement>('details');
     if (related) related.open = true;
     const reading = place.rail?.reading,
       anchor = reading && anchorOf(reading.ref);
+    const offset = place.mainline?.offset ?? place.use?.offset ?? place.site?.offset;
     if (reading && anchor) restoreReadingAnchor(anchor, reading.offset);
-    else proseScroll.scrollTop = place.prose;
+    else if (offset !== undefined && control) {
+      const lastVisible = Math.max(0, proseScroll.clientHeight - control.offsetHeight);
+      restoreReadingAnchor(control, Math.min(offset, lastVisible));
+    } else proseScroll.scrollTop = place.prose;
     leanScroll.scrollTop = place.lean;
     const focused = document.activeElement;
     if (refocus || !focused || focused === document.body || proseScroll.contains(focused)) {
@@ -700,7 +752,7 @@ addEventListener('popstate', event => {
   if (state.overview && (target !== state.target || language !== state.language)) openExplanation(target, language);
   depth = entry?.depth ?? 0;
   if (entry?.place) restore(entry.place);
-  else if (entry?.section !== undefined) showDeclaration(entry.section, entry.unfold);
+  else if (entry?.section !== undefined) showDeclaration(entry.section, entry.unfold, entry.step);
   else draw();
   returning = false;
 });
@@ -833,6 +885,7 @@ document.addEventListener('click', event => {
   if (!action) {
     if (!narrow() && !state.compare) return;
     // Opening a disclosure does not choose Lean lines; its explicit links can still do so.
+    if (target.closest('.explain-lemma, .explain-lemma-sites')) return;
     if (target.closest('.explain-reviews') && !target.closest('.explain-statement')) return;
     // A click on a step's or statement's text marks its Lean lines, unless the reader is selecting text.
     const step = target.closest<HTMLElement>('.explain-steps > li[data-step]');
@@ -846,7 +899,7 @@ document.addEventListener('click', event => {
   if (name === 'skip-proof' && state.overview) {
     event.preventDefault();
     (narrow() && state.pane === 'lean' ? leanScroll : proseScroll).focus({ preventScroll: true });
-  } else if (name === 'lines') select(refOf(action), 'lean');
+  } else if (name === 'lines') select(refOf(action), 'lean', { excerpt: Number(action.dataset.excerpt ?? 0) });
   // A linked phrase chooses its step or statement and marks where its Lean is written.
   else if (name === 'link') {
     if (!selecting()) select(refOf(action), 'lean', { spans: linkSpans(action) });
@@ -856,6 +909,7 @@ document.addEventListener('click', event => {
     name === 'contents-jump' ||
     name === 'contents-rail-jump' ||
     name === 'mainline-jump' ||
+    name === 'lemma-site' ||
     name === 'section-next'
   )
     jump(action, event.detail === 0);
@@ -873,7 +927,8 @@ document.addEventListener('click', event => {
   } else if (name === 'confirm-cancel') void stop();
   else if (name === 'confirm-delete') void remove();
   else if (name === 'detail') {
-    state.detail = action.dataset.detail === 'outline' ? 'outline' : 'steps';
+    const detail = action.dataset.detail;
+    state.detail = detail === 'outline' || detail === 'main' ? detail : 'steps';
     state.opened = new Set(state.active?.step === undefined ? [] : [state.active.section]);
     writeLink();
     draw();
@@ -1023,7 +1078,11 @@ function openExplanation(target: string, language: 'zh' | 'en') {
 }
 function choose(target: string, language: 'zh' | 'en') {
   // The entry now holds the new explanation; jumps before it stay behind Back, with their own target and language.
-  if (!report) history.replaceState(null, '', `?${new URLSearchParams({ run: state.runId, target, language })}`);
+  if (!report) {
+    const address = new URLSearchParams({ run: state.runId, target, language });
+    if (proofReadingId.test(state.runId)) address.set('lang', locale);
+    history.replaceState(null, '', '?' + address);
+  }
   depth = 0;
   openExplanation(target, language);
 }
@@ -1088,11 +1147,14 @@ async function start() {
     openReport(report);
     return;
   }
-  if (!/^[a-f0-9-]{36}$/u.test(state.runId)) {
+  const standalone = proofReadingId.test(state.runId);
+  if (!standalone && !/^[a-f0-9-]{36}$/u.test(state.runId)) {
     missing(t('链接不完整，请从工作台的验收报告重新打开证明讲解。'));
     return;
   }
-  $<HTMLAnchorElement>('#explain-back').href = `./?run=${encodeURIComponent(state.runId)}`;
+  $<HTMLAnchorElement>('#explain-back').href = standalone
+    ? './?mode=proof&lang=' + locale
+    : `./?run=${encodeURIComponent(state.runId)}`;
   try {
     const session = await call<WebSession>('/api/session');
     if (session.auth === 'email' && !session.account) {

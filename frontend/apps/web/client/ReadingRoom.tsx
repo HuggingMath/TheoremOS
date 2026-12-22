@@ -26,6 +26,7 @@ export type ReadingAccess = {
 };
 const modes = [
   ['solve', 'square-pen', tx('解题', 'Solve')],
+  ['proof', 'file-code-2', tx('读证明', 'Read proofs')],
   ['read', 'book-open', tx('读论文', 'Read papers')],
   ['discuss', 'message-square', tx('讨论', 'Discuss')],
 ] as const;

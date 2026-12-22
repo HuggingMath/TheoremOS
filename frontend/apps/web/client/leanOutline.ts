@@ -38,7 +38,7 @@ const maximumHeadings = 400;
  * The declarations of `source` in order, read the way the server's outline reads them: comments and strings are
  * masked, and `namespace … end` qualifies each name. A lexical pass for navigation; Lean remains the authority.
  */
-export function leanOutline(source: string): LeanHeading[] {
+export function leanOutline(source: string, limit = maximumHeadings): LeanHeading[] {
   const masked = maskLeanCommentsAndStrings(source.replace(/\r\n?/gu, '\n'));
   const marks: { index: number; scope?: RegExpExecArray; heading?: RegExpExecArray }[] = [
     ...[...leanScopeCommands(masked)].map(match => ({ index: match.index, scope: match })),
@@ -54,7 +54,7 @@ export function leanOutline(source: string): LeanHeading[] {
       updateLeanScopes(scopes, mark.scope[1]!, mark.scope[2]?.trim());
       continue;
     }
-    if (headings.length >= maximumHeadings) break;
+    if (headings.length >= limit) break;
     const match = mark.heading!,
       keyword = match[1]!.replace(/\s+/gu, ' '),
       name = match[2]!;
@@ -74,9 +74,11 @@ export function leanOutline(source: string): LeanHeading[] {
   const bounds = marks
     .filter(mark => mark.heading || /^(?:namespace|section|end)$/u.test(mark.scope![1]!))
     .map(mark => mark.index);
+  let boundary = 0;
   for (const [index, heading] of headings.entries()) {
-    const start = starts[index]!,
-      end = bounds.find(bound => bound > start) ?? masked.length;
+    const start = starts[index]!;
+    while (boundary < bounds.length && bounds[boundary]! <= start) boundary++;
+    const end = bounds[boundary] ?? masked.length;
     heading.sorry = /(?<![\p{L}\p{N}_'.])(?:sorry|admit)(?![\p{L}\p{N}_'!?])/u.test(masked.slice(start, end));
   }
   return headings;

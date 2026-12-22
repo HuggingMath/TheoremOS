@@ -451,7 +451,7 @@ let recoveryEntryHandled = false;
 function readingMode() {
   const params = new URLSearchParams(location.search);
   const mode = params.get('mode');
-  return mode === 'read' || mode === 'discuss' || (mode === 'solve' && params.has('notebook'));
+  return mode === 'proof' || mode === 'read' || mode === 'discuss' || (mode === 'solve' && params.has('notebook'));
 }
 function withAddressLanguage(search: string) {
   const language = new URLSearchParams(location.search).get('lang');
