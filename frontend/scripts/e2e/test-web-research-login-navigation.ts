@@ -410,10 +410,10 @@ try {
     );
     assertContext();
     await page.locator('.research-directory-card .research-card-heading a').first().click();
-    await page.locator('.research-breadcrumb a').waitFor({ timeout: 0 });
+    await page.getByRole('link', { name: '返回社区成员', exact: true }).waitFor({ timeout: 0 });
     assertContext();
     assert.equal(new URL(page.url()).searchParams.get('offset'), '12');
-    await page.locator('.research-breadcrumb a').click();
+    await page.getByRole('link', { name: '返回社区成员', exact: true }).click();
     await page.getByRole('button', { name: '上一页', exact: true }).waitFor({ timeout: 0 });
     assertContext();
     await search.fill('Galois');
@@ -452,7 +452,7 @@ try {
   const profileName = page.getByLabel('显示名', { exact: true });
   await profileName.waitFor({ timeout: 0 });
   await page.waitForFunction(
-    () => document.querySelector('#profile-management input') === document.activeElement,
+    () => document.querySelector('#profile-management input:not([type=file],[type=range])') === document.activeElement,
     undefined,
     { timeout: 0 },
   );

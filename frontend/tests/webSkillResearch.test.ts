@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { readWebConfig } from '../apps/web/config';
 import { WebJobs } from '../apps/web/jobs';
 import { WebStorage } from '../apps/web/storage';
 import { WebResearchPersonal } from '../apps/web/researchPersonal';
@@ -116,30 +117,29 @@ describe('Web Skill research arrangement and frozen identity', () => {
     const team = input(webAgentTeamPreset());
     for (const historical of [{ portfolioExploration: true }, { portfolioSeconds: 45 }]) {
       const requested = { ...team, ...historical };
-      expect(webResearchModeError(requested, provider)).toBe(retiredPortfolioMessage);
-      expect(() => webResearchArguments(requested, provider)).toThrow(retiredPortfolioMessage);
+      expect(webResearchModeError(requested)).toBe(retiredPortfolioMessage);
+      expect(() => webResearchArguments(requested)).toThrow(retiredPortfolioMessage);
     }
-    expect(webResearchArguments({ ...team, portfolioExploration: false }, provider)).toEqual(
-      webResearchArguments(team, provider),
-    );
+    expect(webResearchArguments({ ...team, portfolioExploration: false })).toEqual(webResearchArguments(team));
   });
   it('restores a native team with the chosen capacity, rejects host scheduling, and binds observations to the same team', async () => {
     const selected = { ...draft(), nativeTeamCapacity: 3 };
     expect(decodeTaskDraft(JSON.parse(encodeTaskDraft(selected)))).toEqual(selected);
     expect(leanProblemDraft(selected).draft.nativeTeamCapacity).toBe(3);
     const team = input({ ...webAgentTeamPreset(3), skillLoading: 'file' });
-    expect(webResearchArguments(team, provider)).toEqual(['--agent-team', '3', '--skill-loading', 'file']);
-    expect(webResearchArguments({ ...team, planApproval: true }, provider)).toEqual(
-      webResearchArguments(team, provider),
-    );
+    expect(webResearchArguments(team)).toEqual(['--agent-team', '3', '--skill-loading', 'file']);
+    expect(webResearchArguments({ ...team, planApproval: true })).toEqual(webResearchArguments(team));
     for (const change of [
       { workers: 3 },
       { coordination: 'cooperative' as const },
       { nativeTeamCapacity: 1 },
       { nativeTeamCapacity: 9 },
     ])
-      expect(() => webResearchArguments({ ...team, ...change }, provider)).toThrow();
-    expect(() => webResearchArguments(team, { harness: 'cli' })).toThrow(/Codex/);
+      expect(() => webResearchArguments({ ...team, ...change })).toThrow();
+    const providers = (harness: string) =>
+      JSON.stringify([{ ...provider, baseUrl: 'https://example.org/v1', harness }]);
+    expect(readWebConfig({ THEOREMOS_WEB_PROVIDERS: providers('codex') }).providers[0].harness).toBe('codex');
+    expect(() => readWebConfig({ THEOREMOS_WEB_PROVIDERS: providers('cli') })).toThrow(/harness/);
     const fixture = controlled(),
       jobs = new WebJobs(fixture.runner, { concurrency: 1, queueLimit: 4 });
     queues.push(jobs);
@@ -187,7 +187,7 @@ describe('Web Skill research arrangement and frozen identity', () => {
     const run = jobs.create('owner', team, provider, undefined, 'preferred-team');
     await tick();
     expect(run.nativeTeamPreferredProfiles).toEqual(['D011', 'engineer']);
-    expect(webResearchArguments(fixture.actual.input, provider).slice(-2)).toEqual([
+    expect(webResearchArguments(fixture.actual.input).slice(-2)).toEqual([
       '--skill-preferred-profiles',
       'D011,engineer',
     ]);

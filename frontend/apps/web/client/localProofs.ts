@@ -1,0 +1,237 @@
+// Public statements and references for local Lean checks. Dates use Asia/Shanghai.
+// Multiple targets and repeat runs of the same problem are one entry.
+export const localResultsFile = 'theoremos-lean-results-2026.txt';
+const imo = 'https://github.com/humanfia/imo2026/blob/834c01f2ecac89b648759b1c95bc6180b0ede149/base/IMO2026';
+const putnam = 'https://github.com/trishullab/PutnamBench/blob/13d042960189f55d748048317c24064a0e2215ea/lean4/src';
+const lp = 'https://github.com/lp-bench/lp-bench/blob/936e0c03280192c57d6ece614363eb6987470efb/ProofBench/PROBLEMS';
+
+function entry(label: string, zh: string, en: string, date: string, source: string) {
+  return { label, zh, en, date, source };
+}
+
+function putnamEntry(problem: string, zh: string, en: string, date: string) {
+  const id = problem.replace(' ', '_').toLowerCase();
+  return entry(problem, zh, en, date, putnam + '/putnam_' + id + '.lean');
+}
+
+export const localResults = [
+  {
+    zh: '专题研究',
+    en: 'Research',
+    records: [
+      entry(
+        'Erdős #561',
+        '星森林 (a,2,2) 与 (a,2,2,2) 的大小 Ramsey 数为 5a + 8（a ≥ 3）',
+        'Size Ramsey number of star forests (a,2,2) and (a,2,2,2) equals 5a + 8 for a ≥ 3',
+        '2026-11-29',
+        'https://www.erdosproblems.com/561',
+      ),
+      entry(
+        'Erdős #643',
+        '极值三元系分类（最大对共度 ≤ 6 或 5 ≤ n ≤ 11）',
+        'Extremal triples for pair codegree ≤ 6 or 5 ≤ n ≤ 11',
+        '2026-11-29',
+        'https://www.erdosproblems.com/643',
+      ),
+      entry(
+        '§7',
+        '增长窄带随机图的连通概率极限',
+        'Connectivity limit for random graphs with growing narrow bands',
+        '2026-11-28',
+        'https://arxiv.org/html/2610.42107v1#S7',
+      ),
+      entry(
+        '1/3–2/3',
+        '偏序集平衡猜想（每个元素至多有 7 个不可比元素）',
+        'Poset balance with at most seven incomparable elements per element',
+        '2026-11-30',
+        'https://prove2.me/theorems/52aca793-5aeb-48cf-8a58-9226614f4509',
+      ),
+      entry(
+        'Diderot',
+        '6 正则图的极值三角形数与极值图分类',
+        'Extremal triangle counts and maximizers in 6-regular graphs',
+        '2026-11-29',
+        'https://projectdiderot.com/papers/7294f9ac-26da-43fe-91c1-8f7ed4934296',
+      ),
+      entry(
+        'Diderot',
+        '单圈图中存在使平均子树阶下降的环边删法',
+        'A cycle edge whose deletion lowers the mean subtree order in a unicyclic graph',
+        '2026-11-29',
+        'https://projectdiderot.com/papers/dfadfb68-9a35-4e84-8392-2468dcdcdf5a',
+      ),
+      entry(
+        'Schoenfeld',
+        '广义黎曼假设下 π(x) 的误差界（x ≥ 2657）',
+        'Error bound for π(x) under GRH for x ≥ 2657',
+        '2026-11-29',
+        'https://doi.org/10.1090/S0025-5718-1976-0457374-X',
+      ),
+    ],
+  },
+  {
+    zh: 'IMO',
+    en: 'IMO',
+    records: [
+      entry(
+        '2026 Q1',
+        '棋盘操作的终止性与不变量',
+        'Termination and invariants of board operations',
+        '2026-10-23',
+        imo + '/Q1/problem.lean',
+      ),
+      entry(
+        '2026 Q2',
+        '平面几何中的外心等距性质',
+        'Equal distances between circumcenters',
+        '2026-10-23',
+        imo + '/Q2/problem.lean',
+      ),
+      entry(
+        '2026 Q3',
+        '区间切分博弈的最优保证值',
+        'Optimal guarantee in the interval-splitting game',
+        '2026-10-24',
+        imo + '/Q3/problem.lean',
+      ),
+      entry(
+        '2026 Q4',
+        '三角形切割博弈的必胜角度分类',
+        'Winning angles in the triangle-cutting game',
+        '2026-10-23',
+        imo + '/Q4/problem.lean',
+      ),
+      entry(
+        '2026 Q5',
+        '正实数函数双边不等式的解分类',
+        'Positive functions satisfying a two-sided inequality',
+        '2026-10-23',
+        imo + '/Q5/problem.lean',
+      ),
+      entry(
+        '2026 Q6',
+        '贪心公因数数列的差分周期性',
+        'Periodic differences in a greedy GCD sequence',
+        '2026-10-23',
+        imo + '/Q6/problem.lean',
+      ),
+      entry(
+        '1959 P1',
+        '21n + 4 与 14n + 3 互素',
+        'Coprimality of 21n + 4 and 14n + 3',
+        '2026-12-06',
+        'https://www.imo-official.org/assets/documents/problems/1959/1959_eng.pdf',
+      ),
+    ],
+  },
+  {
+    zh: 'LPBench',
+    en: 'LPBench',
+    records: [
+      entry(
+        'P011',
+        'Vizing 定理与简单图的边着色上界',
+        'Vizing’s edge-coloring bound for simple graphs',
+        '2026-12-18',
+        lp + '/P011/P011.lean',
+      ),
+      entry(
+        'P066',
+        '顶点集多数规则无法判定图中缠结的反例',
+        'A graph tangle not decided by a vertex-set majority',
+        '2026-12-18',
+        lp + '/P066/P066_DISPROVE.lean',
+      ),
+      entry(
+        'P111',
+        '从 1 到 2n 中选 n + 1 个数必有相邻数',
+        'Consecutive integers among n + 1 choices from 1 to 2n',
+        '2026-12-18',
+        lp + '/P111/P111.lean',
+      ),
+    ],
+  },
+  {
+    zh: 'PutnamBench',
+    en: 'PutnamBench',
+    records: [
+      putnamEntry(
+        '2025 B2',
+        '平面区域与旋转体的重心比较',
+        'Comparing centroids of a region and its solid of revolution',
+        '2026-10-19',
+      ),
+      putnamEntry(
+        '2025 B1',
+        '外心同色条件下的平面二着色',
+        'A two-coloring of the plane closed under circumcenters',
+        '2026-10-20',
+      ),
+      putnamEntry(
+        '2010 A5',
+        '三维群运算中的向量叉积消失',
+        'Vanishing cross products in a group in three-space',
+        '2026-10-20',
+      ),
+      putnamEntry(
+        '2010 A3',
+        '一阶偏微分方程的有界解恒为零',
+        'Vanishing of bounded solutions of a first-order PDE',
+        '2026-10-20',
+      ),
+      putnamEntry('2001 A1', '二元运算的左右恒等式', 'Left and right identities for a binary operation', '2026-11-26'),
+      putnamEntry(
+        '2000 B1',
+        '整数三元组线性组合的奇数比例下界',
+        'A lower bound on odd linear combinations of integer triples',
+        '2026-11-26',
+      ),
+      putnamEntry(
+        '1999 A3',
+        '生成函数相邻系数的平方和',
+        'Sums of squares of consecutive generating-function coefficients',
+        '2026-10-20',
+      ),
+      putnamEntry(
+        '1987 A1',
+        '两组平面曲线的交点集相等',
+        'Equal intersection sets for two pairs of plane curves',
+        '2026-10-20',
+      ),
+      putnamEntry(
+        '1971 A1',
+        '三维空间九个格点间的线段内点',
+        'An interior lattice point among segments joining nine lattice points',
+        '2026-11-18',
+      ),
+      putnamEntry(
+        '1964 B1',
+        '倒数级数收敛与计数函数的零密度',
+        'Summable reciprocals and a zero-density counting function',
+        '2026-10-20',
+      ),
+      putnamEntry(
+        '1963 A4',
+        '正数列变换上极限的最优下界',
+        'Sharp limsup bound for a transform of positive sequences',
+        '2026-10-19',
+      ),
+    ],
+  },
+];
+
+export function localResultsText() {
+  const lines = [
+    'TheoremOS · Lean 4 · 本地核验记录 / Locally checked results',
+    '日期按北京时间记录。链接指向题目或参考文献，特例和条件性结论的范围以标题为准。',
+    'Dates use Asia/Shanghai. Links point to statements or references. Titles specify the scope of partial and conditional results.',
+  ];
+  for (const group of localResults) {
+    lines.push('', group.zh === group.en ? group.en : group.zh + ' / ' + group.en);
+    for (const record of group.records) {
+      lines.push('', record.date + ' · ' + record.label, record.zh, record.en, record.source);
+    }
+  }
+  return lines.join('\n') + '\n';
+}

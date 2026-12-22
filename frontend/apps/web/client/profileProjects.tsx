@@ -5,6 +5,8 @@ import { calendarDay, dayDate, projectActivity, projectCollaborators } from './p
 import { withPeopleReturn } from './researchPeopleReturn';
 import { Empty, nameOf, personHref, stamp, theoremHref, tx } from './researchShared';
 import { Icon } from './ui/Icon';
+import { ProjectStar } from './ProjectStar';
+import { researchContextHref } from '../shared';
 
 type Peer = ReturnType<typeof projectCollaborators>[number];
 
@@ -85,21 +87,29 @@ export function ProfileProjects({
   records,
   personId,
   peer,
-  full,
-  onExpand,
+  clearPeer,
+  view,
+  authenticated,
+  refresh,
+  own,
   showRecords,
 }: {
   projects: ResearchProjectSummary[];
   records: ResearchContribution[];
   personId: string;
   peer?: Peer;
-  full: boolean;
-  onExpand: (expanded: boolean) => void;
+  clearPeer: () => void;
+  view: 'overview' | 'research-projects' | 'stars';
+  authenticated: boolean;
+  refresh: () => void;
+  own: boolean;
   showRecords: (projectId: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('');
-  const [sort, setSort] = useState('updated');
+  const starred = view === 'stars';
+  const full = view !== 'overview';
+  const [sort, setSort] = useState(starred ? 'starred' : 'updated');
   const today = calendarDay(new Date());
   const activity = useMemo(() => projectActivity(records, today), [records, today]);
   const term = query.trim().toLocaleLowerCase();
@@ -115,63 +125,78 @@ export function ProfileProjects({
     );
   });
   if (sort === 'volume') shown.sort((a, b) => (activity.get(b.id)?.total ?? 0) - (activity.get(a.id)?.total ?? 0));
-  const reset = (expanded: boolean) => {
+  if (sort === 'stars') shown.sort((a, b) => (b.starCount ?? 0) - (a.starCount ?? 0));
+  if (sort === 'updated' && starred) shown.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const reset = () => {
     setQuery('');
-    setSort('updated');
+    setSort(starred ? 'starred' : 'updated');
     setRole('');
-    onExpand(expanded);
   };
-  const cards = full || shown.length <= 3 ? shown : shown.slice(0, 2);
+  const cards = full ? shown : shown.slice(0, 2);
   return (
     <section id="research-projects" tabIndex={-1} class="profile-projects" aria-labelledby="projects-heading">
       <header class="profile-section-title">
         <h2 id="projects-heading">
-          {full || shown.length <= 3 ? tx('研究项目', 'Research projects') : tx('近期研究', 'Recent projects')}
+          {starred
+            ? tx('已加星的仓库', 'Starred repositories')
+            : full
+              ? tx('研究仓库', 'Repositories')
+              : tx('近期研究', 'Recent projects')}
           {full && <span aria-live="polite">{shown.length}</span>}
         </h2>
-        {projects.length > 0 && (
-          <button
-            type="button"
-            class="project-toggle"
-            aria-expanded={full}
-            aria-controls="member-projects"
-            onClick={() => reset(!full)}
+        {!full && projects.length > 2 && (
+          <a class="project-toggle" href="#research-projects">
+            {tx('全部仓库', 'All repositories')}
+            <Icon name="arrow-right" />
+          </a>
+        )}
+        {own && !starred && (full || projects.length === 0) && (
+          <a
+            class="button"
+            href={withPeopleReturn(
+              researchContextHref('theorems.html?collection=research&create=1', location.search),
+              location.pathname + location.search + '#research-projects',
+            )}
           >
-            {full ? tx('收起', 'Collapse') : tx(`全部项目 (${projects.length})`, `All projects (${projects.length})`)}
-            <Icon name={full ? 'chevron-up' : 'chevron-down'} />
-          </button>
+            <Icon name="plus" />
+            {tx('新建仓库', 'New repository')}
+          </a>
         )}
       </header>
-      {full && (
+      {full && projects.length > 0 && (
         <div class="member-filters">
           <input
             type="search"
             value={query}
             onInput={e => setQuery(e.currentTarget.value)}
-            aria-label={tx('搜索项目', 'Search projects')}
+            aria-label={tx('搜索仓库', 'Search repositories')}
             placeholder={tx('搜索题目、领域或发起人', 'Search title, field or owner')}
           />
+          {!starred && (
+            <select
+              aria-label={tx('参与方式', 'Participation')}
+              value={role}
+              onChange={e => setRole(e.currentTarget.value)}
+            >
+              <option value="">{tx('全部角色', 'All roles')}</option>
+              <option value="owner">{tx('发起', 'Started')}</option>
+              <option value="other">{tx('参与', 'Joined')}</option>
+            </select>
+          )}
           <select
-            aria-label={tx('参与方式', 'Participation')}
-            value={role}
-            onChange={e => setRole(e.currentTarget.value)}
-          >
-            <option value="">{tx('全部角色', 'All roles')}</option>
-            <option value="owner">{tx('发起', 'Started')}</option>
-            <option value="other">{tx('参与', 'Joined')}</option>
-          </select>
-          <select
-            aria-label={tx('项目排序', 'Sort projects')}
+            aria-label={tx('仓库排序', 'Sort repositories')}
             value={sort}
             onChange={e => setSort(e.currentTarget.value)}
           >
+            {starred && <option value="starred">{tx('最近加星', 'Recently starred')}</option>}
             <option value="updated">{tx('最近更新', 'Recently updated')}</option>
-            <option value="volume">{tx('贡献最多', 'Most contributions')}</option>
+            <option value="stars">{tx('星标最多', 'Most stars')}</option>
+            {!starred && <option value="volume">{tx('贡献最多', 'Most contributions')}</option>}
           </select>
         </div>
       )}
       {peer && (
-        <button type="button" class="profile-clear" onClick={() => onExpand(true)}>
+        <button class="profile-clear" type="button" onClick={clearPeer}>
           {tx(`与${peer.name}的共同项目`, `Projects with ${peer.name}`)}
           <Icon name="x" />
         </button>
@@ -179,26 +204,25 @@ export function ProfileProjects({
       <ul id="member-projects" class="member-projects">
         {cards.map(project => {
           const counts = activity.get(project.id);
-          const target = withPeopleReturn(
-            theoremHref(project.id),
-            location.pathname + location.search + '#research-projects',
-          );
+          const target = withPeopleReturn(theoremHref(project.id), location.pathname + location.search + '#' + view);
           return (
             <li key={project.id}>
-              <a class="research-list-item" href={target}>
-                <span class="project-byline">
+              <div class="project-card-title">
+                <a href={target}>
                   <Icon name="book-open" />
+                  {project.title}
+                </a>
+                <ProjectStar project={project} authenticated={authenticated} refresh={refresh} />
+              </div>
+              {project.description && <p>{project.description}</p>}
+              <footer>
+                <span class="project-byline">
                   {project.fields[0] || nameOf(project.visibility)}
                   {project.fields.length > 0 && project.visibility !== 'public' && (
                     <span>{nameOf(project.visibility)}</span>
                   )}
-                  <span>{project.owner.id === personId ? tx('发起', 'Owner') : project.owner.displayName}</span>
-                  <Icon name="arrow-up-right" />
+                  {project.owner.id !== personId && <span>{project.owner.displayName}</span>}
                 </span>
-                <span class="research-item-title">{project.title}</span>
-                {project.description && <p>{project.description}</p>}
-              </a>
-              <footer>
                 {counts ? (
                   <button
                     type="button"
@@ -212,12 +236,9 @@ export function ProfileProjects({
                     {tx(`${counts.total} 次贡献`, `${counts.total} contributions`)}
                     <Icon name="arrow-right" />
                   </button>
-                ) : (
-                  <span>{tx('暂无贡献', 'No contributions yet')}</span>
-                )}
+                ) : null}
                 {counts && counts.weeks.some(Boolean) ? (
                   <span class="project-recent">
-                    {tx('近 8 周', '8 weeks')}
                     <WeeklyBars weeks={counts.weeks} today={today} />
                   </span>
                 ) : (
@@ -231,12 +252,16 @@ export function ProfileProjects({
         })}
       </ul>
       {!projects.length ? (
-        <Empty>{tx('还没有可展示的研究。', 'No research projects to display yet.')}</Empty>
+        <Empty>
+          {starred
+            ? tx('还没有可展示的加星仓库。', 'No starred repositories to display.')
+            : tx('还没有可展示的仓库。', 'No repositories to display yet.')}
+        </Empty>
       ) : (
         !cards.length && (
           <div class="profile-no-results">
-            {tx('没有匹配的项目。', 'No projects found.')}{' '}
-            <button type="button" onClick={() => reset(true)}>
+            {tx('没有匹配的仓库。', 'No repositories found.')}{' '}
+            <button type="button" onClick={reset}>
               {tx('清除筛选', 'Clear filters')}
             </button>
           </div>

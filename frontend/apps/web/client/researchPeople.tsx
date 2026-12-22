@@ -8,10 +8,16 @@ import {
   projectCollaborators,
 } from './profileActivity';
 import { Collaborators, ProfileProjects } from './profileProjects';
+import { linkedProofs, ProfileProofs } from './profileProofs';
+import { CoverEditor, ProfileCover } from './ProfileCover';
+import { Avatar, AvatarEditor } from './ProfileAvatar';
+import { contactDraft, contactPayload } from './profileContacts';
+import { ContactEditor, ProfileContacts, contactErrors } from './ProfileContactPanel';
 import type {
   ResearchActivity,
   ResearchContribution,
   ResearcherDirectory,
+  ResearchNetwork,
   ResearcherProfile,
   ResearchProjectSummary,
   ResearchPage,
@@ -43,7 +49,6 @@ import {
   useMutation,
   useResource,
   words,
-  lines,
   type Item,
   type Items,
   type ResearchContext,
@@ -51,6 +56,7 @@ import {
 
 type ProfileView = ResearcherProfile & {
   following?: boolean;
+  network?: ResearchNetwork;
   projects: ResearchProjectSummary[];
   contributions: ResearchContribution[];
 };
@@ -88,7 +94,7 @@ function revealProfileEditor() {
   if (details) details.open = true;
   requestAnimationFrame(() => {
     panel?.scrollIntoView({ block: 'start' });
-    panel?.querySelector('input')?.focus({ preventScroll: true });
+    panel?.querySelector<HTMLInputElement>('input:not([type=file],[type=range])')?.focus({ preventScroll: true });
   });
 }
 
@@ -215,9 +221,7 @@ export function PeoplePage({ context }: { context: ResearchContext }) {
               return (
                 <li class="research-directory-card" key={person.id}>
                   <div class="research-person">
-                    <div class="research-avatar" aria-hidden="true">
-                      {person.displayName.slice(0, 1)}
-                    </div>
+                    <Avatar person={person} />
                     <h2 class="research-card-heading">
                       <a href={href}>{person.displayName}</a>
                     </h2>
@@ -423,21 +427,43 @@ function Profile({
   const selfId = context.session.researcherId;
   const canFollow = context.session.authenticated;
   const name = profile.displayName.trim() || (own ? tx('我的主页', 'My profile') : tx('社区成员', 'Member'));
+  const network = profile.network ?? { following: [], followers: [], stars: [] };
+  const [section, setSection] = useState(location.hash.slice(1));
+  const connections = section === 'followers' || section === 'following' ? section : undefined;
+  const view = section === 'research-projects' || section === 'stars' ? section : 'overview';
+  const overview = view === 'overview' && !connections;
+  const archives = linkedProofs(profile.links);
+  const proofCount = archives.reduce((count, group) => count + group.records.length, 0);
+  const hasArchive = proofCount > 0;
+  const showHistory = !hasArchive || profile.contributions.length > 0 || section === 'research-contributions';
+  const [peerId, setPeerId] = useState('');
   useEffect(() => {
-    const section = location.hash.slice(1);
+    const change = () => setSection(location.hash.slice(1));
+    const refreshWhenVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    window.addEventListener('hashchange', change);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.removeEventListener('hashchange', change);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [refresh]);
+  useEffect(() => {
+    if (section !== 'research-projects') setPeerId('');
     if (own && section === 'profile-management') revealProfileEditor();
-    else if (section) document.getElementById(section)?.scrollIntoView({ block: 'start' });
-  }, [own, profile.id]);
-  const safeLinks = profile.links.filter(link => /^https?:[/][/]/iu.test(link));
+    else if (section && (!overview || section === 'overview')) {
+      document.getElementById('member-tabs')?.scrollIntoView({ block: window.innerWidth <= 760 ? 'start' : 'nearest' });
+    } else if (section) document.getElementById(section)?.scrollIntoView({ block: 'start' });
+  }, [own, profile.id, section, overview]);
   const projects = useMemo(
     () => [...profile.projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [profile.projects],
   );
   const peers = useMemo(() => projectCollaborators(projects, profile.id), [projects, profile.id]);
-  const [projectView, setProjectView] = useState({ expanded: location.hash === '#research-projects', peerId: '' });
   const [period, setPeriod] = useState<ActivityRange>();
   const [projectFilter, setProjectFilter] = useState('');
-  const peer = peers.find(item => item.id === projectView.peerId);
+  const peer = peers.find(item => item.id === peerId);
   const activeProject = projects.find(project => project.id === projectFilter);
   function clearScope() {
     setPeriod(undefined);
@@ -446,6 +472,7 @@ function Profile({
   function showProjectRecords(id: string) {
     setPeriod(undefined);
     setProjectFilter(id);
+    location.hash = 'research-contributions';
     revealMemberSection('research-contributions');
   }
   function selectPeriod(range?: ActivityRange) {
@@ -458,30 +485,95 @@ function Profile({
   const signIn = loginHref(location.pathname + location.search + location.hash);
   return (
     <div class="member-profile">
-      <aside class="member-bio" aria-labelledby="member-name">
-        <div class="member-identity">
-          <div class="member-avatar" aria-hidden="true">
-            {Array.from(profile.displayName.trim())[0] || <Icon name="user-round" />}
-          </div>
-          <div>
-            <div class="member-name-row">
-              <h1 id="member-name">{name}</h1>
-              {profile.visibility === 'public' && <ProfileLink id={profile.id} />}
-            </div>
-            {own && (
-              <span class="member-visibility">
-                <Icon name={profile.visibility === 'public' ? 'globe' : 'eye-off'} />
-                {nameOf(profile.visibility)}
-              </span>
-            )}
-            {!own && profile.createdAt && (
-              <span class="member-visibility">
-                {tx('加入于 ', 'Joined ')}
-                {new Date(profile.createdAt).toLocaleDateString(localeTag, { month: 'short', year: 'numeric' })}
-              </span>
-            )}
-          </div>
+      <header class="member-head">
+        <div class="cover-preview">
+          <ProfileCover cover={profile.cover} />
+          {own && (
+            <button
+              type="button"
+              class="cover-change"
+              onClick={() => {
+                location.hash = 'profile-management';
+                revealProfileEditor();
+                document.getElementById('profile-cover-file')?.click();
+              }}
+            >
+              <Icon name="image" />
+              {profile.cover ? tx('更换背景', 'Change cover') : tx('上传背景', 'Upload cover')}
+            </button>
+          )}
         </div>
+        <div class="member-heading">
+          <div class="member-identity">
+            <Avatar person={profile} large />
+            <div>
+              <div class="member-name-row">
+                <h1 id="member-name">{name}</h1>
+                {profile.visibility === 'public' && <ProfileLink id={profile.id} />}
+              </div>
+              <div class="member-meta">
+                <nav class="member-social" aria-label={tx('关注关系', 'Connections')}>
+                  <Icon name="users" />
+                  <a href="#followers" aria-current={connections === 'followers' ? 'page' : undefined}>
+                    <b>{network.followers.length}</b> {tx('关注者', 'Followers')}
+                  </a>
+                  <span>·</span>
+                  <a href="#following" aria-current={connections === 'following' ? 'page' : undefined}>
+                    <b>{network.following.length}</b> {tx('正在关注', 'Following')}
+                  </a>
+                </nav>
+                {own && (
+                  <span class="member-visibility">
+                    <Icon name={profile.visibility === 'public' ? 'globe' : 'eye-off'} />
+                    {nameOf(profile.visibility)}
+                  </span>
+                )}
+                {!own && profile.createdAt && (
+                  <span class="member-visibility member-joined">
+                    {tx('加入于 ', 'Joined ')}
+                    {new Date(profile.createdAt).toLocaleDateString(localeTag, { month: 'short', year: 'numeric' })}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>{' '}
+          {own ? (
+            <a class="button member-edit" href="#profile-management" onClick={revealProfileEditor}>
+              <Icon name="square-pen" />
+              {profile.displayName ? tx('编辑资料', 'Edit profile') : tx('完善我的资料', 'Complete my profile')}
+            </a>
+          ) : (
+            <div class="research-profile-actions">
+              {canFollow ? (
+                <FollowButton kind="person" id={profile.id} initial={profile.following} onChange={refresh} />
+              ) : (
+                <a class="button" href={signIn}>
+                  {tx('登录后关注', 'Sign in to follow')}
+                </a>
+              )}
+              {canFollow && selfId ? (
+                <button
+                  class="button"
+                  type="button"
+                  data-add-researcher={profile.id}
+                  aria-expanded={adding}
+                  onClick={() => setAdding(value => !value)}
+                >
+                  <Icon name="users" />
+                  {tx('邀请协作', 'Collaborate')}
+                </button>
+              ) : (
+                <a class="button" href={signIn}>
+                  {tx('登录后协作', 'Sign in to add to a theorem')}
+                </a>
+              )}
+            </div>
+          )}
+          {adding && canFollow && selfId && <ProjectPicker selfId={selfId} researcherId={profile.id} />}
+        </div>
+      </header>
+      <aside class="member-bio" aria-labelledby="member-name">
+        <h2 class="member-about">{tx('个人简介', 'About')}</h2>
         {profile.bio ? (
           <div class="member-intro">
             <RichProse text={profile.bio} />
@@ -497,67 +589,30 @@ function Profile({
           </p>
         )}
         {profile.fields.length > 0 && <PeopleFields fields={profile.fields} />}
-        {safeLinks.length > 0 && (
-          <div class="member-links">
-            {safeLinks.map(link => (
-              <a href={link} key={link} target="_blank" rel="noopener noreferrer">
-                <Icon name="globe" />
-                <span>{link.replace(/^https?:[/][/]/iu, '')}</span>
-                <Icon name="arrow-up-right" />
-              </a>
-            ))}
-          </div>
-        )}
-        {own ? (
-          <a class="button member-edit" href="#profile-management" onClick={revealProfileEditor}>
-            <Icon name="square-pen" />
-            {profile.displayName ? tx('编辑资料', 'Edit profile') : tx('完善我的资料', 'Complete my profile')}
-          </a>
-        ) : (
-          <div class="research-profile-actions">
-            {canFollow ? (
-              <FollowButton kind="person" id={profile.id} initial={profile.following} />
-            ) : (
-              <a class="button" href={signIn}>
-                {tx('登录后关注', 'Sign in to follow')}
-              </a>
-            )}
-            {canFollow && selfId ? (
-              <button
-                class="button"
-                type="button"
-                data-add-researcher={profile.id}
-                aria-expanded={adding}
-                onClick={() => setAdding(value => !value)}
-              >
-                {tx('添加到我的题目', 'Add to my theorem')}
-              </button>
-            ) : (
-              <a class="button" href={signIn}>
-                {tx('登录后添加到题目', 'Sign in to add to a theorem')}
-              </a>
-            )}
-          </div>
-        )}
-        {adding && canFollow && selfId && <ProjectPicker selfId={selfId} researcherId={profile.id} />}
+        <ProfileContacts profile={profile} />
         <Collaborators
           peers={peers}
           onChoose={item => {
-            setProjectView({ expanded: true, peerId: item.id });
+            setPeerId(item.id);
+            location.hash = 'research-projects';
             revealMemberSection('research-projects');
           }}
         />
         <nav class="member-nav" aria-label={tx('主页内容', 'Profile sections')}>
-          <a href="#research-contributions" onClick={clearScope}>
-            <Icon name="activity" />
-            {tx('研究贡献', 'Contributions')}
-            <span>{profile.contributions.length}</span>
-          </a>
-          <a href="#research-projects" onClick={() => setProjectView({ expanded: true, peerId: '' })}>
-            <Icon name="folder-open" />
-            {tx('研究项目', 'Projects')}
-            <span>{projects.length}</span>
-          </a>
+          {hasArchive && (
+            <a href="#profile-proofs">
+              <Icon name="circle-check" />
+              {tx('研究成果', 'Results')}
+              <span>{proofCount}</span>
+            </a>
+          )}
+          {showHistory && (
+            <a href="#research-contributions" onClick={clearScope}>
+              <Icon name="activity" />
+              {tx('研究贡献', 'Contributions')}
+              <span>{profile.contributions.length}</span>
+            </a>
+          )}
           {own && (
             <>
               <a href="#profile-updates">
@@ -573,40 +628,97 @@ function Profile({
         </nav>
       </aside>
       <div class="member-main">
-        <ActivityCalendar records={profile.contributions} selected={period} onSelect={selectPeriod} />
-        {own && (
+        <nav id="member-tabs" class="member-tabs" aria-label={tx('个人主页', 'Profile')}>
+          <a href="#overview" aria-current={overview ? 'page' : undefined}>
+            <Icon name="activity" />
+            {tx('概览', 'Overview')}
+          </a>
+          <a
+            href="#research-projects"
+            onClick={() => setPeerId('')}
+            aria-current={view === 'research-projects' ? 'page' : undefined}
+          >
+            <Icon name="book-open" />
+            {tx('仓库', 'Repositories')} <span>{projects.length}</span>
+          </a>
+          <a href="#stars" aria-current={view === 'stars' ? 'page' : undefined}>
+            <Icon name="star" />
+            Stars <span>{network.stars.length}</span>
+          </a>
+          <a
+            class="mobile-contributions"
+            href={showHistory ? '#research-contributions' : '#profile-proofs'}
+            onClick={clearScope}
+          >
+            {showHistory ? tx('贡献', 'Activity') : tx('成果', 'Results')}
+          </a>
+        </nav>
+        {connections && (
+          <section class="profile-connections" aria-labelledby="connections-heading">
+            <h2 id="connections-heading">
+              {connections === 'followers' ? tx('关注者', 'Followers') : tx('正在关注', 'Following')}
+            </h2>
+            {!network[connections].length && <Empty>{tx('暂无可见成员。', 'No visible members yet.')}</Empty>}
+            {network[connections].map(person => (
+              <div class="profile-connection" key={person.id}>
+                <a href={personHref(person.id)}>
+                  <Avatar person={person} />
+                  <span>
+                    <strong>{person.displayName}</strong>
+                    <small>{person.fields.join(' · ')}</small>
+                  </span>
+                </a>
+                {canFollow && selfId !== person.id && (
+                  <FollowButton kind="person" id={person.id} initial={person.following} onChange={refresh} />
+                )}
+              </div>
+            ))}
+          </section>
+        )}
+        {overview && hasArchive && <ProfileProofs groups={archives} total={proofCount} />}
+        {!connections && (!overview || !hasArchive || projects.length > 0) && (
+          <ProfileProjects
+            key={view + peerId}
+            projects={view === 'stars' ? network.stars : projects}
+            records={profile.contributions}
+            personId={profile.id}
+            peer={peer}
+            clearPeer={() => setPeerId('')}
+            view={view}
+            own={own}
+            authenticated={canFollow}
+            refresh={refresh}
+            showRecords={showProjectRecords}
+          />
+        )}
+        {overview && showHistory && (
+          <ActivityCalendar records={profile.contributions} selected={period} onSelect={selectPeriod} />
+        )}
+        {overview && own && (
           <section id="profile-updates" data-own-research-overview>
             <CollaborationInbox context={context} />
           </section>
         )}
-        <ProfileProjects
-          key={peer?.id ?? ''}
-          projects={projects}
-          records={profile.contributions}
-          personId={profile.id}
-          peer={peer}
-          full={projectView.expanded}
-          onExpand={expanded => setProjectView({ expanded, peerId: '' })}
-          showRecords={showProjectRecords}
-        />
-        <ResearchHistory
-          key={activeProject?.id ?? (period ? `${period.start}-${period.end}` : 'all')}
-          profile={profile}
-          own={own}
-          project={activeProject}
-          selected={period}
-          clearScope={clearScope}
-        />
+        {overview && showHistory && (
+          <ResearchHistory
+            key={activeProject?.id ?? (period ? `${period.start}-${period.end}` : 'all')}
+            profile={profile}
+            own={own}
+            project={activeProject}
+            selected={period}
+            clearScope={clearScope}
+          />
+        )}
         {own && (
-          <>
+          <div class="member-settings" hidden={!overview}>
             <Panel id="profile-management" title={tx('资料设置', 'Profile settings')}>
               <details>
                 <summary>{tx('编辑我的资料', 'Edit my profile')}</summary>
                 <ProfileEditor profile={profile} refresh={refresh} />
               </details>
             </Panel>
-            <Feed />
-          </>
+            {overview && <Feed />}
+          </div>
         )}
       </div>
     </div>
@@ -1066,33 +1178,48 @@ function ProjectPicker({ selfId, researcherId }: { selfId: string; researcherId:
 function ProfileEditor({ profile, refresh }: { profile: ProfileView; refresh: () => void }) {
   const [draft, setDraft] = useState<ResearcherProfile>(profile),
     action = useMutation();
-  const [fields, setFields] = useState(profile.fields.join(', ')),
-    [links, setLinks] = useState(profile.links.join('\n'));
+  const [fields, setFields] = useState(profile.fields.join(', '));
+  const [contacts, setContacts] = useState(() => contactDraft(profile));
+  const [contactError, setContactError] = useState('');
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const imageBusy = avatarBusy || coverBusy;
+  const coverChanged = profile.cover?.image !== draft.cover?.image || profile.cover?.position !== draft.cover?.position;
+  const imageChanged = coverChanged || profile.avatar !== draft.avatar;
   const update = <K extends keyof ResearcherProfile>(key: K, value: ResearcherProfile[K]) =>
     setDraft(previous => ({ ...previous, [key]: value }));
   const newer = profile.revision > draft.revision;
   const keepEditing = () => {
     const alreadySaved =
       profile.displayName === draft.displayName.trim() &&
+      !imageChanged &&
       profile.bio === draft.bio &&
       profile.visibility === draft.visibility &&
       JSON.stringify(profile.fields) === JSON.stringify(words(fields)) &&
-      JSON.stringify(profile.links) === JSON.stringify(lines(links));
+      JSON.stringify(contactPayload(contactDraft(profile))) === JSON.stringify(contactPayload(contacts));
     // The unchanged saved intent can recover its original receipt; replacing a reviewed newer edit is a new submission.
     if (alreadySaved) action.setError('');
     else action.reset();
     setDraft(current => ({ ...current, revision: profile.revision }));
   };
   const save = async () => {
-    if (newer) return;
+    if (newer || imageBusy) return;
+    const payload = contactPayload(contacts);
+    if ('error' in payload) {
+      action.setMessage('');
+      setContactError(contactErrors[payload.error]);
+      return;
+    }
     await action.run<Item<ResearcherProfile>>(
       'PUT',
       `${base}/profile`,
       {
         displayName: draft.displayName.trim(),
+        avatar: draft.avatar ?? null,
+        cover: draft.cover ?? null,
         fields: words(fields),
         bio: draft.bio,
-        links: lines(links),
+        ...payload,
         visibility: draft.visibility,
         expectedRevision: draft.revision,
       },
@@ -1103,11 +1230,30 @@ function ProfileEditor({ profile, refresh }: { profile: ProfileView; refresh: ()
   return (
     <form
       class="research-form"
+      onInput={() => action.setMessage('')}
       onSubmit={event => {
         event.preventDefault();
         void save();
       }}
     >
+      <CoverEditor
+        cover={draft.cover}
+        busy={coverBusy || action.busy}
+        setBusy={setCoverBusy}
+        change={cover => {
+          action.setMessage('');
+          update('cover', cover);
+        }}
+      />
+      <AvatarEditor
+        person={draft}
+        busy={avatarBusy || action.busy}
+        setBusy={setAvatarBusy}
+        change={avatar => {
+          action.setMessage('');
+          update('avatar', avatar);
+        }}
+      />
       <Field
         label={tx('显示名', 'Display name')}
         value={draft.displayName}
@@ -1128,12 +1274,15 @@ function ProfileEditor({ profile, refresh }: { profile: ProfileView; refresh: ()
         rows={4}
         maxLength={4000}
       />
-      <Field
-        label={tx('公开链接，每行一个', 'Public links, one per line')}
-        value={links}
-        onInput={setLinks}
-        multiline
-        rows={2}
+      <ContactEditor
+        value={contacts}
+        visible={draft.visibility === 'public'}
+        error={contactError}
+        change={value => {
+          action.setMessage('');
+          setContacts(value);
+          setContactError('');
+        }}
       />
       <label>
         {tx('资料可见范围', 'Profile visibility')}
@@ -1149,6 +1298,22 @@ function ProfileEditor({ profile, refresh }: { profile: ProfileView; refresh: ()
         <section class="research-publication" aria-label={t('核对最新资料')}>
           <p class="research-status">{t('资料已在其他页面更新。你的编辑仍保留，请核对后选择如何继续。')}</p>
           <dl class="research-facts">
+            {coverChanged && (
+              <div>
+                <dt>{tx('最新背景', 'Latest cover')}</dt>
+                <dd>
+                  <ProfileCover cover={profile.cover} />
+                </dd>
+              </div>
+            )}
+            {profile.avatar !== draft.avatar && (
+              <div>
+                <dt>{tx('最新头像', 'Latest avatar')}</dt>
+                <dd>
+                  <Avatar person={profile} />
+                </dd>
+              </div>
+            )}
             <div>
               <dt>{t('最新显示名')}</dt>
               <dd>{profile.displayName}</dd>
@@ -1162,8 +1327,25 @@ function ProfileEditor({ profile, refresh }: { profile: ProfileView; refresh: ()
               <dd>{profile.bio || '—'}</dd>
             </div>
             <div>
-              <dt>{t('最新公开链接')}</dt>
-              <dd>{profile.links.join('\n') || '—'}</dd>
+              <dt>{tx('最新联系方式与链接', 'Latest contact details and links')}</dt>
+              <dd>
+                {profile.contact?.wechat && (
+                  <div>
+                    {tx('微信号', 'WeChat ID')} · {profile.contact.wechat}
+                  </div>
+                )}
+                {profile.contact?.email && <div>{profile.contact.email}</div>}
+                {profile.links.map((url, index) => {
+                  const title = profile.contact?.labels?.[index];
+                  return (
+                    <div key={index}>
+                      {title ? title + ' · ' : ''}
+                      {url}
+                    </div>
+                  );
+                })}
+                {!profile.contact && !profile.links.length && '—'}
+              </dd>
             </div>
             <div>
               <dt>{t('最新可见范围')}</dt>
@@ -1171,17 +1353,18 @@ function ProfileEditor({ profile, refresh }: { profile: ProfileView; refresh: ()
             </div>
           </dl>
           <div class="research-actions">
-            <button class="button" type="button" disabled={action.busy} onClick={keepEditing}>
+            <button class="button" type="button" disabled={action.busy || imageBusy} onClick={keepEditing}>
               {t('已核对，保留我的编辑')}
             </button>
             <button
               class="button"
               type="button"
-              disabled={action.busy}
+              disabled={action.busy || imageBusy}
               onClick={() => {
                 setDraft(profile);
                 setFields(profile.fields.join(', '));
-                setLinks(profile.links.join('\n'));
+                setContacts(contactDraft(profile));
+                setContactError('');
                 action.reset();
               }}
             >
@@ -1196,10 +1379,12 @@ function ProfileEditor({ profile, refresh }: { profile: ProfileView; refresh: ()
           {t('读取最新资料，保留编辑')}
         </button>
       )}
-      <MutationState action={action} />
-      <button class="button button-primary" type="submit" disabled={action.busy || newer}>
-        {action.busy ? tx('正在保存…', 'Saving…') : tx('保存资料', 'Save profile')}
-      </button>
+      <div class="profile-save" data-pinned={!newer && (imageChanged || Boolean(action.message))}>
+        {!newer && <MutationState action={action} />}
+        <button class="button button-primary" type="submit" disabled={action.busy || imageBusy || newer}>
+          {action.busy ? tx('正在保存…', 'Saving…') : tx('保存资料', 'Save profile')}
+        </button>
+      </div>
     </form>
   );
 }
