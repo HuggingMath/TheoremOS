@@ -1042,7 +1042,7 @@ try {
       continue;
     }
     await page
-      .getByRole('button', { name: text('新建定理', 'New theorem'), exact: true })
+      .getByRole('button', { name: text('发起协作', 'Start a collaboration'), exact: true })
       .click({ timeout: STEP_TIMEOUT });
     await page
       .getByLabel(text('定理名称', 'Theorem title'), { exact: true })
@@ -1053,7 +1053,7 @@ try {
     await visible(directory(page));
     assert.equal(new URL(page.url()).searchParams.get('collection'), 'solved');
     await page
-      .getByRole('button', { name: text('新建定理', 'New theorem'), exact: true })
+      .getByRole('button', { name: text('发起协作', 'Start a collaboration'), exact: true })
       .click({ timeout: STEP_TIMEOUT });
     assert.equal(
       await page.getByLabel(text('定理名称', 'Theorem title'), { exact: true }).inputValue(),

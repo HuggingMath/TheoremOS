@@ -16,6 +16,12 @@ export function initializeReplay(locale: Locale) {
       ended: '回放结束',
       paused: '已暂停',
       step: (step: number, label: string) => `第 ${step} 步，共 4 步：${label}`,
+      stageReceipt: [
+        { heading: '第 1 步：候选稿尚未通过', code: 'final: evaluated_passed', tone: 'pending' },
+        { heading: '第 2 步：Lean 拒绝 zero_add', code: 'final: evaluated_passed', tone: 'failed' },
+        { heading: '第 3 步：已修复，待 S3 独立验收', code: 'final: evaluated_passed', tone: 'pending' },
+        { heading: '完整原题已通过验证。', code: 'evaluated_passed', tone: 'passed' },
+      ],
     },
     en: {
       pause: 'Pause replay',
@@ -25,6 +31,12 @@ export function initializeReplay(locale: Locale) {
       ended: 'Replay finished',
       paused: 'Paused',
       step: (step: number, label: string) => `Step ${step} of 4: ${label}`,
+      stageReceipt: [
+        { heading: 'Step 1: Candidate fails zero_add', code: 'final: evaluated_passed', tone: 'pending' },
+        { heading: 'Step 2: Lean rejected zero_add', code: 'final: evaluated_passed', tone: 'failed' },
+        { heading: 'Step 3: Repaired — awaiting S3 check', code: 'final: evaluated_passed', tone: 'pending' },
+        { heading: 'Full statement passed.', code: 'evaluated_passed', tone: 'passed' },
+      ],
     },
   }[locale];
   const replayTabs = Array.from(replayRoot.querySelectorAll<HTMLButtonElement>('[data-replay-stage]'));
@@ -62,6 +74,15 @@ export function initializeReplay(locale: Locale) {
     if (element('#replay-status').textContent !== status) element('#replay-status').textContent = status;
     replayProgress.setAttribute('aria-valuenow', String(replayIndex + 1));
     replayProgress.setAttribute('aria-valuetext', text.step(replayIndex + 1, replayLabels[replayIndex]));
+    const stageReceipt = text.stageReceipt[replayIndex];
+    const receiptStatus = replayRoot.querySelector<HTMLElement>('.receipt-status');
+    if (stageReceipt && receiptStatus) {
+      receiptStatus.dataset.stageTone = stageReceipt.tone;
+      const heading = receiptStatus.querySelector<HTMLElement>('strong');
+      const code = receiptStatus.querySelector<HTMLElement>('code');
+      if (heading) heading.textContent = stageReceipt.heading;
+      if (code) code.textContent = stageReceipt.code;
+    }
   }
   function renderReplayStage(index: number, focus = false) {
     const changed = replayIndex !== index;

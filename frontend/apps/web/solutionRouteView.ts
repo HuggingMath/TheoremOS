@@ -11,6 +11,8 @@ import { Rich, RichProse } from './client/richText';
 type Options = {
   onSelect?: (id: string) => void;
   onOpen?: (target: string) => void;
+  /** Use the archive's numbered reading order for proof explanations. */
+  wrapDerivation?: boolean;
   /** The workbench panel: secondary controls stay folded until the reader asks for them. */ compact?: boolean;
 };
 type Memory = {
@@ -228,6 +230,70 @@ export function solutionRouteLayout(model: SolutionRoute, nodes: readonly Soluti
   };
 }
 
+function routePath(a: Box, b: Box) {
+  const vertical = Math.abs(a.x - b.x) < 30;
+  const x1 = vertical ? a.x + a.width / 2 : a.x + a.width,
+    y1 = vertical ? a.y + a.height : a.y + a.height / 2;
+  const x2 = vertical ? b.x + b.width / 2 : b.x,
+    y2 = vertical ? b.y : b.y + b.height / 2;
+  const bend = Math.max(12, Math.abs(x2 - x1) * 0.52);
+  return vertical
+    ? `M${x1} ${y1} C${x1} ${y1 + 22},${x2} ${y2 - 22},${x2} ${y2}`
+    : `M${x1} ${y1} C${x1 + bend} ${y1},${x2 - bend} ${y2},${x2} ${y2}`;
+}
+
+const stepGap = 40;
+const stepMargin = 28;
+
+/** Walkthroughs are in proof order. Size each row to its longest typeset title. */
+function derivationLayout(frame: HTMLElement) {
+  const cards = [...frame.querySelectorAll<HTMLElement>('[data-solution-node]')];
+  const width = Math.min(1080, Math.max(240, frame.clientWidth));
+  const columns = width >= 480 && cards.length > 1 ? 2 : 1;
+  const cardWidth = Math.floor((width - 2 * stepMargin - (columns - 1) * stepGap) / columns);
+  for (const card of cards) {
+    card.style.width = `${cardWidth}px`;
+    card.style.height = 'auto';
+  }
+  const boxes = new Map<string, Box>();
+  let y = 24;
+  for (let i = 0; i < cards.length; i += columns) {
+    const row = cards.slice(i, i + columns);
+    const height = Math.max(...row.map(card => card.offsetHeight));
+    row.forEach((card, column) => {
+      const x = stepMargin + column * (cardWidth + stepGap);
+      boxes.set(card.dataset.solutionNode!, { x, y, width: cardWidth, height });
+    });
+    y += height + stepGap;
+  }
+  return { boxes, width, height: y - stepGap + 24 };
+}
+
+function derivationPath(a: Box, b: Box, tracks: Map<number, number>) {
+  const right = a.x + a.width;
+  const bottom = a.y + a.height;
+  if (a.y === b.y) return `M${right} ${a.y + a.height / 2} H${b.x}`;
+  if (b.y - bottom === stepGap) {
+    if (a.x === b.x) return `M${a.x + a.width / 2} ${bottom} V${b.y}`;
+    const start = a.x < b.x ? right - 32 : a.x + 32;
+    const end = a.x < b.x ? b.x + 32 : b.x + b.width - 32;
+    return `M${start} ${bottom} C${start} ${bottom + 24},${end} ${b.y - 24},${end} ${b.y}`;
+  }
+  // Route dependencies that skip rows through the side or centre gutter, clear of intervening cards.
+  const sameColumn = a.x === b.x;
+  const direction = Math.sign(b.x - a.x) || (a.x === stepMargin ? -1 : 1);
+  const start = direction === 1 ? right : a.x;
+  const end = sameColumn ? start : start + direction * stepGap;
+  const gutter = start + direction * (stepGap / 2);
+  const track = tracks.get(gutter) ?? 0;
+  tracks.set(gutter, track + 1);
+  const offset = [0, -1, 1][track % 3];
+  const lane = gutter + offset * 6;
+  const y1 = a.y + a.height * 0.75 + offset * 14;
+  const y2 = b.y + b.height * 0.25 - offset * 14;
+  return `M${start} ${y1} Q${lane} ${y1},${lane} ${y1 + 16} V${y2 - 16} Q${lane} ${y2},${end} ${y2}`;
+}
+
 export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, options: Options = {}) {
   let model = initial,
     lastInitial = initial.initial,
@@ -236,6 +302,7 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
     previousOverflow = '';
   let composingSearch: HTMLInputElement | undefined, pendingSearchUpdate: SolutionRoute | undefined;
   let state = memory(initial);
+  let frameObserver: ResizeObserver | undefined;
   const signal = new AbortController();
   const word = (zh: string, en: string) => (model.locale === 'en' ? en : zh);
   const detailScroller = () => {
@@ -439,10 +506,12 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
         : '')
     );
   }
-  function draw() {
+  function draw(forceFit = false) {
     if (destroyed) return;
+    frameObserver?.disconnect();
+    const wrap = Boolean(options.wrapDerivation && model.basis === 'explanation' && !state.reading);
     const visible = shown(),
-      layout = solutionRouteLayout(model, visible, options.compact && !expanded),
+      fixedLayout = wrap ? undefined : solutionRouteLayout(model, visible, options.compact && !expanded),
       ids = new Set(visible.map(node => node.id));
     const adjacent = new Set([
       state.selected,
@@ -453,6 +522,7 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
     root.classList.add('solution-route');
     root.dataset.solutionRouteId = model.id;
     root.dataset.solutionRouteBasis = model.basis;
+    root.toggleAttribute('data-derivation-grid', wrap);
     root.dataset.solutionExpanded = String(expanded);
     root.dataset.solutionReading = String(state.reading);
     root.dataset.solutionCompact = String(Boolean(options.compact));
@@ -467,7 +537,7 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
       root.removeAttribute('aria-modal');
       root.removeAttribute('aria-label');
     }
-    const goals = layout.directProof ? visible.filter(node => node.kind === 'task') : [];
+    const goals = fixedLayout?.directProof ? visible.filter(node => node.kind === 'task') : [];
     root.innerHTML = `<header class="solution-route-heading"><div><h3 data-solution-prose="inline">${html(model.title)}</h3><p>${model.basis === 'source' ? word('证明声明与源码引用', 'Proof declarations and source references') : model.basis === 'explanation' ? word('推导步骤与所用结论', 'Derivation steps and the results they use') : word('任务依赖、推导、尝试与验收', 'Tasks, reasoning, attempts and acceptance')}</p></div><span data-solution-count>${state.reading ? model.nodes.length : `${visible.length} / ${model.nodes.length}`} ${state.reading ? word('步骤', 'steps') : word('节点', 'nodes')}</span></header>
       ${
         model.overview?.length
@@ -488,11 +558,9 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
         ${state.reading ? `<label class="solution-route-step-picker"><span>${word('当前步骤', 'Current step')}</span><select data-solution-reader-select aria-label="${word('跳转到路线中的步骤', 'Jump to a route step')}">${model.nodes.map((node, index) => `<option value="${html(node.id)}"${node.id === state.selected ? ' selected' : ''}>${String(index + 1).padStart(2, '0')} · ${html(node.title)}</option>`).join('')}</select><span>${model.nodes.findIndex(node => node.id === state.selected) + 1} / ${model.nodes.length}</span></label>` : ''}
         <div class="solution-route-zoom-controls" role="group" aria-label="${word('路线图缩放', 'Route zoom')}"><button type="button" data-solution-zoom="out" aria-label="${word('缩小', 'Zoom out')}">−</button><button type="button" data-solution-zoom="reset" aria-label="${word('恢复原始大小', 'Reset zoom')}"><output>${Math.round(state.zoom * 100)}%</output></button><button type="button" data-solution-zoom="in" aria-label="${word('放大', 'Zoom in')}">＋</button><button type="button" data-solution-zoom="fit">${word('查看全图', 'Fit route')}</button>${options.compact && !state.reading ? `<button type="button" data-solution-detail-toggle aria-pressed="${state.detail}">${state.detail ? word('只看路线图', 'Map only') : word('打开步骤详情', 'Step details')}</button>` : ''}<button type="button" class="solution-route-expand-btn" data-solution-expand aria-expanded="${expanded}">${expanded ? word('收起画布', 'Close canvas') : word('展开画布', 'Expand canvas')}</button></div></div>
       <div class="solution-route-workspace"><div class="solution-route-viewport" tabindex="0" aria-label="${word('交互路线图，可拖动平移并选择步骤', 'Interactive route: drag to pan and select a step')}"><div class="solution-route-scaled"><div class="solution-route-canvas">
-      <svg class="solution-route-lines" width="${layout.width}" height="${layout.height}" aria-hidden="true"><defs><marker id="solution-arrow-${html(model.id.replace(/[^a-zA-Z0-9]/gu, ''))}" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M1,1 L6.5,3.5 L1,6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>${model.edges
+      <svg class="solution-route-lines" aria-hidden="true"><defs><marker id="solution-arrow-${html(model.id.replace(/[^a-zA-Z0-9]/gu, ''))}" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M1,1 L6.5,3.5 L1,6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>${model.edges
         .filter(edge => ids.has(edge.from) && ids.has(edge.to))
         .map(edge => {
-          const a = layout.boxes.get(edge.from)!,
-            b = layout.boxes.get(edge.to)!;
           const targetNode = nodesById().get(edge.to);
           const edgeTone =
             edge.kind === 'decision'
@@ -502,50 +570,76 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
                 : targetNode?.status === 'passed' || targetNode?.kind === 'acceptance'
                   ? 'passed'
                   : 'neutral';
-          const vertical = Math.abs(a.x - b.x) < 30;
-          const x1 = vertical ? a.x + a.width / 2 : a.x + a.width,
-            y1 = vertical ? a.y + a.height : a.y + a.height / 2;
-          const x2 = vertical ? b.x + b.width / 2 : b.x,
-            y2 = vertical ? b.y : b.y + b.height / 2;
-          const bend = Math.max(12, Math.abs(x2 - x1) * 0.52);
-          const d = vertical
-            ? `M${x1} ${y1} C${x1} ${y1 + 22},${x2} ${y2 - 22},${x2} ${y2}`
-            : `M${x1} ${y1} C${x1 + bend} ${y1},${x2 - bend} ${y2},${x2} ${y2}`;
-          return `<path d="${d}" data-solution-edge="${edge.kind}" data-edge-tone="${edgeTone}" data-from="${html(edge.from)}" data-to="${html(edge.to)}" data-connected="${edge.from === state.selected || edge.to === state.selected}" marker-end="url(#solution-arrow-${html(model.id.replace(/[^a-zA-Z0-9]/gu, ''))})"/>`;
+          return `<path data-solution-edge="${edge.kind}" data-edge-tone="${edgeTone}" data-from="${html(edge.from)}" data-to="${html(edge.to)}" data-connected="${edge.from === state.selected || edge.to === state.selected}" marker-end="url(#solution-arrow-${html(model.id.replace(/[^a-zA-Z0-9]/gu, ''))})"/>`;
         })
         .join('')}</svg>${visible
         .map((node, index) => {
           const label = node.origin ? originNames[model.locale][node.origin] : kindNames[model.locale][node.kind];
-          const number = String(index + 1).padStart(2, '0');
+          const number = String((wrap ? model.nodes.indexOf(node) : index) + 1).padStart(2, '0');
           const compact = options.compact && !expanded;
-          const title = layout.directProof && node.kind === 'acceptance' ? label : node.title;
+          const title = fixedLayout?.directProof && node.kind === 'acceptance' ? label : node.title;
           const repeatedGoals = node.kind === 'problem' && goals.length > 0 && goals.every(goal => goal.summary) &&
             node.summary === goals.map(goal => goal.summary).join('\n');
           const summary = repeatedGoals
             ? word(`${goals.length} 个证明目标`, `${goals.length} ${goals.length === 1 ? 'goal' : 'goals'}`)
             : node.summary;
-          const meta = compact && label === title ? number : `${number} · ${label}`;
+          const meta = wrap || (compact && label === title) ? number : `${number} · ${label}`;
           const redundant = compact && (node.summary === node.title ||
             (node.status === 'passed' && (node.summary === '通过' || node.summary === 'Passed')));
-          return `<button type="button" class="solution-route-node" data-solution-node="${html(node.id)}" data-roadmap-node="${html(node.id)}" data-node-kind="${node.kind}" data-status="${node.status}"${node.origin ? ` data-origin="${node.origin}"` : ''} data-connected="${adjacent.has(node.id)}" aria-pressed="${node.id === state.selected}"><span class="solution-route-node-meta"><span>${html(meta)}</span><span class="solution-route-node-status">${statusNames[model.locale][node.status]}</span></span><strong data-solution-prose>${html(title)}</strong>${summary && !redundant ? `<span class="solution-route-node-summary" data-solution-prose>${html(summary)}</span>` : ''}</button>`;
+          const status = wrap
+            ? ''
+            : `<span class="solution-route-node-status">${statusNames[model.locale][node.status]}</span>`;
+          return `<button type="button" class="solution-route-node" data-solution-node="${html(node.id)}" data-roadmap-node="${html(node.id)}" data-node-kind="${node.kind}" data-status="${node.status}"${node.origin ? ` data-origin="${node.origin}"` : ''} data-connected="${adjacent.has(node.id)}" aria-pressed="${node.id === state.selected}"><span class="solution-route-node-meta"><span>${html(meta)}</span>${status}</span><strong data-solution-prose>${html(title)}</strong>${!wrap && summary && !redundant ? `<span class="solution-route-node-summary" data-solution-prose>${html(summary)}</span>` : ''}</button>`;
         })
         .join(
           '',
         )}</div></div>${!visible.length ? `<p class="solution-route-empty">${word('没有匹配的步骤。换一个关键词，或清空搜索。', 'No matching steps. Try another term or clear the search.')}</p>` : ''}</div>
       <aside class="solution-route-detail" data-solution-inspector aria-label="${word('路线步骤详情', 'Route step details')}" aria-live="polite">${inspector()}</aside></div>
       <footer class="solution-route-footer">${legend(visible, ids)}${model.partial ? `<span>${word('当前记录尚未全部读取', 'Some records have not been loaded')}</span>` : ''}<div><button type="button" data-solution-step="previous">← ${word('上一步', 'Previous')}</button><button type="button" data-solution-step="next">${word('下一步', 'Next')} →</button></div></footer>`;
-    // A fitted map follows its frame: opening the drawer, expanding the canvas or resizing the panel fits again.
-    const frame = root.querySelector<HTMLElement>('.solution-route-viewport');
+    for (const element of root.querySelectorAll<HTMLElement>('[data-solution-prose]')) {
+      const text = element.textContent ?? '';
+      element.replaceChildren();
+      render(h(element.dataset.solutionProse === 'block' ? RichProse : Rich, { text }), element);
+    }
+    const frame = root.querySelector<HTMLElement>('.solution-route-viewport')!;
+    placeMap(frame, fixedLayout, forceFit);
+    // Reflow just the map on resize, keeping search focus and the reader's position in the detail pane.
+    if (wrap) {
+      let width = frame.clientWidth;
+      let height = frame.clientHeight;
+      frameObserver = new ResizeObserver(() => {
+        if (!frame.clientWidth || (width === frame.clientWidth && height === frame.clientHeight)) return;
+        placeMap(frame);
+        width = frame.clientWidth;
+        height = frame.clientHeight;
+        revealSearchResult();
+      });
+      frameObserver.observe(frame);
+    }
+  }
+  function placeMap(frame: HTMLElement, fixedLayout?: ReturnType<typeof solutionRouteLayout>, forceFit = false) {
+    const layout = fixedLayout ?? derivationLayout(frame);
+    if (!fixedLayout) frame.parentElement!.style.setProperty('--derivation-height', `${layout.height}px`);
+    const lines = frame.querySelector<SVGSVGElement>('.solution-route-lines')!;
+    lines.setAttribute('width', String(layout.width));
+    lines.setAttribute('height', String(layout.height));
+    const tracks = new Map<number, number>();
+    for (const edge of lines.querySelectorAll<SVGPathElement>('[data-solution-edge]')) {
+      const from = layout.boxes.get(edge.dataset.from!)!;
+      const to = layout.boxes.get(edge.dataset.to!)!;
+      edge.setAttribute('d', fixedLayout ? routePath(from, to) : derivationPath(from, to, tracks));
+    }
     if (
-      frame &&
       state.fitted &&
       !state.reading &&
-      state.fitWidth &&
-      (frame.clientWidth !== state.fitWidth || frame.clientHeight !== state.fitHeight)
+      frame.clientWidth &&
+      frame.clientHeight &&
+      (!fixedLayout || forceFit || frame.clientWidth !== state.fitWidth || frame.clientHeight !== state.fitHeight)
     ) {
+      const inset = fixedLayout ? 10 : 0;
       state.fitWidth = frame.clientWidth;
       state.fitHeight = frame.clientHeight;
-      const exact = Math.min(1, (state.fitWidth - 10) / layout.width, (state.fitHeight - 10) / layout.height);
+      const exact = Math.min(1, (state.fitWidth - inset) / layout.width, (state.fitHeight - inset) / layout.height);
       state.zoom = options.compact && !expanded ? Math.max(readableZoom, exact) : Math.max(0.00001, exact);
       state.left = 0;
       state.top = 0;
@@ -567,14 +661,8 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
       button.style.width = `${box.width}px`;
       button.style.height = `${box.height}px`;
     }
-    const viewport = root.querySelector<HTMLElement>('.solution-route-viewport')!;
-    viewport.scrollLeft = state.left;
-    viewport.scrollTop = state.top;
-    for (const element of root.querySelectorAll<HTMLElement>('[data-solution-prose]')) {
-      const text = element.textContent ?? '';
-      element.replaceChildren();
-      render(h(element.dataset.solutionProse === 'block' ? RichProse : Rich, { text }), element);
-    }
+    frame.scrollLeft = state.left;
+    frame.scrollTop = state.top;
   }
   function select(id: string, focus = false) {
     const node = nodesById().get(id);
@@ -633,20 +721,19 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
     state.left = viewport.scrollLeft;
     state.top = viewport.scrollTop;
   }
-  /** Fit the whole route, but never below a size whose node titles can still be read: then the map scrolls instead. */
-  function fit(reveal = false) {
-    const viewport = root.querySelector<HTMLElement>('.solution-route-viewport');
-    if (!viewport) return;
-    const layout = solutionRouteLayout(model, shown(), options.compact && !expanded);
-    const exact = Math.min(1, (viewport.clientWidth - 10) / layout.width, (viewport.clientHeight - 10) / layout.height);
-    // Only the narrow workbench panel needs the floor; a full-page route has the width to fit every declaration.
-    state.zoom = options.compact && !expanded ? Math.max(readableZoom, exact) : Math.max(0.00001, exact);
-    state.fitWidth = viewport.clientWidth;
-    state.fitHeight = viewport.clientHeight;
-    state.left = 0;
-    state.top = 0;
-    draw();
-    if (reveal && !state.reading) revealSearchResult();
+  function zoomControl(viewport: HTMLElement, command: string) {
+    const next = command === 'reset' ? 1 : state.zoom + (command === 'in' ? 0.1 : -0.1);
+    const rect = viewport.getBoundingClientRect();
+    const selected = viewport.querySelector('[data-solution-node][aria-pressed="true"]')?.getBoundingClientRect();
+    const keepVisible =
+      root.hasAttribute('data-derivation-grid') &&
+      selected &&
+      selected.left >= rect.left &&
+      selected.right <= rect.right &&
+      selected.top >= rect.top &&
+      selected.bottom <= rect.bottom;
+    zoomPointer(viewport, next, rect.left + viewport.clientWidth / 2, rect.top + viewport.clientHeight / 2);
+    if (keepVisible) revealSearchResult();
   }
   function expand(value: boolean) {
     if (value === expanded) return;
@@ -770,24 +857,11 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
       }
       const zoom = target.dataset.solutionZoom;
       if (zoom) {
-        const viewport = root.querySelector<HTMLElement>('.solution-route-viewport')!;
-        const center = {
-          x: (viewport.scrollLeft + viewport.clientWidth / 2) / state.zoom,
-          y: (viewport.scrollTop + viewport.clientHeight / 2) / state.zoom,
-        };
         if (zoom === 'fit') {
           state.fitted = true;
-          fit(true);
-        } else {
-          state.fitted = false;
-          state.zoom = Math.max(
-            0.2,
-            Math.min(2.5, Math.round((zoom === 'reset' ? 1 : state.zoom + (zoom === 'in' ? 0.1 : -0.1)) * 100) / 100),
-          );
-          state.left = Math.max(0, center.x * state.zoom - viewport.clientWidth / 2);
-          state.top = Math.max(0, center.y * state.zoom - viewport.clientHeight / 2);
-          draw();
-        }
+          draw(true);
+          revealSearchResult();
+        } else zoomControl(root.querySelector<HTMLElement>('.solution-route-viewport')!, zoom);
         root.querySelector<HTMLButtonElement>(`[data-solution-zoom="${zoom}"]`)?.focus({ preventScroll: true });
         return;
       }
@@ -899,21 +973,10 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
           !event.metaKey &&
           !event.altKey
         ) {
-          const viewport = event.target as HTMLElement;
-          const center = {
-            x: (viewport.scrollLeft + viewport.clientWidth / 2) / state.zoom,
-            y: (viewport.scrollTop + viewport.clientHeight / 2) / state.zoom,
-          };
           if (event.key === '+' || event.key === '=' || event.key === '-' || event.key === '0') {
             event.preventDefault();
-            state.fitted = false;
-            state.zoom =
-              event.key === '0'
-                ? 1
-                : Math.max(0.2, Math.min(2.5, Math.round((state.zoom + (event.key === '-' ? -0.1 : 0.1)) * 100) / 100));
-            state.left = Math.max(0, center.x * state.zoom - viewport.clientWidth / 2);
-            state.top = Math.max(0, center.y * state.zoom - viewport.clientHeight / 2);
-            draw();
+            zoomControl(event.target as HTMLElement, event.key === '0' ? 'reset' : event.key === '-' ? 'out' : 'in');
+            root.querySelector<HTMLElement>('.solution-route-viewport')?.focus({ preventScroll: true });
           }
         }
         return;
@@ -936,18 +999,19 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
     },
     { signal: signal.signal },
   );
-  const zoomPointer = (viewport: HTMLElement, nextZoom: number, clientX: number, clientY: number) => {
+  function zoomPointer(viewport: HTMLElement, nextZoom: number, clientX: number, clientY: number) {
     const rect = viewport.getBoundingClientRect();
+    const canvas = viewport.querySelector('.solution-route-canvas')!.getBoundingClientRect();
     const px = clientX - rect.left,
       py = clientY - rect.top;
-    const cx = (viewport.scrollLeft + px) / state.zoom,
-      cy = (viewport.scrollTop + py) / state.zoom;
+    const cx = (clientX - canvas.left) / state.zoom,
+      cy = (clientY - canvas.top) / state.zoom;
     state.fitted = false;
     state.zoom = Math.max(0.2, Math.min(2.5, Math.round(nextZoom * 100) / 100));
     state.left = Math.max(0, cx * state.zoom - px);
     state.top = Math.max(0, cy * state.zoom - py);
     draw();
-  };
+  }
   root.addEventListener(
     'wheel',
     event => {
@@ -1125,6 +1189,7 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
     },
     destroy() {
       destroyed = true;
+      frameObserver?.disconnect();
       signal.abort();
       if (expanded) document.body.style.overflow = previousOverflow;
       root.removeAttribute('role');
@@ -1132,6 +1197,7 @@ export function mountSolutionRoute(root: HTMLElement, initial: SolutionRoute, op
       root.removeAttribute('aria-label');
       delete root.dataset.solutionExpanded;
       delete root.dataset.solutionReading;
+      root.removeAttribute('data-derivation-grid');
       root.innerHTML = '';
     },
   };

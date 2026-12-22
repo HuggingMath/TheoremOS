@@ -34,8 +34,8 @@ function mountReadingLocation(ready: Promise<void>) {
   const definitionOrigins = new Map<string, { section: HTMLElement; trigger: HTMLElement; x: number; y: number }>();
   let restoring = Boolean(requested),
     selected = '',
-    frame = 0,
     ignoreScrollUntil = 0;
+  let positionTimer: ReturnType<typeof setTimeout> | undefined;
 
   function updateResearchLink() {
     const reading = new URL(location.href),
@@ -55,6 +55,9 @@ function mountReadingLocation(ready: Promise<void>) {
       }
       const source = archiveReadingReturn(sourceLocation.href, proofId, location.href, proofSha);
       const destination = new URL(link.href);
+      if (destination.origin !== location.origin) {
+        destination.searchParams.set('lang', document.documentElement.lang.startsWith('zh') ? 'zh' : 'en');
+      }
       if (source) destination.searchParams.set('archiveReading', source);
       else destination.searchParams.delete('archiveReading');
       link.href = destination.href;
@@ -76,7 +79,6 @@ function mountReadingLocation(ready: Promise<void>) {
   }
 
   function update() {
-    frame = 0;
     if (restoring || performance.now() < ignoreScrollUntil || !root!.isConnected) return;
     let active: HTMLElement | undefined;
     for (const section of sections) {
@@ -88,7 +90,9 @@ function mountReadingLocation(ready: Promise<void>) {
     if (active) remember(active);
   }
   function schedule() {
-    if (!frame) frame = requestAnimationFrame(update);
+    // Scrolling back to the tabs can cross several steps. Save only the settled position.
+    clearTimeout(positionTimer);
+    positionTimer = setTimeout(update, 150);
   }
 
   let revealTimer: ReturnType<typeof setTimeout> | undefined;
@@ -223,9 +227,9 @@ function mountReadingLocation(ready: Promise<void>) {
     },
     dispose: () => {
       clearTimeout(revealTimer);
+      clearTimeout(positionTimer);
       abort.abort();
       resize.disconnect();
-      cancelAnimationFrame(frame);
     },
   };
 }

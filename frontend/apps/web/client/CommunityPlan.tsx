@@ -119,8 +119,10 @@ export function CommunityPlan({ language, plan, problems, problemId, workspace, 
       setBusy(false);
     }
   };
-  const weekdays =
-    language === 'zh' ? ['一', '二', '三', '四', '五', '六', '日'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const weekdays = [
+    tx('一', 'Mon'), tx('二', 'Tue'), tx('三', 'Wed'), tx('四', 'Thu'),
+    tx('五', 'Fri'), tx('六', 'Sat'), tx('日', 'Sun'),
+  ];
   return (
     <section class="practice-plan">
       <div class="lesson-bar">

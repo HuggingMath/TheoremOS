@@ -386,15 +386,14 @@ export function LibraryPage({ context }: { context: ResearchContext }) {
   if (legacyOpenAI)
     return (
       <p class="research-status" role="status">
-        {tx('正在打开定理页的已解决题目…', 'Opening solved problems on the theorems page…')}
+        {tx('正在打开已有解答…', 'Opening solutions…')}
       </p>
     );
   return (
     <div class={`research-library-page${installedFile ? ' research-library-module-page' : ''}`}>
       <div class="research-heading research-library-heading">
         <div>
-          <span class="research-eyebrow">TheoremOS / Library</span>
-          <h1>{tx('数学库', 'Library')}</h1>
+          <h1>{tx('研究资源', 'Resources')}</h1>
           <p>{tx('查找可复用的模块、接口和研究工具。', 'Find reusable modules, interfaces and research tools.')}</p>
         </div>
         <div class="research-heading-actions">

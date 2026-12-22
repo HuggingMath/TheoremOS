@@ -42,12 +42,12 @@ import figuresVersion from 'virtual:proof-figures';
 import mathVersion from 'virtual:math';
 import { configureMathAssets } from '../../apps/web/client/mathAssets';
 import type { ArchiveIndexRecord, ArchiveIndexSource, ArchiveProcess } from './types';
-import { keepHashOnLanguageSwitch, localeOf, localizeRecord, rootOf } from './site';
+import { archiveRoot, keepHashOnLanguageSwitch, localeOf, localizeRecord } from './site';
 import { initializeReplay } from './replay';
 import { emptyProcessSelection, renderArchiveProcess, selectedProcessRun } from './process';
 import { buildArchiveRoadmap, mountArchiveRoadmap } from './processRoadmap';
 import { mountProofReading, proofReadingLink, revealProofReadingLocation } from './proofReading';
-import { readProofReadingPosition } from './proofReadingLocation';
+import { hostedWorkbench, readProofReadingPosition, solutionDestination } from './proofReadingLocation';
 import { proofSolutionTitle, renderProofSolution, theoremDirectoryReturn } from './proofSolution';
 import { renderAcceptedTargets } from './proofAcceptance';
 import { mountProofFigures } from './proofFigures';
@@ -97,12 +97,19 @@ const iconSet = {
   ShieldCheck,
 };
 const locale = localeOf(document.documentElement.lang);
+const communityProof = document.querySelector<HTMLElement>('[data-solution-id]')?.dataset.solutionId;
+const communityBack = document.querySelector<HTMLAnchorElement>('[data-solution-return]')?.href;
+const assets = archiveRoot(locale);
+const inWorkbench = Boolean(communityProof) || document.body.classList.contains('shared-classics');
+const workbenchHref = communityProof ? new URL('../', assets).href : locale === 'en' ? '../../' : '../';
+const recordView = inWorkbench ? 'record' : 'archive';
 configureMathAssets({
-  script: `${rootOf(locale)}data/math.js?v=${mathVersion}`,
-  stylesheet: `${rootOf(locale)}assets/katex/katex.min.css`,
+  script: `${assets}data/math.js?v=${mathVersion}`,
+  stylesheet:
+    document.querySelector<HTMLLinkElement>('link[data-solution-math]')?.href ?? `${assets}assets/katex/katex.min.css`,
 });
 document.documentElement.classList.add('js');
-const replayController = initializeReplay(locale);
+const replayController = communityProof ? undefined : initializeReplay(locale);
 const strings = {
   zh: {
     accepted: '官方已验收',
@@ -202,6 +209,7 @@ const strings = {
     downloadRecord: '下载此题档案 JSON',
     detailTabs: '档案详情视图',
     tabs: { reading: '阅读证明', overview: '概览', source: 'Lean 源码', evidence: '验证证据', process: '路线与轨迹' },
+    shortTabs: { reading: '证明', overview: '概览', source: 'Lean 源码', evidence: '验证', process: '轨迹' },
     loadingReading: '正在载入接受证明…',
     readingUnavailable: '证明阅读内容载入失败，请重新打开此视图重试。',
     copied: '已复制',
@@ -321,6 +329,7 @@ const strings = {
       evidence: 'Evidence',
       process: 'Routes and trajectory',
     },
+    shortTabs: { reading: 'Proof', overview: 'Overview', source: 'Lean', evidence: 'Evidence', process: 'Routes' },
     loadingReading: 'Loading the accepted proof…',
     readingUnavailable: 'The proof reading could not be loaded. Reopen this view to retry.',
     copied: 'Copied',
@@ -353,7 +362,7 @@ function loadSources(id: string) {
       id,
       (request = new Promise<Record<string, string>>((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = `${rootOf(locale)}data/sources/${id}.js`;
+        script.src = `${assets}data/sources/${id}.js`;
         script.onload = () => {
           script.remove();
           const files = loadedSources(id);
@@ -383,7 +392,7 @@ function loadProcess(record: ArchiveRecord): Promise<ArchiveProcess | undefined>
       record.id,
       (request = new Promise<ArchiveProcess>((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = `${rootOf(locale)}data/process/${record.id}.js${record.processSummary?.version ? `?v=${record.processSummary.version}` : ''}`;
+        script.src = `${assets}data/process/${record.id}.js${record.processSummary?.version ? `?v=${record.processSummary.version}` : ''}`;
         script.onload = () => {
           script.remove();
           const value = window.theoremosProcesses?.[record.id];
@@ -416,7 +425,7 @@ function loadReadingProcess(record: ArchiveRecord): Promise<ArchiveProcess | und
       record.id,
       (request = new Promise<ArchiveProcess>((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = `${rootOf(locale)}data/process/${record.id}-reading.js?v=${version}`;
+        script.src = `${assets}data/process/${record.id}-reading.js?v=${version}`;
         script.onload = () => {
           script.remove();
           const value = window.theoremosReadingProcesses?.[record.id];
@@ -456,7 +465,7 @@ const icons = () => {
       )
         toolbar?.scrollIntoView({ block: 'start' });
     });
-  mountProofFigures(`${rootOf(locale)}data/proof-figures.js?v=${figuresVersion}`);
+  mountProofFigures(`${assets}data/proof-figures.js?v=${figuresVersion}`);
 };
 const icon = (name: string) => `<i data-lucide="${name}"></i>`;
 const html = (value: string | number) =>
@@ -479,7 +488,7 @@ const element = <T extends HTMLElement = HTMLElement>(selector: string) => {
 const date = (value: string) => new Date(value).toISOString().slice(0, 10);
 const timestamp = (value: string) => `${new Date(value).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 const external = (url: string, label: string, className = 'inline-link') =>
-  `<a class="${className}" href="${html(url.startsWith('data/') ? rootOf(locale) + url : url)}" target="_blank" rel="noreferrer">${html(label)}${icon('arrow-up-right')}</a>`;
+  `<a class="${className}" href="${html(url.startsWith('data/') ? assets + url : url)}" target="_blank" rel="noreferrer">${html(label)}${icon('arrow-up-right')}</a>`;
 const accepted = (record: ArchiveRecord) => record.status === 'official_accepted';
 const verified = (record: ArchiveRecord) => accepted(record) || record.status === 'locally_verified';
 const statusLabel = (record: ArchiveRecord) =>
@@ -514,8 +523,14 @@ const sourceContext = (record: ArchiveRecord) => ({
 });
 
 function readLocation() {
-  const params = new URLSearchParams(location.hash.slice(1));
-  state.view = params.get('view') === 'quickstart' ? 'quickstart' : 'archive';
+  let params = new URLSearchParams(location.hash.slice(1));
+  if (communityProof && params.has('proof') && params.get('proof') !== communityProof) params = new URLSearchParams();
+  const view = communityProof ? 'record' : params.get('view');
+  const id = communityProof ?? params.get('proof');
+  const requested = records.find(record => record.id === id);
+  // A list preview and the full overview may refer to the same record.
+  state.view = view === 'quickstart' ? 'quickstart' : requested && view !== 'archive' ? recordView : 'archive';
+  state.selected = communityProof ?? requested?.id ?? records.find(accepted)?.id ?? '';
   state.filter = ['accepted', 'verified', 'progress'].includes(params.get('status') ?? '')
     ? (params.get('status') as Filter)
     : 'all';
@@ -524,13 +539,11 @@ function readLocation() {
   state.tab = ['reading', 'overview', 'source', 'evidence', 'process'].includes(params.get('tab') ?? '')
     ? (params.get('tab') as Tab)
     : 'overview';
-  state.returnTo = theoremDirectoryReturn(params.get('return'), location.href);
-  const id = params.get('proof');
-  state.selected = records.find(record => record.id === id)?.id ?? records.find(accepted)?.id ?? '';
-  if (id && !params.has('tab')) {
-    const rec = selectedRecord();
-    state.tab = rec?.readingMode || rec?.campaign ? 'reading' : rec?.processSummary ? 'process' : 'overview';
-  }
+  state.returnTo = communityProof ? undefined : theoremDirectoryReturn(params.get('return'), location.href);
+  if (inWorkbench && state.view === 'archive') state.tab = 'overview';
+  else if (requested && !params.has('tab'))
+    state.tab =
+      requested.readingMode || requested.campaign ? 'reading' : requested.processSummary ? 'process' : 'overview';
   state.sourceName = '';
   processRecordId = state.selected;
   processSelection = {
@@ -552,11 +565,11 @@ function readLocation() {
     node: params.get('node') ?? '',
     filter: params.get('filter') === 'checks' ? 'checks' : params.get('filter') === 'decisions' ? 'decisions' : 'all',
   };
-  sourceLocation = id === state.selected ? readSourceLocation(params) : undefined;
+  sourceLocation = requested ? readSourceLocation(params) : undefined;
   const record = selectedRecord();
   if (record && state.tab === 'source')
     state.sourceName = verifiedSourceLocation(sourceLocation, sourceContext(record))?.name ?? '';
-  return id === state.selected ? id : undefined;
+  return state.view === recordView ? requested?.id : undefined;
 }
 
 function writeLocation(push = false) {
@@ -564,6 +577,7 @@ function writeLocation(push = false) {
   if (state.returnTo) params.set('return', state.returnTo);
   if (state.view === 'quickstart') params.set('view', 'quickstart');
   else {
+    if (inWorkbench && state.view === 'archive') params.set('view', 'archive');
     if (state.selected) params.set('proof', state.selected);
     params.set('tab', state.tab);
     if (state.filter !== 'all') params.set('status', state.filter);
@@ -629,12 +643,13 @@ function renderList(shown: ArchiveRecord[]) {
           : record.readingMode === 'source'
             ? `<span class="reading-badge is-source">${locale === 'en' ? 'Lean source' : '源码导读'}</span>`
             : '';
+      const rowSubtitle = record.subtitle && record.subtitle !== record.title ? html(record.subtitle) : '';
       return `
     <li><button type="button" class="proof-row ${state.selected === record.id ? 'is-selected' : ''}"
       data-proof-id="${record.id}" aria-pressed="${state.selected === record.id}"
       aria-label="${html(record.title + (locale === 'en' ? ', ' : '，') + statusLabel(record))}">
       <span class="row-symbol ${verified(record) ? '' : 'progress'}">${icon(verified(record) ? 'file-check-2' : 'file-clock')}</span>
-      <span><span class="row-title">${html(record.title)}</span><span class="row-subtitle">${html(record.subtitle)}<span class="area-label">${html(record.area)}</span>${readingBadge}</span></span>
+      <span><span class="row-title">${html(record.title)}</span><span class="row-subtitle">${rowSubtitle}<span class="area-label">${html(record.area)}</span>${readingBadge}</span></span>
       <span class="row-end">${statusBadge(record)}<span class="row-date">${date(record.updatedAt)}</span></span>
     </button>${record.processSummary ? `<button class="row-route-open" data-proof-route="${record.id}" aria-label="${html((locale === 'en' ? 'Open routes and trajectory: ' : '打开路线与轨迹：') + record.title)}">${icon('git-branch')}<span>${locale === 'en' ? 'Routes & trajectory' : '路线图与全局轨迹'}</span>${icon('arrow-right')}</button>` : ''}</li>`;
     })
@@ -659,16 +674,19 @@ function taskChart(record: ArchiveRecord) {
     </div><div class="task-legend">${tasks.map(([key, count]) => `<span><i style="background:${taskColors[key]?.color ?? '#d6dfda'}"></i>${html(taskColors[key]?.label ?? key)} ${count}</span>`).join('')}</div></div>`;
 }
 
-function overview(record: ArchiveRecord) {
+function overview(record: ArchiveRecord, subtitle: string | undefined, studyLink: string) {
   const local = record.local;
+  const reader = state.view === 'record';
   const primaryActions =
-    record.campaign || record.processSummary
+    !reader && (record.campaign || record.processSummary)
       ? `<div class="overview-primary-actions">${record.campaign ? `<button type="button" class="button button-primary" data-tab="reading">${icon('book-open')}${locale === 'en' ? 'Read proof explanation' : '阅读证明讲解'}</button>` : ''}${record.processSummary ? `<button type="button" class="button" data-tab="process">${icon('git-branch')}${locale === 'en' ? 'Routes & trajectory' : '路线与轨迹'}</button>` : ''}</div>`
       : '';
   return `<p class="detail-summary">${html(record.summary)}</p>
     ${primaryActions}
     ${!verified(record) ? `<div class="draft-note">${icon('info')}<span>${strings.draft}</span></div>` : ''}
     <dl class="record-facts">
+      ${reader && subtitle ? `<div><dt>${locale === 'en' ? 'Original title' : '原题名'}</dt><dd>${html(subtitle)}</dd></div>` : ''}
+      ${reader ? `<div><dt>${locale === 'en' ? 'Source' : '题目来源'}</dt><dd>${record.campaign ? 'OpenAI Math' : 'Lean-Eval'} · ${html(record.area)}</dd></div>` : ''}
       <div><dt>${strings.attribution}</dt><dd>${html(record.model)}</dd></div>
       <div><dt>${accepted(record) ? strings.officialAt : record.campaign ? strings.nativeAt : strings.snapshotAt}</dt><dd class="mono">${timestamp(record.updatedAt)}</dd></div>
       ${record.campaign ? `<div><dt>${strings.objectives}</dt><dd class="mono">${record.campaign.targets.map(html).join('<br>')}</dd></div>` : ''}
@@ -690,7 +708,7 @@ function overview(record: ArchiveRecord) {
     </dl>
     ${taskChart(record)}
     <div class="detail-section"><div class="section-title"><h3>${verified(record) ? strings.excerptAccepted : strings.excerptSnapshot}</h3><span>Lean</span></div><pre class="declaration-preview">${html(record.excerpt)}</pre></div>
-    <div class="detail-links">${record.official ? external(record.official.resultUrl, strings.officialResult, 'button') : ''}${external(record.archiveUrl, strings.archive, 'button')}</div>`;
+    <div class="detail-links">${record.official ? external(record.official.resultUrl, strings.officialResult, 'button') : ''}${external(record.archiveUrl, strings.archive, 'button')}${reader ? studyLink : ''}</div>`;
 }
 
 function currentSource(record: ArchiveRecord): ArchiveSource {
@@ -855,13 +873,7 @@ function readingView(record: ArchiveRecord): string {
   const process = readingProcessOf(record);
   // Typesetting runs right after the panel is written, which is only paint-safe once both renderers are resident.
   const settlable = Boolean(window.theoremosMath && window.theoremosSolutionRoutes);
-  if (process && settlable)
-    return renderProofSolution(
-      record,
-      process,
-      locale,
-      document.body.classList.contains('shared-classics') ? { workbenchHref: locale === 'en' ? '../../' : '../' } : {},
-    );
+  if (process && settlable) return renderProofSolution(record, process, locale, inWorkbench ? { workbenchHref } : {});
   const refresh = (failed: boolean) => {
     if (state.tab !== 'reading' || selectedRecord() !== record) return;
     element('#detail-panel').innerHTML = failed
@@ -960,34 +972,54 @@ function renderInspector(record?: ArchiveRecord) {
   }
   if ((state.tab === 'process' && !record.processSummary) || (state.tab === 'reading' && !record.campaign))
     state.tab = 'overview';
-  element('#archive-view').classList.toggle('reading-process', state.tab === 'process' || state.tab === 'reading');
-  document.documentElement.classList.toggle('reading-proof', state.view === 'archive' && state.tab === 'reading');
-  const backToList = state.returnTo
-    ? `<a class="back-to-results" data-theorem-directory-return href="${html(state.returnTo)}">${icon('list-start')}${locale === 'en' ? 'Back to theorems' : '返回定理目录'}</a>`
-    : `<button type="button" class="back-to-results" data-action="back-list">${icon('list-start')}${strings.backList}</button>`;
-  const title = proofSolutionTitle(record, locale),
-    subtitle = record.campaign ? (title !== record.title ? record.title : '') : record.subtitle;
-  const study = archiveStudyDestination(locale, record.id, document.body.dataset.workbenchRoot);
-  element('#inspector').innerHTML =
-    `<div class="detail-topline"><span class="detail-topline-label">${icon('files')}${strings.details}</span>${backToList}<div class="detail-actions">${iconButton('copy-link', strings.copyLink, 'link-2')}${iconButton('download-record', strings.downloadRecord, 'download')}</div></div>
-    <h2 class="detail-title">${html(title)}</h2>${subtitle ? `<p class="detail-subtitle">${html(subtitle)}</p>` : ''}<p class="detail-id">${record.id}</p>
-    <div class="detail-statusline">${statusBadge(record)}<span>${record.campaign ? 'OpenAI Math' : 'Lean-Eval'} · ${html(record.area)}</span></div>
-    <div class="detail-tabs" role="tablist" aria-label="${strings.detailTabs}">${(
-      [
-        ...(record.campaign ? [['reading', strings.tabs.reading] as const] : []),
-        ['overview', strings.tabs.overview],
-        ['source', strings.tabs.source],
-        ['evidence', strings.tabs.evidence],
-        ...(record.processSummary ? [['process', strings.tabs.process] as const] : []),
-      ] as const
-    )
+  const reader = state.view === 'record';
+  const fullPage = reader || state.tab === 'process' || state.tab === 'reading';
+  element('#archive-view').classList.toggle('reading-process', fullPage);
+  document.documentElement.classList.toggle('reading-proof', state.view !== 'quickstart' && state.tab === 'reading');
+  let backLabel = strings.backList;
+  if (state.returnTo) backLabel = locale === 'en' ? 'Back to theorems' : '返回定理目录';
+  if (communityBack) backLabel = locale === 'en' ? 'Back to Explore' : '返回探索';
+  const backContent = reader
+    ? `${icon('chevron-left')}<span class="sr-only">${backLabel}</span>`
+    : `${icon('list-start')}${backLabel}`;
+  const backUrl = communityBack ?? state.returnTo;
+  const backToList = backUrl
+    ? `<a class="back-to-results" ${communityBack ? 'data-solution-return' : 'data-theorem-directory-return'} href="${html(backUrl)}" title="${backLabel}">${backContent}</a>`
+    : `<button type="button" class="back-to-results" data-action="back-list" title="${backLabel}">${backContent}</button>`;
+  const title = proofSolutionTitle(record, locale);
+  const subtitle = record.campaign ? (title !== record.title ? record.title : '') : record.subtitle;
+  const level = communityProof ? 'h1' : 'h2';
+  const heading = `<${level} class="detail-title" aria-describedby="record-id">${html(title)}</${level}>`;
+  const identifier = `<p id="record-id" class="detail-id">${html(record.id)}</p>`;
+  const actions = `<div class="detail-actions">${iconButton('copy-link', strings.copyLink, 'link-2')}${iconButton('download-record', strings.downloadRecord, 'download')}</div>`;
+  const header = reader
+    ? `<header class="reader-heading">${backToList}${heading}${identifier}${statusBadge(record)}${actions}</header>`
+    : `<div class="detail-topline"><span class="detail-topline-label">${icon('files')}${strings.details}</span>${backToList}${actions}</div>
+      ${heading}${subtitle ? `<p class="detail-subtitle">${html(subtitle)}</p>` : ''}${identifier}
+      <div class="detail-statusline">${statusBadge(record)}<span>${record.campaign ? 'OpenAI Math' : 'Lean-Eval'} · ${html(record.area)}</span></div>`;
+  const study = communityProof
+    ? {
+        href: `${workbenchHref}?${new URLSearchParams({ fromClassic: record.id, lang: locale })}`,
+        label: locale === 'en' ? 'Research in TheoremOS' : '用 TheoremOS 研究',
+      }
+    : archiveStudyDestination(locale, record.id, document.body.dataset.workbenchRoot);
+  const studyLink = `<a class="inline-link" data-archive-study href="${html(study.href)}">${html(study.label)}${icon('arrow-up-right')}</a>`;
+  const access = reader
+    ? ''
+    : `<div class="archive-access"><p>${strings.accessPrompt}</p><div class="archive-access-actions">${studyLink}${backToList}</div></div>`;
+  const tabs: Tab[] = ['overview', 'source', 'evidence'];
+  if (record.campaign) tabs.unshift('reading');
+  if (record.processSummary) tabs.push('process');
+  const tabLabels = inWorkbench ? strings.shortTabs : strings.tabs;
+  element('#inspector').innerHTML = `${header}
+    <div class="detail-tabs" role="tablist" aria-label="${strings.detailTabs}">${tabs
       .map(
-        ([tab, label]) =>
-          `<button type="button" role="tab" id="tab-${tab}" aria-controls="detail-panel" aria-selected="${state.tab === tab}" tabindex="${state.tab === tab ? 0 : -1}" data-tab="${tab}">${label}</button>`,
+        tab =>
+          `<button type="button" role="tab" id="tab-${tab}" aria-label="${strings.tabs[tab]}" title="${strings.tabs[tab]}" aria-controls="detail-panel" aria-selected="${state.tab === tab}" tabindex="${state.tab === tab ? 0 : -1}" data-tab="${tab}">${tabLabels[tab]}</button>`,
       )
       .join('')}</div>
-    <div class="detail-panel" id="detail-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-${state.tab}">${state.tab === 'reading' ? readingView(record) : state.tab === 'overview' ? overview(record) : state.tab === 'source' ? sourceView(record) : state.tab === 'process' ? processView(record) : evidence(record)}</div>
-    <div class="archive-access"><p>${strings.accessPrompt}</p><div class="archive-access-actions"><a class="inline-link" data-archive-study href="${html(study.href)}">${html(study.label)}${icon('arrow-up-right')}</a>${backToList}</div></div>`;
+    <div class="detail-panel" id="detail-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-${state.tab}">${state.tab === 'reading' ? readingView(record) : state.tab === 'overview' ? overview(record, subtitle, studyLink) : state.tab === 'source' ? sourceView(record) : state.tab === 'process' ? processView(record) : evidence(record)}</div>
+    ${access}`;
   if (state.tab === 'source' && loadedSources(record.id)) requestAnimationFrame(() => revealSource(record));
   if (state.tab === 'process') {
     revealProcessStep();
@@ -1083,18 +1115,55 @@ function jumpToDeclaration(record: ArchiveRecord) {
   writeLocation();
 }
 
+function selectTab(tab: Tab, fromTabBar: boolean) {
+  const archive = element('#archive-view');
+  const wasFullPage = archive.classList.contains('reading-process');
+  const enteringReading = tab === 'reading' && state.tab !== 'reading';
+  const restoreReading = enteringReading && readProofReadingPosition(new URLSearchParams(location.hash.slice(1)));
+  revealProcessAfterLoad = tab === 'process' && state.tab !== tab && !(inWorkbench && fromTabBar);
+  state.view = recordView;
+  state.tab = tab;
+  renderInspector(selectedRecord());
+  writeLocation();
+  icons();
+  if (wasFullPage && !archive.classList.contains('reading-process')) {
+    element('#inspector').scrollIntoView({ block: 'start' });
+  } else if (!restoreReading && (inWorkbench || enteringReading)) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  if (!restoreReading) element(`#tab-${state.tab}`).focus({ preventScroll: true });
+  if (revealProcessAfterLoad && document.querySelector('.process-view-toolbar')) {
+    revealProcessAfterLoad = false;
+    revealProcessContent();
+  }
+}
+
 function render() {
+  if (communityProof) {
+    // The community owns the list, filters and pagination. Keep its server-rendered summary on version skew.
+    const record = selectedRecord();
+    if (record) {
+      renderInspector(record);
+      icons();
+      writeLocation();
+    }
+    return;
+  }
   const shown = filteredRecords();
   if (!shown.some(record => record.id === state.selected)) {
+    if (state.view === 'record') {
+      state.view = 'archive';
+      state.tab = 'overview';
+    }
     state.selected = shown[0]?.id ?? '';
     state.sourceName = '';
     sourceLocation = undefined;
   }
-  element('#archive-view').hidden = state.view !== 'archive';
+  element('#archive-view').hidden = state.view === 'quickstart';
   element('#quickstart-view').hidden = state.view !== 'quickstart';
-  if (state.view !== 'quickstart') replayController.pause();
+  if (state.view !== 'quickstart') replayController?.pause();
   document.querySelectorAll<HTMLAnchorElement>('[data-view-link]').forEach(link => {
-    const active = link.dataset.viewLink === state.view;
+    const active = link.dataset.viewLink === (state.view === 'record' ? 'archive' : state.view);
     link.classList.toggle('is-active', active);
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -1122,9 +1191,23 @@ function revealRecord(opened = false) {
   return true;
 }
 
+function redirectHostedArchive(proofId?: string) {
+  if (communityProof || !inWorkbench || location.origin !== hostedWorkbench || state.view === 'quickstart')
+    return false;
+  const destination = new URL(solutionDestination(locale, location.origin, proofId));
+  if (proofId) {
+    const parameters = new URLSearchParams(location.hash.slice(1));
+    for (const key of ['return', 'status', 'q', 'sort', 'view']) parameters.delete(key);
+    destination.hash = parameters.toString();
+  } else if (state.query) destination.searchParams.set('q', state.query);
+  location.replace(destination.href);
+  return true;
+}
+
 function restoreLocation() {
   // Only an explicit, valid proof link should bypass the mobile list.
   const requested = readLocation();
+  if (redirectHostedArchive(requested)) return;
   render();
   if (requested) {
     const record = selectedRecord();
@@ -1265,12 +1348,14 @@ document.addEventListener('click', event => {
   if (target.dataset.viewLink) {
     event.preventDefault();
     state.view = target.dataset.viewLink;
+    if (redirectHostedArchive()) return;
     if (state.view === 'archive' && (state.tab === 'process' || state.tab === 'reading')) state.tab = 'overview';
     writeLocation(true);
     render();
     return;
   }
   if (target.dataset.proofId || target.dataset.proofRoute) {
+    state.view = recordView;
     const openRoute = Boolean(target.dataset.proofRoute);
     state.selected = target.dataset.proofId ?? target.dataset.proofRoute!;
     state.sourceName = '';
@@ -1298,8 +1383,8 @@ document.addEventListener('click', event => {
         revealProcessAfterLoad = false;
         revealProcessContent();
       }
-    } else if (state.tab === 'reading') {
-      if (!revealRecord(true)) window.scrollTo({ top: 0, behavior: 'instant' });
+    } else if (state.tab === 'reading' || state.view === 'record') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
     } else if (!revealRecord()) element(`[data-proof-id="${state.selected}"]`).focus({ preventScroll: true });
     return;
   }
@@ -1315,36 +1400,7 @@ document.addEventListener('click', event => {
     return;
   }
   if (target.dataset.tab) {
-    const enteringProcess = target.dataset.tab === 'process' && state.tab !== 'process';
-    const enteringReading = target.dataset.tab === 'reading' && state.tab !== 'reading';
-    // Reading and process hide the heading, the list and the filters; every other tab brings them back above the
-    // record, which would leave the reader staring at the list they just left.
-    const leavingReader =
-      ['reading', 'process'].includes(state.tab) && !['reading', 'process'].includes(target.dataset.tab);
-    const preservedReading = enteringReading
-      ? readProofReadingPosition(new URLSearchParams(location.hash.slice(1)))
-      : undefined;
-    state.tab = target.dataset.tab as Tab;
-    if (enteringProcess) revealProcessAfterLoad = true;
-    if (preservedReading && state.selected) {
-      const params = new URLSearchParams(location.hash.slice(1));
-      params.set('proof', state.selected);
-      params.set('tab', 'reading');
-      params.set('reading', preservedReading.anchor);
-      params.set('readingSha', preservedReading.proofSha);
-      history.replaceState(null, '', `#${params.toString()}`);
-    }
-    renderInspector(selectedRecord());
-    icons();
-    writeLocation();
-    if (leavingReader) element('#inspector').scrollIntoView({ block: 'start' });
-    if (!preservedReading) {
-      element(`#tab-${state.tab}`).focus({ preventScroll: true });
-    }
-    if (enteringProcess && document.querySelector('.process-view-toolbar')) {
-      revealProcessAfterLoad = false;
-      revealProcessContent();
-    }
+    selectTab(target.dataset.tab as Tab, target.matches('[role="tab"]'));
     return;
   }
   const record = selectedRecord();
@@ -1380,11 +1436,7 @@ document.addEventListener('click', event => {
   }
   if (record && Object.keys(target.dataset).some(key => key.startsWith('process'))) {
     if (target.dataset.processOpenTab) {
-      state.tab = target.dataset.processOpenTab as Tab;
-      renderInspector(record);
-      icons();
-      writeLocation();
-      element(`#tab-${state.tab}`).focus({ preventScroll: true });
+      selectTab(target.dataset.processOpenTab as Tab, false);
     } else if (target.dataset.processCopySource || target.dataset.processDownloadSource) {
       const digest = target.dataset.processCopySource ?? target.dataset.processDownloadSource!;
       const source = window.theoremosProcesses?.[record.id]?.sources?.[digest];
@@ -1450,7 +1502,8 @@ document.addEventListener('click', event => {
   }
   switch (target.dataset.action) {
     case 'back-list': {
-      if (state.tab === 'process' || state.tab === 'reading') {
+      if (state.view === 'record' || state.tab === 'process' || state.tab === 'reading') {
+        state.view = 'archive';
         state.tab = 'overview';
         renderInspector(record);
         icons();
@@ -1472,18 +1525,22 @@ document.addEventListener('click', event => {
       render();
       element('#search').focus();
       break;
-    case 'copy-link':
-      void copy(proofReadingLink(target.dataset.proofCopyReading));
+    case 'copy-link': {
+      const link = new URL(proofReadingLink(target.dataset.proofCopyReading));
+      if (communityProof) link.search = `?lang=${locale}`;
+      if (inWorkbench && state.view === 'archive') {
+        const params = new URLSearchParams(link.hash.slice(1));
+        params.delete('view');
+        link.hash = params.toString();
+      }
+      void copy(link.href);
       break;
+    }
     case 'view-statement':
       if (record) {
         state.sourceName = 'Challenge.lean';
         sourceLocation = undefined;
-        state.tab = 'source';
-        renderInspector(record);
-        icons();
-        writeLocation();
-        element('#tab-source').focus({ preventScroll: true });
+        selectTab('source', false);
       }
       break;
     case 'copy-hash':
@@ -1529,11 +1586,11 @@ document.addEventListener('click', event => {
   }
 });
 
-element<HTMLInputElement>('#search').addEventListener('input', event => {
+document.querySelector<HTMLInputElement>('#search')?.addEventListener('input', event => {
   state.query = (event.target as HTMLInputElement).value;
   render();
 });
-element<HTMLSelectElement>('#sort').addEventListener('change', event => {
+document.querySelector<HTMLSelectElement>('#sort')?.addEventListener('change', event => {
   state.sort = (event.target as HTMLSelectElement).value as Sort;
   render();
 });
@@ -1554,22 +1611,19 @@ element('#inspector').addEventListener('change', event => {
 });
 document.addEventListener('keydown', event => {
   const target = event.target as HTMLElement;
-  if (target.matches('[data-tab]') && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
+  if (target.matches('[role="tab"][data-tab]') && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
     event.preventDefault();
     const tabs = [...document.querySelectorAll<HTMLElement>('.detail-tabs [data-tab]')].map(
       tab => tab.dataset.tab as Tab,
     );
     const index = tabs.indexOf(state.tab);
-    state.tab =
+    const next =
       event.key === 'Home'
         ? tabs[0]
         : event.key === 'End'
           ? tabs.at(-1)!
           : tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-    renderInspector(selectedRecord());
-    icons();
-    writeLocation();
-    element(`#tab-${state.tab}`).focus({ preventScroll: true });
+    selectTab(next, true);
   }
   if (target.matches('[data-proof-id]') && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
     event.preventDefault();
@@ -1610,6 +1664,6 @@ const counts: Record<string, string> = {
     .toLocaleString('en'),
   '#snapshot-date': date(catalog.snapshotAt),
 };
-for (const [selector, value] of Object.entries(counts)) element(selector).textContent = value;
+if (!communityProof) for (const [selector, value] of Object.entries(counts)) element(selector).textContent = value;
 restoreLocation();
 keepHashOnLanguageSwitch();

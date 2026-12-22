@@ -1,6 +1,6 @@
 import { render, type ComponentChildren } from 'preact';
 import type { WebContinuation, WebEvent, WebRun } from '../shared';
-import type { WebExplainAnswer, WebExplainTurn } from '../explain';
+import type { WebExplainAnswer, WebExplainTurn } from '../shared';
 import { diagnostics, summarizeGoals, type ReportDiagnostic } from '../report';
 import { formatDuration, readableDuration, stoppedLabel } from '../presentation';
 import type { TrajectoryPage, TrajectoryPlan, TrajectoryPlanItem, TrajectoryVersionDetail } from '../trajectory';

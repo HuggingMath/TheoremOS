@@ -1,8 +1,20 @@
-import type { ProofStep } from '../communityTypes';
+import type { AnnotationCheck, ProofReview, ProofStep } from '../communityTypes';
 import { openObjection } from '../shared';
 import type { ProofGap } from './paperDiscussions';
 import type { proofDependencies } from './proofGraph';
 import { reviewStatus } from './proofReviews';
+
+type Priority = {
+  step: ProofStep;
+  root: ProofStep | undefined;
+  open: ProofStep[];
+  awaitingReply: ProofStep | undefined;
+  objections: ProofReview[];
+  rechecks: AnnotationCheck[];
+  stale: string[];
+  uses: ReturnType<ReturnType<typeof proofDependencies>['downstream']>;
+  routes: number;
+};
 
 export function proofPriorities(
   branches: { entries: ProofStep[] }[],
@@ -28,7 +40,7 @@ export function proofPriorities(
     else unanswered++;
   }
   const downstream = new Set<string>();
-  const items = [];
+  const items: Priority[] = [];
   for (const step of graph.byId.values()) {
     if (!step.body || step.supersededBy || (included && !included.has(step.id))) continue;
     const open = questions.get(step.id) ?? [];
@@ -63,7 +75,6 @@ export function proofPriorities(
   return { items, downstream: downstream.size, unanswered, awaiting };
 }
 
-type Priority = ReturnType<typeof proofPriorities>['items'][number];
 type RouteIssue = {
   item: Priority;
   origin: string;

@@ -419,6 +419,8 @@ describe('prose segments', () => {
     'x^{2}+Σ_children x_i and e^(s/2)',
     'x∈{0,1} and 1{i=1}−1/3',
     'Normal English prose, sin and cos, files and commit messages.',
+    '52 declarations · 382 source steps',
+    '2 files · 5,979 lines',
   ])('leaves identifiers, paths and ambiguous notation as text: %s', text => {
     expect(proseSegments(text)).toEqual([{ kind: 'text', text }]);
   });

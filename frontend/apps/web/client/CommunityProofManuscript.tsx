@@ -2,13 +2,15 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ProofStep } from '../communityTypes';
 import { loginHref } from '../shared';
-import { playerLink } from './CommunityRatings';
+import { researcherLink } from './ResearchProfile';
+import { BranchCredits } from './BranchCredits';
 import { ManuscriptAnnotations, type AnnotationActions } from './ManuscriptAnnotations';
 import { previousEditions } from './manuscriptComparison';
 import { compileManuscript, manuscriptPremise, manuscriptRoutes, manuscriptTrace } from './manuscriptModel';
 import { ManuscriptRevision } from './ManuscriptRevision';
 import { ManuscriptShare, ManuscriptTrace } from './ManuscriptTrace';
 import type { OpenProblem } from './openProblems';
+import { ProofOpening } from './ProblemPlate';
 import type { ProofGap } from './paperDiscussions';
 import type { proofDependencies } from './proofGraph';
 import { noteKind } from './proofNotesModel';
@@ -105,6 +107,7 @@ export function CommunityProofManuscript({
   const [expanded, setExpanded] = useState(false);
   const resume = draft && <a href={draft}>{tx('继续编辑草稿', 'Resume draft')}</a>;
   const title = tx('共证手稿', 'Collaborative manuscript');
+  if (!routes.length && !id) return <ProofOpening mode="manuscript" {...{ problem, language, draft }} />;
   if (!route || !manuscript) {
     return (
       <section class="proof-manuscript">
@@ -118,7 +121,7 @@ export function CommunityProofManuscript({
         {routes.length ? (
           <a href={manuscriptLink(base)}>{tx('阅读其他路线', 'Read other approaches')}</a>
         ) : (
-          <a href={base}>{tx('回到问题参与共证', 'Return to the discussion')}</a>
+          <a href={`${base}@discussion`}>{tx('回到问题参与共证', 'Return to the discussion')}</a>
         )}
       </section>
     );
@@ -153,7 +156,7 @@ export function CommunityProofManuscript({
   const number = (stepId: string) => `#${numbers.get(stepId) ?? '?'}`;
   const routeTitle = (item: typeof route) => item.title ?? tx('首帖已撤回', 'Opening post withdrawn');
   const credit = (author: ProofStep['author']) => (
-    <a key={author.id} href={playerLink(author.id)}>
+    <a key={author.id} href={researcherLink(author.id)}>
       <bdi>{author.name}</bdi>
     </a>
   );
@@ -261,7 +264,9 @@ export function CommunityProofManuscript({
       <header class="ms-cover">
         <div class="ms-line">
           <strong>
-            {title}　/　{tx('路线', 'Approach')} {number(route.id)}
+            {title}
+            {' / '}
+            {tx('路线', 'Approach')} {number(route.id)}
           </strong>
           <div class="ms-tools">
             <ManuscriptShare language={language} href={routeLink} />
@@ -395,10 +400,11 @@ export function CommunityProofManuscript({
                       class="ms-trace-link"
                       href={selected ? routeLink : manuscriptLink(base, route.id, step.id)}
                       aria-expanded={selected}
-                      aria-label={tx(
-                        `${selected ? '收起溯源' : '本段溯源'} ${number(step.id)}`,
-                        `${selected ? 'Close trace' : 'Trace section'} ${number(step.id)}`,
-                      )}
+                      aria-label={
+                        (selected ? tx('收起溯源', 'Close trace') : tx('本段溯源', 'Trace section')) +
+                        ' ' +
+                        number(step.id)
+                      }
                     >
                       <Icon name="git-branch" />
                       {selected ? tx('收起溯源', 'Close trace') : tx('本段溯源', 'Trace')}
@@ -406,6 +412,7 @@ export function CommunityProofManuscript({
                   </div>
                 </div>
                 {annotated(step)}
+                <BranchCredits {...{ language, base, numbers, step }} byId={graph.byId} />
                 {step.originalId && !(compare && sectionId === step.id) && (
                   <div class="ms-credit">
                     {graph.byId.get(step.originalId)?.body ? (

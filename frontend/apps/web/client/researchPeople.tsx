@@ -1,4 +1,13 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Icon } from './ui/Icon';
+import {
+  type ActivityRange,
+  calendarDay,
+  contributionCalendar,
+  dayDate,
+  projectCollaborators,
+} from './profileActivity';
+import { Collaborators, ProfileProjects } from './profileProjects';
 import type {
   ResearchActivity,
   ResearchContribution,
@@ -7,7 +16,7 @@ import type {
   ResearchProjectSummary,
   ResearchPage,
 } from '../researchProjectTypes';
-import { t } from '../i18n';
+import { locale, localeTag, t } from '../i18n';
 import { loginHref, researchContextHref } from '../shared';
 import { RichProse } from './richText';
 import { CollaborationInbox } from './collaborationFlow';
@@ -119,68 +128,59 @@ export function PeoplePage({ context }: { context: ResearchContext }) {
     : loginHref(`${directoryHref}${directoryHref.includes('?') ? '&' : '?'}editProfile=1#profile-management`);
   return (
     <>
-      <div class="research-heading">
-        <div>
-          <span class="research-eyebrow">TheoremOS / People</span>
-          <h1>
-            {selected
-              ? profile.data?.item.displayName.trim() ||
-                (own ? tx('我的主页', 'My profile') : tx('数学家主页', 'Researcher profile'))
-              : tx('发现数学家', 'Discover mathematicians')}
-          </h1>
-          <p>
-            {selected
-              ? tx(
-                  '了解研究方向、参与的定理与贡献来源。',
-                  'Explore research interests, theorem projects and contributions.',
-                )
-              : emptyDirectory
+      {selected ? (
+        <nav class="member-breadcrumb" aria-label={tx('成员导航', 'Member navigation')}>
+          <a href={directoryHref}>
+            <Icon name="arrow-left" />
+            {tx('返回社区成员', 'Back to members')}
+          </a>
+          {!own && ownId && <a href={peoplePageHref(query, field, offset, ownId)}>{tx('我的主页', 'My profile')}</a>}
+          {own && (
+            <a href={researchContextHref('library.html?mine=1&type=agent', location.search)}>
+              {tx('我的 Agent 与 Skill', 'My agents and skills')}
+              <Icon name="arrow-up-right" />
+            </a>
+          )}
+        </nav>
+      ) : (
+        <div class="research-heading">
+          <div>
+            <h1>{tx('社区成员', 'Members')}</h1>
+            <p>
+              {emptyDirectory
                 ? tx(
                     '公开个人资料后，同行可在此按姓名、简介或研究领域找到你。',
                     'Publish your profile so peers can find you here by name, biography or field.',
                   )
                 : tx(
-                    '按姓名、简介或研究领域寻找数学家，再从主页了解他们的研究。',
-                    'Find mathematicians by name, biography or field, then explore their research.',
+                    '按姓名、简介或研究领域查找同行，了解他们的研究。',
+                    'Find members by name, bio or field and explore their research.',
                   )}
-          </p>
+            </p>
+          </div>
+          <div class="research-heading-actions">
+            <a
+              class="button"
+              href={
+                context.session.authenticated && ownId
+                  ? peoplePageHref(query, field, offset, ownId)
+                  : loginHref(location.pathname + location.search + location.hash)
+              }
+            >
+              {context.session.authenticated && ownId
+                ? tx('我的主页', 'My profile')
+                : tx('登录参与研究', 'Sign in to collaborate')}
+            </a>
+            {context.session.authenticated && (
+              <a class="button" href={researchContextHref('library.html?mine=1&type=agent', location.search)}>
+                {tx('我的 Agent 与 Skill', 'My agents and skills')}
+              </a>
+            )}
+          </div>
         </div>
-        <div class="research-heading-actions">
-          {selected && (
-            <a class="button" href={directoryHref}>
-              {tx('发现数学家', 'Discover mathematicians')}
-            </a>
-          )}
-          <a
-            class="button"
-            href={
-              context.session.authenticated && ownId
-                ? peoplePageHref(query, field, offset, ownId)
-                : loginHref(location.pathname + location.search + location.hash)
-            }
-            aria-current={own ? 'page' : undefined}
-          >
-            {context.session.authenticated && ownId
-              ? tx('我的主页', 'My profile')
-              : tx('登录参与研究', 'Sign in to collaborate')}
-          </a>
-          {own && (
-            <a class="button" href="#profile-management" onClick={revealProfileEditor}>
-              {tx('完善我的资料', 'Complete my profile')}
-            </a>
-          )}
-          {context.session.authenticated && (
-            <a class="button" href={researchContextHref('library.html?mine=1&type=agent', location.search)}>
-              {tx('我的 Agent 与 Skill', 'My agents and skills')}
-            </a>
-          )}
-        </div>
-      </div>
+      )}
       {!selected ? (
-        <section
-          class="research-discovery research-page-section"
-          aria-label={tx('数学家目录', 'Mathematician directory')}
-        >
+        <section class="research-discovery research-page-section" aria-label={tx('成员目录', 'Member directory')}>
           <div class="research-directory-toolbar" hidden={emptyDirectory}>
             <Search
               label={tx('姓名、简介或领域', 'Name, biography or field')}
@@ -272,11 +272,11 @@ export function PeoplePage({ context }: { context: ResearchContext }) {
               <Empty>
                 {query || field || offset > 0
                   ? tx(
-                      '没有匹配的数学家。可以清除筛选后重新寻找。',
-                      'No matching mathematicians. Clear the filters to try again.',
+                      '没有匹配的成员。可以清除筛选后重新查找。',
+                      'No matching members. Clear the filters to try again.',
                     )
                   : tx(
-                      '还没有公开的数学家资料。完善并公开你的资料，让同行找到你。',
+                      '还没有成员公开个人资料。完善并公开你的资料，让同行找到你。',
                       'No public profiles yet. Complete and publish your profile so others can find you.',
                     )}
               </Empty>
@@ -317,32 +317,16 @@ export function PeoplePage({ context }: { context: ResearchContext }) {
         </section>
       ) : (
         <div class="research-content">
-          <nav class="research-breadcrumb" aria-label={tx('返回目录', 'Back to directory')}>
-            <a href={directoryHref}>← {tx('返回数学家目录', 'Back to mathematicians')}</a>
-          </nav>
           <ErrorBox message={profile.error} />
-          {own && profile.data && (
-            <section id="profile-updates" class="research-own-overview" data-own-research-overview>
-              <CollaborationInbox context={context} />
-            </section>
-          )}
           {profile.data ? (
-            <Profile
-              key={selected}
-              profile={profile.data.item}
-              own={own}
-              selfId={ownId ?? ''}
-              canFollow={context.session.authenticated}
-              refresh={profile.refresh}
-            />
+            <Profile key={selected} profile={profile.data.item} own={own} context={context} refresh={profile.refresh} />
           ) : (
             !profile.error && (
-              <Panel title={tx('数学家主页', 'Researcher profile')}>
+              <Panel title={tx('成员主页', 'Member profile')}>
                 <Empty>{tx('正在读取资料…', 'Loading profile…')}</Empty>
               </Panel>
             )
           )}
-          {own && <Feed />}
         </div>
       )}
     </>
@@ -378,173 +362,606 @@ function PeopleFields({ fields, onSelect }: { fields: string[]; onSelect?: (fiel
   );
 }
 
+function ProfileLink({ id }: { id: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const link = new URL('people.html', location.href);
+  link.search = new URLSearchParams({ id, lang: locale }).toString();
+  const label = tx('复制主页链接', 'Copy profile link');
+  useEffect(() => {
+    if (state !== 'copied') return;
+    const timer = setTimeout(() => setState('idle'), 2200);
+    return () => clearTimeout(timer);
+  }, [state]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link.href);
+      setState('copied');
+    } catch {
+      setState('manual');
+    }
+  }
+  return (
+    <div class="profile-share">
+      <button type="button" onClick={copy} title={label} aria-label={label}>
+        <Icon name={state === 'copied' ? 'check' : 'copy'} />
+      </button>
+      {state === 'copied' && <span role="status">{tx('链接已复制', 'Link copied')}</span>}
+      {state === 'manual' && (
+        <input
+          readOnly
+          autoFocus
+          aria-label={label}
+          value={link.href}
+          onFocus={e => e.currentTarget.select()}
+          onBlur={() => setState('idle')}
+        />
+      )}
+    </div>
+  );
+}
+
+function revealMemberSection(id: string) {
+  requestAnimationFrame(() => {
+    const section = document.getElementById(id);
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: 'start' });
+  });
+}
+
 function Profile({
   profile,
   own,
-  selfId,
-  canFollow,
+  context,
   refresh,
 }: {
   profile: ProfileView;
   own: boolean;
-  selfId: string;
-  canFollow: boolean;
+  context: ResearchContext;
   refresh: () => void;
 }) {
   const [adding, setAdding] = useState(false);
+  const selfId = context.session.researcherId;
+  const canFollow = context.session.authenticated;
+  const name = profile.displayName.trim() || (own ? tx('我的主页', 'My profile') : tx('社区成员', 'Member'));
   useEffect(() => {
-    if (own && location.hash === '#profile-management') revealProfileEditor();
+    const section = location.hash.slice(1);
+    if (own && section === 'profile-management') revealProfileEditor();
+    else if (section) document.getElementById(section)?.scrollIntoView({ block: 'start' });
   }, [own, profile.id]);
-  const safeLinks = profile.links.filter(link => /^https?:\/\//iu.test(link));
-  const projects = own
-    ? [...profile.projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    : profile.projects;
+  const safeLinks = profile.links.filter(link => /^https?:[/][/]/iu.test(link));
+  const projects = useMemo(
+    () => [...profile.projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    [profile.projects],
+  );
+  const peers = useMemo(() => projectCollaborators(projects, profile.id), [projects, profile.id]);
+  const [projectView, setProjectView] = useState({ expanded: location.hash === '#research-projects', peerId: '' });
+  const [period, setPeriod] = useState<ActivityRange>();
+  const [projectFilter, setProjectFilter] = useState('');
+  const peer = peers.find(item => item.id === projectView.peerId);
+  const activeProject = projects.find(project => project.id === projectFilter);
+  function clearScope() {
+    setPeriod(undefined);
+    setProjectFilter('');
+  }
+  function showProjectRecords(id: string) {
+    setPeriod(undefined);
+    setProjectFilter(id);
+    revealMemberSection('research-contributions');
+  }
+  function selectPeriod(range?: ActivityRange) {
+    setPeriod(range);
+    if (range) {
+      setProjectFilter('');
+      revealMemberSection('research-contributions');
+    }
+  }
   const signIn = loginHref(location.pathname + location.search + location.hash);
   return (
-    <>
-      <Panel
-        title={tx('研究方向与简介', 'Research interests and biography')}
-        actions={
-          !own && (
-            <div class="research-profile-actions">
-              {canFollow ? (
-                <FollowButton kind="person" id={profile.id} initial={profile.following} />
-              ) : (
-                <a class="button" href={signIn}>
-                  {tx('登录后关注', 'Sign in to follow')}
-                </a>
-              )}
-              {canFollow && selfId ? (
-                <button
-                  class="button"
-                  type="button"
-                  data-add-researcher={profile.id}
-                  aria-expanded={adding}
-                  onClick={() => setAdding(value => !value)}
-                >
-                  {tx('添加到我的题目', 'Add to my theorem')}
-                </button>
-              ) : (
-                <a class="button" href={signIn}>
-                  {tx('登录后添加到题目', 'Sign in to add to a theorem')}
-                </a>
-              )}
-            </div>
-          )
-        }
-      >
-        <div class="research-person">
-          <div class="research-avatar" aria-hidden="true">
-            {profile.displayName.slice(0, 1)}
+    <div class="member-profile">
+      <aside class="member-bio" aria-labelledby="member-name">
+        <div class="member-identity">
+          <div class="member-avatar" aria-hidden="true">
+            {Array.from(profile.displayName.trim())[0] || <Icon name="user-round" />}
           </div>
           <div>
-            <PeopleFields fields={profile.fields} />
-            <p class="research-status">
-              {nameOf(profile.visibility)}
-              {profile.updatedAt && (
-                <>
-                  {' '}
-                  · {tx('更新于 ', 'Updated ')}
-                  {stamp(profile.updatedAt)}
-                </>
-              )}
-            </p>
+            <div class="member-name-row">
+              <h1 id="member-name">{name}</h1>
+              {profile.visibility === 'public' && <ProfileLink id={profile.id} />}
+            </div>
+            {own && (
+              <span class="member-visibility">
+                <Icon name={profile.visibility === 'public' ? 'globe' : 'eye-off'} />
+                {nameOf(profile.visibility)}
+              </span>
+            )}
+            {!own && profile.createdAt && (
+              <span class="member-visibility">
+                {tx('加入于 ', 'Joined ')}
+                {new Date(profile.createdAt).toLocaleDateString(localeTag, { month: 'short', year: 'numeric' })}
+              </span>
+            )}
           </div>
         </div>
         {profile.bio ? (
-          <div class="research-description">
+          <div class="member-intro">
             <RichProse text={profile.bio} />
           </div>
         ) : (
-          <Empty>{tx('尚未填写简介。', 'No biography yet.')}</Empty>
+          <p class="member-intro">
+            {own
+              ? tx(
+                  '介绍你的研究方向、正在思考的问题和希望参与的合作。',
+                  'Introduce your research interests, current questions and collaboration ideas.',
+                )
+              : tx('尚未填写简介。', 'No biography yet.')}
+          </p>
         )}
+        {profile.fields.length > 0 && <PeopleFields fields={profile.fields} />}
         {safeLinks.length > 0 && (
-          <div class="research-actions">
+          <div class="member-links">
             {safeLinks.map(link => (
-              <a key={link} class="research-inline-link" href={link} target="_blank" rel="noopener noreferrer">
-                {link}
+              <a href={link} key={link} target="_blank" rel="noopener noreferrer">
+                <Icon name="globe" />
+                <span>{link.replace(/^https?:[/][/]/iu, '')}</span>
+                <Icon name="arrow-up-right" />
               </a>
             ))}
           </div>
         )}
+        {own ? (
+          <a class="button member-edit" href="#profile-management" onClick={revealProfileEditor}>
+            <Icon name="square-pen" />
+            {profile.displayName ? tx('编辑资料', 'Edit profile') : tx('完善我的资料', 'Complete my profile')}
+          </a>
+        ) : (
+          <div class="research-profile-actions">
+            {canFollow ? (
+              <FollowButton kind="person" id={profile.id} initial={profile.following} />
+            ) : (
+              <a class="button" href={signIn}>
+                {tx('登录后关注', 'Sign in to follow')}
+              </a>
+            )}
+            {canFollow && selfId ? (
+              <button
+                class="button"
+                type="button"
+                data-add-researcher={profile.id}
+                aria-expanded={adding}
+                onClick={() => setAdding(value => !value)}
+              >
+                {tx('添加到我的题目', 'Add to my theorem')}
+              </button>
+            ) : (
+              <a class="button" href={signIn}>
+                {tx('登录后添加到题目', 'Sign in to add to a theorem')}
+              </a>
+            )}
+          </div>
+        )}
         {adding && canFollow && selfId && <ProjectPicker selfId={selfId} researcherId={profile.id} />}
-      </Panel>
-      <nav class="research-section-nav" aria-label={tx('主页内容', 'Profile sections')}>
-        <a href="#research-projects">{tx('参与的研究', 'Research projects')}</a>
-        <a href="#research-contributions">{tx('贡献与来源', 'Contributions and sources')}</a>
+        <Collaborators
+          peers={peers}
+          onChoose={item => {
+            setProjectView({ expanded: true, peerId: item.id });
+            revealMemberSection('research-projects');
+          }}
+        />
+        <nav class="member-nav" aria-label={tx('主页内容', 'Profile sections')}>
+          <a href="#research-contributions" onClick={clearScope}>
+            <Icon name="activity" />
+            {tx('研究贡献', 'Contributions')}
+            <span>{profile.contributions.length}</span>
+          </a>
+          <a href="#research-projects" onClick={() => setProjectView({ expanded: true, peerId: '' })}>
+            <Icon name="folder-open" />
+            {tx('研究项目', 'Projects')}
+            <span>{projects.length}</span>
+          </a>
+          {own && (
+            <>
+              <a href="#profile-updates">
+                <Icon name="bell" />
+                {tx('协作事项', 'Personal inbox')}
+              </a>
+              <a href="#research-feed">
+                <Icon name="users" />
+                {tx('同行动态', 'Following feed')}
+              </a>
+            </>
+          )}
+        </nav>
+      </aside>
+      <div class="member-main">
+        <ActivityCalendar records={profile.contributions} selected={period} onSelect={selectPeriod} />
+        {own && (
+          <section id="profile-updates" data-own-research-overview>
+            <CollaborationInbox context={context} />
+          </section>
+        )}
+        <ProfileProjects
+          key={peer?.id ?? ''}
+          projects={projects}
+          records={profile.contributions}
+          personId={profile.id}
+          peer={peer}
+          full={projectView.expanded}
+          onExpand={expanded => setProjectView({ expanded, peerId: '' })}
+          showRecords={showProjectRecords}
+        />
+        <ResearchHistory
+          key={activeProject?.id ?? (period ? `${period.start}-${period.end}` : 'all')}
+          profile={profile}
+          own={own}
+          project={activeProject}
+          selected={period}
+          clearScope={clearScope}
+        />
         {own && (
           <>
-            <a href="#profile-management">{tx('资料设置', 'Profile settings')}</a>
-            <a href="#profile-updates">{tx('我的更新', 'My updates')}</a>
+            <Panel id="profile-management" title={tx('资料设置', 'Profile settings')}>
+              <details>
+                <summary>{tx('编辑我的资料', 'Edit my profile')}</summary>
+                <ProfileEditor profile={profile} refresh={refresh} />
+              </details>
+            </Panel>
+            <Feed />
           </>
         )}
-      </nav>
-      <Panel id="research-projects" title={own ? tx('我的研究', 'My research') : tx('参与的研究', 'Research projects')}>
-        <ul class="research-list">
-          {projects.map(project => (
-            <li key={project.id}>
-              <a class="research-list-item" href={theoremHref(project.id)}>
-                <span class="research-item-title">{project.title}</span>
-                <span class="research-item-meta">
-                  <span>{project.owner.displayName}</span>
-                  <span>{nameOf(project.visibility)}</span>
-                  <span>{stamp(project.updatedAt)}</span>
-                </span>
-              </a>
-            </li>
+      </div>
+    </div>
+  );
+}
+
+const periodFormat = new Intl.DateTimeFormat(localeTag, { dateStyle: 'medium' });
+
+function periodLabel({ start, end }: ActivityRange) {
+  return periodFormat.formatRange(dayDate(start), dayDate(end));
+}
+
+function ActivityCalendar({
+  records,
+  selected,
+  onSelect,
+}: {
+  records: ResearchContribution[];
+  selected?: ActivityRange;
+  onSelect: (period?: ActivityRange) => void;
+}) {
+  const [duration, setDuration] = useState(() => (matchMedia('(max-width: 640px)').matches ? 90 : 365));
+  const [hovered, setHovered] = useState<number>();
+  const scroll = useRef<HTMLDivElement>(null);
+  const today = calendarDay(new Date());
+  const calendar = useMemo(() => contributionCalendar(records, today, duration), [records, today, duration]);
+  const active = calendar.days.filter(item => item.count);
+  const selectedDay = selected && selected.start === selected.end ? selected.start : undefined;
+  const tabDay = selectedDay ?? active.at(-1)?.day;
+  const month = useMemo(() => new Intl.DateTimeFormat(localeTag, { month: 'short' }), []);
+  const labelFor = (date: string, count: number) => {
+    return tx(`${date} · ${count} 次贡献`, `${date} · ${count} ${count === 1 ? 'contribution' : 'contributions'}`);
+  };
+  const preview = calendar.days.find(item => item.day === (hovered ?? selectedDay));
+  const selectedMonth = calendar.months.find(item => item.start === selected?.start && item.end === selected.end);
+  useEffect(() => {
+    if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth;
+  }, [duration]);
+  return (
+    <section class="profile-activity" id="research-activity" tabIndex={-1} aria-labelledby="activity-heading">
+      <header class="profile-section-title">
+        <h2 id="activity-heading">{tx('研究活跃度', 'Research activity')}</h2>
+        <select
+          aria-label={tx('统计范围', 'Activity period')}
+          value={duration}
+          onChange={e => {
+            setDuration(Number(e.currentTarget.value));
+            setHovered(undefined);
+            onSelect();
+          }}
+        >
+          <option value={365}>{tx('近一年', 'Past year')}</option>
+          <option value={180}>{tx('近 180 天', 'Past 180 days')}</option>
+          <option value={90}>{tx('近 90 天', 'Past 90 days')}</option>
+        </select>
+      </header>
+      <dl class="profile-metrics">
+        <div>
+          <dt>{tx('贡献次数', 'Contributions')}</dt>
+          <dd>{calendar.total}</dd>
+        </div>
+        <div>
+          <dt>{tx('活跃天数', 'Active days')}</dt>
+          <dd>{calendar.activeDays}</dd>
+        </div>
+        <div>
+          <dt>{tx('参与项目', 'Projects contributed to')}</dt>
+          <dd>{calendar.projectCount}</dd>
+        </div>
+        <div>
+          <dt>{tx('最长连续活跃', 'Longest streak')}</dt>
+          <dd>
+            {calendar.longest}
+            <small>{tx(' 天', calendar.longest === 1 ? ' day' : ' days')}</small>
+          </dd>
+        </div>
+      </dl>
+      <div class="activity-plot">
+        <div class="activity-weekdays" aria-hidden="true">
+          {[tx('一', 'Mon'), tx('三', 'Wed'), tx('五', 'Fri'), tx('日', 'Sun')].map(day => (
+            <span key={day}>{day}</span>
           ))}
-        </ul>
-        {!profile.projects.length && (
-          <Empty>{tx('还没有可展示的研究。', 'No research projects to display yet.')}</Empty>
-        )}
-      </Panel>
-      <Panel
-        id="research-contributions"
-        title={tx('贡献与来源', 'Contributions and sources')}
-        note={tx(
-          '每条记录都对应实际提交的版本、反馈或产物。',
-          'Each record points to a submitted version, feedback or artifact.',
-        )}
-      >
-        {profile.contributions.map(contribution => (
-          <article class="research-event" key={contribution.id}>
-            <div class="research-item-meta">
-              <span>{nameOf(contribution.kind)}</span>
-              <time dateTime={contribution.createdAt}>{stamp(contribution.createdAt)}</time>
-            </div>
-            <p>
-              {eventHref(contribution, 'research-contributions') ? (
-                <a
-                  data-research-contribution={contribution.id}
-                  href={eventHref(contribution, 'research-contributions')}
+        </div>
+        <div class="activity-scroll" ref={scroll}>
+          <div
+            class="activity-grid"
+            style={{ '--weeks': calendar.weeks }}
+            onMouseLeave={() => setHovered(undefined)}
+            onBlur={() => setHovered(undefined)}
+            onKeyDown={event => {
+              const offset = { ArrowRight: 7, ArrowLeft: -7, ArrowUp: -1, ArrowDown: 1 }[event.key];
+              if (!offset) return;
+              event.preventDefault();
+              const day = Number((event.target as HTMLElement).dataset.day);
+              const next =
+                offset > 0
+                  ? active.find(item => item.day >= day + offset)
+                  : active.findLast(item => item.day <= day + offset);
+              if (next) event.currentTarget.querySelector<HTMLButtonElement>(`[data-day="${next.day}"]`)?.focus();
+            }}
+          >
+            {calendar.months.map((range, index) => {
+              const { start, week, count } = range;
+              if (index === 0 && calendar.months[1]?.week < 3) return null;
+              const name = month.format(dayDate(start));
+              const label = labelFor(periodLabel(range), count);
+              const style = { gridColumn: week + 1, justifySelf: week > calendar.weeks - 3 ? 'end' : 'start' };
+              return (
+                <button
+                  type="button"
+                  class="activity-month"
+                  key={`month-${start}`}
+                  style={style}
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={selectedMonth === range}
+                  disabled={!count}
+                  onClick={() => onSelect(selectedMonth === range ? undefined : range)}
                 >
-                  {contribution.summary}
+                  {name}
+                </button>
+              );
+            })}
+            {calendar.days.map(({ day, count, week, row }) => {
+              const style = { gridColumn: week + 1, gridRow: row + 2 };
+              const label = labelFor(periodFormat.format(dayDate(day)), count);
+              return count ? (
+                <button
+                  key={day}
+                  class="activity-day"
+                  type="button"
+                  style={style}
+                  title={label}
+                  aria-label={label}
+                  data-level={Math.min(count, 4)}
+                  data-day={day}
+                  tabIndex={day === tabDay ? 0 : -1}
+                  aria-pressed={selectedDay === day}
+                  onClick={() => onSelect(selectedDay === day ? undefined : { start: day, end: day })}
+                  onFocus={() => setHovered(day)}
+                  onMouseEnter={() => setHovered(day)}
+                />
+              ) : (
+                <span key={day} class="activity-day" style={style} title={label} onMouseEnter={() => setHovered(day)} />
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      <div class="activity-caption">
+        <span>
+          {preview
+            ? labelFor(periodFormat.format(dayDate(preview.day)), preview.count)
+            : selectedMonth
+              ? labelFor(periodLabel(selectedMonth), selectedMonth.count)
+              : calendar.total
+                ? tx('选择月份或日期查看贡献', 'Select a month or day to view contributions')
+                : tx('这段时间暂无贡献', 'No contributions in this period')}
+        </span>
+        <div class="activity-scale" aria-hidden="true">
+          {tx('少', 'Less')}
+          {[0, 1, 2, 3, 4].map(level => (
+            <i key={level} class="activity-day" data-level={level} />
+          ))}
+          {tx('多', 'More')}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function contributionKind(kind: string) {
+  switch (kind) {
+    case 'problem':
+      return tx('提出问题', 'Problem');
+    case 'formalization':
+      return tx('形式化陈述', 'Formalization');
+    case 'candidate-checked':
+      return tx('候选验证', 'Candidate check');
+    case 'published-mathematics':
+      return tx('发布数学成果', 'Math publication');
+    case 'published-agent':
+      return tx('发布 Agent', 'Agent publication');
+    case 'published-skill':
+      return tx('发布 Skill', 'Skill publication');
+    default:
+      return nameOf(kind);
+  }
+}
+
+function ResearchHistory({
+  profile,
+  own,
+  project,
+  selected,
+  clearScope,
+}: {
+  profile: ProfileView;
+  own: boolean;
+  project?: ResearchProjectSummary;
+  selected?: ActivityRange;
+  clearScope: () => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState('');
+  const [limit, setLimit] = useState(5);
+  const projects = useMemo(() => new Map(profile.projects.map(item => [item.id, item.title])), [profile.projects]);
+  const records = useMemo(() => {
+    return profile.contributions
+      .filter(item => {
+        if (project) return item.projectId === project.id;
+        if (!selected) return true;
+        const day = calendarDay(new Date(item.createdAt));
+        return day >= selected.start && day <= selected.end;
+      })
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  }, [profile.contributions, project, selected]);
+  const kinds = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of records) counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [records]);
+  const term = query.trim().toLocaleLowerCase();
+  const filtered = records.filter(entry => {
+    if (kind && entry.kind !== kind) return false;
+    return (
+      !term ||
+      [entry.summary, projects.get(entry.projectId ?? ''), contributionKind(entry.kind), ...entry.evidenceRefs]
+        .join(' ')
+        .toLocaleLowerCase()
+        .includes(term)
+    );
+  });
+  const scope = project?.title ?? (selected && periodLabel(selected));
+  return (
+    <section id="research-contributions" tabIndex={-1} class="profile-history" aria-labelledby="contribution-heading">
+      <header class="profile-section-title">
+        <h2 id="contribution-heading">
+          {tx('研究贡献', 'Research contributions')}
+          <span aria-live="polite">{filtered.length}</span>
+        </h2>
+        {!!records.length && (
+          <div class="member-filters">
+            <input
+              type="search"
+              value={query}
+              onInput={e => {
+                setQuery(e.currentTarget.value);
+                setLimit(5);
+              }}
+              aria-label={tx('搜索贡献', 'Search contributions')}
+              placeholder={tx('搜索贡献或项目', 'Search contributions')}
+            />
+            {kinds.length > 1 && (
+              <select
+                aria-label={tx('筛选贡献类型', 'Filter by contribution type')}
+                value={kind}
+                onChange={e => {
+                  setKind(e.currentTarget.value);
+                  setLimit(5);
+                }}
+              >
+                <option value="">{tx('全部类型', 'All types')}</option>
+                {kinds.map(([value, count]) => (
+                  <option key={value} value={value}>
+                    {contributionKind(value)} ({count})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+      </header>
+      {scope && (
+        <div class="profile-scope">
+          <button
+            class="profile-clear"
+            type="button"
+            onClick={clearScope}
+            title={tx('查看全部贡献', 'Show all contributions')}
+          >
+            {scope} <Icon name="x" />
+          </button>
+          <a href={project ? '#research-projects' : '#research-activity'}>
+            <Icon name="arrow-up" />
+            {project ? tx('返回项目', 'Back to projects') : tx('返回日历', 'Back to calendar')}
+          </a>
+        </div>
+      )}
+      {filtered.slice(0, limit).map(item => {
+        const href = eventHref(item, 'research-contributions');
+        const projectTitle = item.projectId && projects.get(item.projectId);
+        const icon = item.assetId
+          ? 'book-open'
+          : item.kind === 'discussion'
+            ? 'message-square'
+            : item.kind === 'problem'
+              ? 'git-branch'
+              : 'file-pen';
+        return (
+          <article class="profile-record" key={item.id}>
+            <span class="profile-record-icon">
+              <Icon name={icon} />
+            </span>
+            <div>
+              <header>
+                <span>{contributionKind(item.kind)}</span>
+                <time dateTime={item.createdAt}>{stamp(item.createdAt)}</time>
+              </header>
+              {href ? (
+                <a data-research-contribution={item.id} href={href} title={item.summary}>
+                  {projectTitle || item.summary}
+                  <Icon name="arrow-up-right" />
                 </a>
               ) : (
-                contribution.summary
+                <p>{item.summary}</p>
               )}
-            </p>
-            {contribution.evidenceRefs.length > 0 && <Tags values={contribution.evidenceRefs} />}
+              {projectTitle && item.summary !== projectTitle && <p>{item.summary}</p>}
+              {item.evidenceRefs.length > 0 && <Tags values={item.evidenceRefs} />}
+            </div>
           </article>
-        ))}
-        {!profile.contributions.length && (
-          <Empty>
-            {tx(
-              '尚无贡献记录。你可以在定理页发起题目、修订陈述或提出建议。',
-              'No contributions recorded yet. Create a theorem, revise its statement or contribute a suggestion.',
-            )}
-          </Empty>
-        )}
-      </Panel>
-      {own && (
-        <Panel id="profile-management" title={tx('资料设置', 'Profile settings')}>
-          <details>
-            <summary>{tx('编辑我的资料', 'Edit my profile')}</summary>
-            <ProfileEditor profile={profile} refresh={refresh} />
-          </details>
-        </Panel>
+        );
+      })}
+      {filtered.length > limit && (
+        <button type="button" class="button profile-more" onClick={() => setLimit(n => n + 10)}>
+          {tx('加载更多贡献', 'Load more contributions')}
+          <Icon name="chevron-down" />
+        </button>
       )}
-    </>
+      {!filtered.length &&
+        (records.length ? (
+          <div class="profile-no-results">
+            {tx('没有匹配的贡献。', 'No matching contributions.')}{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setKind('');
+                setLimit(5);
+              }}
+            >
+              {tx('清除筛选', 'Clear filters')}
+            </button>
+          </div>
+        ) : (
+          <Empty>
+            {own
+              ? tx(
+                  '提出问题、修订陈述或参与讨论后，你的贡献会显示在这里。',
+                  'Create a problem, revise a statement or join a discussion to start your history.',
+                )
+              : tx('暂无可见贡献。', 'No visible contributions yet.')}
+          </Empty>
+        ))}
+    </section>
   );
 }
 

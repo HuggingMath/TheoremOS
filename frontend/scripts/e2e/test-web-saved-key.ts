@@ -184,6 +184,41 @@ try {
     'the natural-language chat saves and replaces an account key directly, shows only its ending and starts no worker',
   );
 
+  const endpoint = 'https://models.example.org/openai/v1';
+  const provider = natural.page.locator('#formalize-provider');
+  const keyField = natural.page.locator('#formalize-key');
+  await keyField.fill(credential);
+  await natural.page.locator('#chat-configure-provider').click();
+  await natural.page.locator('#chat-add-provider').click();
+  const base = natural.page.locator('#chat-custom-url');
+  assert.equal(await base.inputValue(), 'https://api.openai.com/v1');
+  await base.fill(endpoint);
+  await natural.page.locator('#chat-apply-provider').click();
+  await natural.page.locator('.chat-personal-endpoint').filter({ hasText: endpoint }).waitFor();
+  const customId = await provider.inputValue();
+  assert.notEqual(customId, 'sub2api');
+  assert.equal(await keyField.inputValue(), '', 'adding an endpoint clears a key typed for the gateway');
+  assert.equal(await natural.page.locator('#formalize-start').isDisabled(), true);
+  await natural.page.locator('#formalize-model').fill('example-model');
+  await natural.page.locator('#chat-endpoint-key').click();
+  await natural.page.locator('#chat-key-help').filter({ hasText: endpoint }).waitFor();
+  await keyField.fill(credential);
+  await natural.page.locator('#chat-save-key').click();
+  await natural.page.locator('.chat-key-management').filter({ hasText: 'K9z4' }).waitFor();
+  await natural.page.locator('#chat-configure-provider').click();
+  await provider.selectOption('sub2api');
+  await natural.page.locator('.chat-key-management').filter({ hasText: 'R7m2' }).waitFor({ state: 'attached' });
+  await provider.selectOption(customId);
+  await natural.page.locator('.chat-personal-endpoint').getByRole('button', { name: '移除', exact: true }).click();
+  await natural.page.locator('#chat-apply-provider').click();
+  await natural.page.locator('#formalize-settings > summary').click();
+  await natural.page.locator('.chat-key-management').filter({ hasText: 'R7m2' }).waitFor();
+  assert.equal(await provider.inputValue(), 'sub2api');
+  assert.equal(await provider.locator(`option[value="${customId}"]`).count(), 0);
+  assert.equal(formalizationCalls, 0);
+  assert.deepEqual(keys, []);
+  mark('a personal endpoint uses its own key and removal restores the gateway without starting a task');
+
   await natural.page.reload();
   await natural.page.locator('#formalize-original').waitFor();
   await natural.page.waitForFunction(

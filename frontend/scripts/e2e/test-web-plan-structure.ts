@@ -11,7 +11,6 @@ import type { WebRunInput } from '../../apps/web/shared';
 import type { WebObservation, WebPlanProposal } from '../../apps/web/collaboration';
 import type { SolverProblem } from '../../src/solver/problem';
 import { parseCooperationPlan, taskVersion } from '../../src/solver/tasks';
-import { researchWorkerCanTask } from '../../src/solver/modules/organization';
 import { mathDigest } from '../../src/math/mathRuntimeIo';
 import { closeDialog, refreshHistory, selectHistoryRun } from './web-ui-controls';
 import {
@@ -238,9 +237,13 @@ function observation(id: string): WebObservation {
 }
 function validate(proposal: WebPlanProposal) {
   const parsed = parseCooperationPlan(problem, proposal);
-  for (const task of parsed.tasks)
-    if (task.ownerId && !workers.some(worker => worker.id === task.ownerId && researchWorkerCanTask(worker, task)))
+  for (const task of parsed.tasks) {
+    if (!task.ownerId) continue;
+    const owner = workers.find(worker => worker.id === task.ownerId);
+    const typedLemma = task.kind === 'lemma' && task.type?.trim();
+    if (!owner || owner.role === 'reviewer' || (owner.role === 'prover' && !typedLemma))
       throw new Error('math_plan_task_owner_unavailable');
+  }
   for (const group of parsed.groups)
     if (group.engineerId && !workers.some(worker => worker.id === group.engineerId && worker.role === 'engineer'))
       throw new Error('math_plan_group_engineer_unavailable');

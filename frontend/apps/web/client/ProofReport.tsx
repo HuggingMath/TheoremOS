@@ -1,5 +1,5 @@
 import { useMemo } from 'preact/hooks';
-import { playerLink } from './CommunityRatings';
+import { researcherLink } from './ResearchProfile';
 import { ProofExportTools } from './ProofExportTools';
 import type { ProofNotesProps } from './ProofNotes';
 import type { ProofStep, ReportEdition, ResearchReport } from '../communityTypes';
@@ -177,7 +177,7 @@ export function ProofReport({
     );
   }
   const author = (person: ProofStep['author']) => (
-    <a href={playerLink(person.id)}>
+    <a href={researcherLink(person.id)}>
       <bdi>{person.name}</bdi>
     </a>
   );

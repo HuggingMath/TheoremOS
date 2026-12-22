@@ -370,7 +370,7 @@ try {
         assert.equal(new Set([a.researcherId, b.researcherId, c.researcherId]).size, 3, 'independent browser sessions');
 
         await page.goto(`${origin}/theorems.html`);
-        await page.getByRole('button', { name: '新建定理', exact: true }).click();
+        await page.getByRole('button', { name: '发起协作', exact: true }).click();
         await page.getByLabel('定理名称', { exact: true }).fill('Collaborative True');
         await page.getByLabel('研究描述', { exact: true }).fill('A fixed statement shared across three sessions.');
         await page.getByLabel('领域，用逗号分隔').fill('logic');

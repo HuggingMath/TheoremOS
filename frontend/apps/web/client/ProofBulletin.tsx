@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { ProofStep } from '../communityTypes';
 import type { ProofCall } from './PublicProofRoom';
 import { BulletinControls, BulletinChanges, useBulletinArchive } from './BulletinArchive';
+import { bulletinBookmarkKey } from './bulletinBookmark';
 import { bulletinVersion, compileBulletin, type Bulletin } from './bulletinModel';
 import { routeEvidence } from './consensusModel';
 import type { OpenProblem } from './openProblems';
@@ -16,12 +17,14 @@ type Props = ComponentProps<typeof ProofConsensus> & {
   problem: OpenProblem;
   call: ProofCall;
   signed: boolean;
+  proofOwner?: string;
   steps: ProofStep[];
 };
 
 export function ProofBulletin({
   call,
   signed,
+  proofOwner,
   steps,
   language,
   base,
@@ -137,7 +140,7 @@ export function ProofBulletin({
       <header class="ms-cover">
         <div class="ms-line">
           <strong>
-            {heading}　/　{tx('路线', 'Approach')} {number(bulletin.id)}
+            {heading} / {tx('路线', 'Approach')} {number(bulletin.id)}
           </strong>
           <span>
             {bulletin.start} — {bulletin.end} UTC
@@ -175,7 +178,11 @@ export function ProofBulletin({
           </nav>
         </div>
       </header>
-      <BulletinControls {...{ archive, base, view, language, signed }} root={bulletin.id} />
+      <BulletinControls
+        {...{ archive, base, view, language, signed }}
+        root={bulletin.id}
+        storageKey={bulletinBookmarkKey(problem.id, bulletin.id, signed, proofOwner)}
+      />
       <div class="bulletin-layout">
         <aside>
           {draft && <a href={draft}>{tx('继续编辑草稿', 'Resume draft')}</a>}

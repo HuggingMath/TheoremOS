@@ -131,7 +131,7 @@ try {
   page.setDefaultTimeout(10_000);
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${origin}/library.html`);
-  await page.getByRole('heading', { name: '数学库', exact: true }).waitFor();
+  await page.getByRole('heading', { name: '研究资源', exact: true }).waitFor();
   const first = await skill('First reasoning Skill'),
     second = await skill('Second reasoning Skill');
   await page.goto(`${origin}/library.html?entry=${first.id}&version=v1`);

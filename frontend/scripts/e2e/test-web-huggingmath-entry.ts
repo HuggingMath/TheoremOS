@@ -214,7 +214,7 @@ try {
     [1, 2].map(version => `/api/v1/problems/${problemId}/versions/${version}`),
   );
   assert.deepEqual(writes, []);
-  assert.deepEqual(submissions, []);
+  assert.equal(submissions.length, 0);
   assert.equal(starts, 0);
 
   await page.reload();
@@ -260,7 +260,7 @@ try {
   await page.reload();
   await page.locator('body[data-entry="lean"]').waitFor();
   assert.equal(await page.locator('#source').inputValue(), leanSource);
-  assert.deepEqual(runs, []);
+  assert.equal(runs.length, 0);
   async function replaceAndUndo(expectedSource: string) {
     await page.goto(entry(1, 5));
     await openLean.click();

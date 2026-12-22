@@ -104,7 +104,7 @@ function Welcome({ templates, sample, firstRun }: ConversationProps) {
       <div class="welcome-help">
         <a class="text-button" href={classicLibraryUrl} target="_blank" rel="noopener">
           <Icon name="book-open" />
-          {t('经典题库')}
+          {locale === 'zh' ? '已有解答' : 'Solutions'}
         </a>
         <a class="text-button" href="guide.html" target="_blank" rel="noopener" data-guide>
           <Icon name="circle-help" />

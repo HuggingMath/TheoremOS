@@ -343,7 +343,7 @@ function dagObservation(id: string): WebObservation {
 function unplannedObservation(id: string): WebObservation {
   const obs = dagObservation(id);
   obs.inspection.tasks = [];
-  obs.plan = undefined;
+  obs.plan = null;
   obs.inspection.progress = {
     checkedProofTasks: 0,
     conditionalProofTasks: 0,
@@ -491,7 +491,7 @@ async function http(page: Page, method: string, pathname: string, input?: unknow
   );
 }
 
-async function startRun(page: Page) {
+async function startRun(page: Page): Promise<{ runId: string; conversationId: string }> {
   const run = (
     await http(page, 'POST', '/api/runs', {
       requestId: crypto.randomUUID(),
@@ -511,6 +511,8 @@ async function startRun(page: Page) {
   const conversation = (await http(page, 'POST', '/api/conversations', { runId: run.id })).conversation;
   await page.goto(`${origin}/?chat=${conversation.id}`);
   await page.locator(`[data-conversation="${conversation.id}"]`).waitFor();
+  assert.ok(typeof run.id === 'string' && run.id.length > 0);
+  assert.ok(typeof conversation.id === 'string' && conversation.id.length > 0);
   return { runId: run.id, conversationId: conversation.id };
 }
 
@@ -974,6 +976,7 @@ try {
         await statement.evaluate(element => {
           const extra = document.createElement('span');
           extra.dataset.longTask = 'true';
+          if (!(element instanceof HTMLElement)) throw new Error('Expected an HTML statement');
           extra.textContent = ` ${element.innerText}`.repeat(90);
           element.append(extra);
         });
@@ -1040,6 +1043,7 @@ try {
         assert.deepEqual(await expansion(), beforeNavigation);
         const upstreamLink = boundCard.locator('button.pm-chip:not(.pm-handoff)').first();
         await upstreamLink.evaluate(link => {
+          if (!(link instanceof HTMLElement)) throw new Error('Expected an HTML link');
           link.focus();
           link.click();
           const head = link.closest('[data-pm-node]')!.querySelector<HTMLButtonElement>('.pm-node-head')!;
@@ -1053,6 +1057,7 @@ try {
         await taskHeads.nth(1).click();
         await boundHead.focus();
         await boundHead.evaluate(head => {
+          if (!(head instanceof HTMLElement)) throw new Error('Expected an HTML task heading');
           head.click();
           head.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
         });

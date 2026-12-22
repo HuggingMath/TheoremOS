@@ -17,7 +17,7 @@ import { release } from '../apps/web/i18n/release';
 import { server } from '../apps/web/i18n/server';
 import { localizeText, t } from '../apps/web/i18n';
 import type { WebExplanationDocument } from '../apps/web/shared';
-import { han, requiredKeys } from '../scripts/web-i18n';
+import { han, requiredKeys, scanBundle } from '../scripts/web-i18n';
 
 describe('workbench English dictionary', () => {
   const parts = {
@@ -47,6 +47,22 @@ describe('workbench English dictionary', () => {
   it('covers every interface string through a dictionary entry or an inline language pair', () => {
     expect(stray).toEqual([]);
     expect([...keys].filter(([key]) => !Object.hasOwn(en, key)).map(([key, where]) => `${where} ${key}`)).toEqual([]);
+  });
+
+  it('checks English counterparts and still scans embedded expressions and unrelated fields', () => {
+    const scan = (source: string) => scanBundle(['fixture.ts'], () => source).stray;
+    expect(scan("const name = { zh: '名称', en: 'Name' }; tx('第' + n + '步', 'Step ' + n)")).toEqual([]);
+    expect(scan("locale === 'en' ? 'Start' : '开始'")).toEqual([]);
+    for (const source of [
+      "const name = { zh: '未译' }",
+      "const name = { zh: '未译', en: ' ' }",
+      "const name = { zh: '名称', en: 'Name', description: '未译' }",
+      "const name = { zh: '名称', en: 'Name' + '未译' }",
+      "locale === 'zh' ? '未译' : ''",
+      "tx('第' + label('未译') + '步', 'Step ' + n)",
+      "tx('未译', '')",
+    ])
+      expect(scan(source), source).not.toEqual([]);
   });
 
   it('has English values with the same placeholders as their keys', () => {

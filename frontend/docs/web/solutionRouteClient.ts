@@ -1,6 +1,6 @@
 import version from 'virtual:solution-route';
 import { loadMath } from '../../apps/web/client/mathAssets';
-import { rootOf, type Locale } from './site';
+import { archiveRoot, type Locale } from './site';
 import type { ArchiveIndexRecord, ArchiveProcess } from './types';
 
 export interface ArchiveSolutionRuntime {
@@ -26,7 +26,7 @@ function load(locale: Locale) {
   if (!request)
     request = new Promise<ArchiveSolutionRuntime>((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = `${rootOf(locale)}data/solution-route.js?v=${version}`;
+      script.src = `${archiveRoot(locale)}data/solution-route.js?v=${version}`;
       script.onload = () => {
         script.remove();
         if (window.theoremosSolutionRoutes) resolve(window.theoremosSolutionRoutes);

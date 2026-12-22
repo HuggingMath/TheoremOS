@@ -206,7 +206,7 @@ try {
       await page.goBack();
       await sourceState(page, last);
 
-      const rejected = [];
+      const rejected: ({ name: string } & Awaited<ReturnType<typeof fallback>>)[] = [];
       const lineCount = last.code.trimEnd().split('\n').length;
       for (const [name, fields] of [
         ['zero-line', { line: '0' }],

@@ -12,7 +12,7 @@ import type { WebResult, WebRunInput } from '../../apps/web/shared';
 import type { WebInspectedTask, WebObservation, WebPlanTask, WebTaskSource } from '../../apps/web/collaboration';
 import { mathDigest } from '../../src/math/mathRuntimeIo';
 import { taskVersion } from '../../src/solver/tasks';
-import { readBacktranslation } from '../../src/solver/statementReview';
+import type { Backtranslation } from '../../src/solver/statementReview';
 import { refreshHistory, selectHistoryRun } from './web-ui-controls';
 import {
   freePort,
@@ -121,12 +121,12 @@ const statusLabels = {
   changes_requested: '请求修改',
   superseded: '已被替代',
 };
-const translation = readBacktranslation({
+const translation: Backtranslation = {
   mathematics: `${longMathematics}\n${raw}`,
   assumptions: [`A natural number n is given ${raw}`],
   definitions: [`Equality is the existing Lean equality ${raw}`],
   evidenceRefs: ['not-a-proof-receipt', raw, `https://example.invalid/${raw}`],
-});
+};
 const review = (status: string, extra: Partial<Review> = {}): Review => ({
   id: `review_${status}`,
   taskId: 'base',
@@ -892,7 +892,7 @@ try {
     'local-real-http-saved-reviews',
     {
       checks: suite.checks,
-      translationParser: 'readBacktranslation',
+      translationFixture: 'Backtranslation',
       guidanceSchema: 'webGuidanceSchema',
       maxGuidanceCharacters: 4000,
       simulatedReviewAndS3Records: true,
@@ -917,7 +917,7 @@ try {
     'local-real-http-saved-reviews',
     {
       checks: suite.checks,
-      translationParser: 'readBacktranslation',
+      translationFixture: 'Backtranslation',
       guidanceSchema: 'webGuidanceSchema',
       maxGuidanceCharacters: 4000,
       simulatedReviewAndS3Records: true,

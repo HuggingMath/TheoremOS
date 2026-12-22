@@ -170,7 +170,7 @@ if (process.argv.includes('--serve')) {
     assert.equal(started.length, 1);
     assert.deepEqual(run.nativeTeamPreferredProfiles, ['D011', 'engineer']);
     const request = started[0]!,
-      args = webResearchArguments(request.input, request.provider);
+      args = webResearchArguments(request.input);
     assert.equal(request.input.model, 'fixture');
     assert.deepEqual(request.researchConfiguration?.personalExpertSelection?.agent, {
       assetId: saved.id,

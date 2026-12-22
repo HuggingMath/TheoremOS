@@ -816,7 +816,8 @@ async function mathematicalInterfaceMatches(page: Page, check: (typeof checks)[n
     en ? 'finite type with an enumeration' : '有限类型及其枚举',
   ].entries()) {
     phase = `${check.scenario}: whole-library mathematical interface search ${q}`;
-    const scope = index === 0 ? { workbenchChat: crypto.randomUUID() } : { workbenchEdit: 'local-library-search-edit' };
+    const scope: Record<string, string> =
+      index === 0 ? { workbenchChat: crypto.randomUUID() } : { workbenchEdit: 'local-library-search-edit' };
     const filters = { type: 'mathematics', collection: 'lean', area: 'Probability', q, ...scope };
     const loaded = responseFor(page, '/api/research/library/installed', { q, area: 'Probability' });
     await page.goto(`${origin}/library.html?${new URLSearchParams(filters)}`, {
@@ -994,7 +995,7 @@ try {
       0,
       'Library contains reusable mathematical libraries and no solved-problem collection',
     );
-    await visible(page.getByRole('heading', { level: 1, name: text('数学库', 'Library'), exact: true }));
+    await visible(page.getByRole('heading', { level: 1, name: text('研究资源', 'Resources'), exact: true }));
     await visible(page.getByRole('heading', { name: text('现有 Lean 库', 'Existing Lean library'), exact: true }));
     const published = await get<{ items: ResearchAsset[] }>(page, '/api/research/library?type=mathematics');
     assert.deepEqual(published.items, []);

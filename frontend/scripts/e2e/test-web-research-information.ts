@@ -509,7 +509,7 @@ function filters(page: Page, expected: Record<string, string>) {
 async function peopleFlow(page: Page, record: (typeof checks)[number], en: boolean) {
   const heading = page.getByRole('heading', {
     level: 1,
-    name: en ? 'Discover mathematicians' : '发现数学家',
+    name: en ? 'Members' : '社区成员',
     exact: true,
   });
   await visit(page, 'people.html', heading);
@@ -758,7 +758,7 @@ async function theoremFlow(page: Page, record: (typeof checks)[number], en: bool
   filters(page, expectedFilters);
   await capture(page, record, 'theorems-directory');
   console.log(`CHECK ${record.scenario}: theorem creation form`);
-  const create = page.getByRole('button', { name: en ? 'New theorem' : '新建定理', exact: true });
+  const create = page.getByRole('button', { name: en ? 'Start a collaboration' : '发起协作', exact: true });
   await create.click({ timeout: 0 });
   const input = page.getByLabel(en ? 'Theorem title' : '定理名称', { exact: true });
   await input.fill('Retained theorem draft', { timeout: 0 });
@@ -835,7 +835,7 @@ async function noReuse(page: Page, en: boolean) {
   );
 }
 async function libraryFlow(page: Page, record: (typeof checks)[number], en: boolean) {
-  const heading = page.getByRole('heading', { level: 1, name: en ? 'Library' : '数学库', exact: true });
+  const heading = page.getByRole('heading', { level: 1, name: en ? 'Resources' : '研究资源', exact: true });
   await visit(page, 'library.html?collection=shared', heading);
   await visible(page.getByRole('link', { name: mathematics.release!.name, exact: true }));
   await directoryWidth(page);
@@ -997,11 +997,11 @@ async function narrowFlow(page: Page, record: (typeof checks)[number], en: boole
   const screens = [
     ...(!libraryOnly
       ? [
-          { name: 'people', href: 'people.html', heading: en ? 'Discover mathematicians' : '发现数学家' },
+          { name: 'people', href: 'people.html', heading: en ? 'Members' : '社区成员' },
           { name: 'theorems', href: 'theorems.html?collection=research', heading: en ? 'Theorems' : '定理' },
         ]
       : []),
-    { name: 'library', href: 'library.html?collection=shared', heading: en ? 'Library' : '数学库' },
+    { name: 'library', href: 'library.html?collection=shared', heading: en ? 'Resources' : '研究资源' },
   ];
   for (const screen of screens) {
     const heading = page.getByRole('heading', { level: 1, name: screen.heading, exact: true });

@@ -1,3 +1,19 @@
+import { huggingMathOrigin } from '../../apps/web/huggingMathProblem';
+import type { Locale } from './site';
+
+export const hostedWorkbench = 'https://app.huggingmath.com';
+
+/** Standalone installations ship their own catalogue. The hosted workbench shares HuggingMath's directory. */
+export function solutionDestination(locale: Locale, origin: string, proofId?: string) {
+  if (origin === hostedWorkbench) {
+    return proofId
+      ? `${huggingMathOrigin}/solutions/${encodeURIComponent(proofId)}?lang=${locale}`
+      : `${huggingMathOrigin}/?lang=${locale}&kind=solved`;
+  }
+  const archive = `classics/${locale === 'en' ? 'en/' : ''}archive.html`;
+  return proofId ? archive : `${archive}#status=verified`;
+}
+
 export type ProofReadingPosition = { anchor: string; proofSha: string };
 
 /** A follow-up identifies a selected position; it never supplies the quoted mathematics. */
@@ -55,13 +71,11 @@ export function archiveReadingReturn(
   try {
     const current = new URL(currentHref),
       destination = new URL(value, current);
-    if (
-      destination.origin !== current.origin ||
-      destination.username ||
-      destination.password ||
-      !['/classics/archive.html', '/classics/en/archive.html'].includes(destination.pathname)
-    )
-      return undefined;
+    const community = destination.origin === huggingMathOrigin && destination.pathname === `/solutions/${proofId}`;
+    const local =
+      destination.origin === current.origin &&
+      ['/classics/archive.html', '/classics/en/archive.html'].includes(destination.pathname);
+    if (destination.username || destination.password || (!community && !local)) return undefined;
     const original = new URLSearchParams(destination.hash.slice(1));
     if (original.get('proof') !== proofId || original.get('tab') !== 'reading') return undefined;
     const parameters = new URLSearchParams({ proof: proofId, tab: 'reading', status: 'verified' });
@@ -70,9 +84,9 @@ export function archiveReadingReturn(
       parameters.set('reading', position.anchor);
       parameters.set('readingSha', position.proofSha);
     }
-    const directory = theoremDirectoryReturn(original.get('return'), destination.href);
+    const directory = local && theoremDirectoryReturn(original.get('return'), destination.href);
     if (directory) parameters.set('return', directory);
-    destination.search = '';
+    destination.search = community ? (destination.searchParams.get('lang') === 'zh' ? '?lang=zh' : '?lang=en') : '';
     destination.hash = parameters.toString();
     return destination.href;
   } catch {

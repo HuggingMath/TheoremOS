@@ -18,7 +18,7 @@ import type { WebExplanation, WebExplanationDocument, WebExplanationOverview, We
 import { proofOutline } from '../../apps/web/verificationKit';
 import { audit } from './web-a11y';
 import { freePort, preferFullCollaboration } from './web-scenario';
-import { clickWorkbenchAction, openChatResultDetails, openNavigationMenu } from './web-ui-controls';
+import { clickWorkbenchAction, openChatResultDetails, openNavigationMenu, workbenchCommand } from './web-ui-controls';
 
 const root = path.resolve(import.meta.dirname, '../..'),
   output = process.env.THEOREMOS_TEST_OUTPUT ?? path.join(root, 'out/web-chat-mathematics');
@@ -460,10 +460,10 @@ async function screenshot(page: Page, name: string) {
   await page.screenshot({ path: path.join(output, name), fullPage: true, timeout: 15_000 });
   screenshots.push(name);
 }
-async function visibleNavigation(page: Page, labels: string[]) {
+async function visibleNavigation(page: Page, workspace: string) {
   await openNavigationMenu(page);
-  const links = page.locator('#topbar .research-space-links a:not(#open-classics)');
-  assert.deepEqual(await links.allTextContents(), labels.slice(1));
+  const links = page.locator('#topbar .research-space-links a');
+  assert.deepEqual(await links.allTextContents(), [workspace, 'HuggingMath']);
   assert.equal(await page.locator('#workbench-home:visible').count(), 1, 'the brand returns to the workbench');
   const boxes = await links.evaluateAll(items =>
     items.map(item => {
@@ -930,7 +930,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin + '/', { timeout: 15_000 });
     await page.locator('[data-navigation-toggle]').waitFor({ timeout: 15_000 });
-    await visibleNavigation(page, ['工作台', '我的研究', '定理', '数学家', '数学库']);
+    await visibleNavigation(page, '我的研究');
     const participation = page.locator('[data-chat-participation]'),
       input = page.locator('#formalize-original');
     await participation.waitFor({ state: 'attached', timeout: 15_000 });
@@ -1245,9 +1245,7 @@ try {
     mark(
       `${width}: editing a historical problem preserves the home draft and the separate edit through reload and browser Back`,
     );
-    await openNavigationMenu(page);
-    const libraryLink = page.locator('#topbar a[data-workbench-library]');
-    await libraryLink.click();
+    await (await workbenchCommand(page, 'library')).click();
     await page.locator('.research-page .topbar').waitFor({ timeout: 15_000 });
     assert.equal(new URL(page.url()).searchParams.get('workbenchEdit'), conversations[0].id);
     const editReturn = page.locator('.topbar a').filter({ hasText: '工作台' });
@@ -1949,7 +1947,7 @@ try {
       await page.goto(origin + '/', { timeout: 15_000 });
       await input.waitFor({ timeout: 15_000 });
       await page.setViewportSize({ width: 640, height: 360 });
-      await visibleNavigation(page, ['工作台', '我的研究', '定理', '数学家', '数学库']);
+      await visibleNavigation(page, '我的研究');
       await fit(page);
       await screenshot(page, '640-360-visible-navigation.png');
       await page.setViewportSize({ width: 320, height: 568 });
@@ -1958,7 +1956,7 @@ try {
         clickWorkbenchAction(page, '#locale-switch'),
       ]);
       await input.waitFor({ timeout: 15_000 });
-      await visibleNavigation(page, ['Workbench', 'My research', 'Theorem', 'Mathematicians', 'Library']);
+      await visibleNavigation(page, 'My research');
       await fit(page);
       await screenshot(page, '320-en-visible-navigation.png');
       mark('text navigation in the menu fits Chinese 640×360 landscape and English 320px');

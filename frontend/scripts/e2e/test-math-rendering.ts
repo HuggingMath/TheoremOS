@@ -420,7 +420,7 @@ try {
         },
       );
       await check('Rich and chat keep Chinese and English tail punctuation on the final formula line', async () => {
-        const details = [];
+        const details: { id: string; suffix: DOMRectInit; lastFormulaLine: DOMRectInit }[] = [];
         for (const item of suffixCases.filter(item => !item.id.endsWith('fallback'))) {
           const content = page.locator(`[data-suffix-case="${item.id}"] .suffix-content`);
           if (item.id.includes('-edge-'))

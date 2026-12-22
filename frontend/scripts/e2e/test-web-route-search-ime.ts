@@ -148,7 +148,7 @@ try {
         (window as any).originalSearch = document.activeElement;
         (window as any).routeDraws = 0;
       });
-      const interim = [];
+      const interim: { value: string; same: boolean; focused: boolean; draws: number }[] = [];
       for (const [index, text] of ['t', 'tu', '推', '推导'].entries()) {
         await compose(cdp, text);
         if (index === 1 || index === 2)

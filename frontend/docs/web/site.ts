@@ -18,6 +18,12 @@ export const analyticsWebsiteId = '';
 export const localeOf = (lang: string): Locale => (lang.toLowerCase().startsWith('en') ? 'en' : 'zh');
 export const rootOf = (locale: Locale) => (locale === 'en' ? '../' : '');
 
+/** HuggingMath mounts the public reader on its own pages. Resolve proof assets beside the bundle. */
+export function archiveRoot(locale: Locale) {
+  const reader = document.querySelector<HTMLScriptElement>('script[data-solution-reader]');
+  return reader ? new URL('.', reader.src).href : rootOf(locale);
+}
+
 export function localizeRecord<T extends Pick<ArchiveRecord, 'en'>>(record: T, locale: Locale): T {
   return locale === 'en' && record.en ? { ...record, ...record.en } : record;
 }

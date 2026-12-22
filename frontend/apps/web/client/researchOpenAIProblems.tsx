@@ -1,17 +1,20 @@
 import type { ArchiveIndex, ArchiveIndexRecord } from '../../../docs/web/types';
 import { useEffect } from 'preact/hooks';
-import { classicLibraryUrl } from './classicLibrary';
+import { solutionUrl } from './classicLibrary';
 import { LeanName, RichProse } from './richText';
 import { Empty, ErrorBox, stamp, tx, useResource } from './researchShared';
 
 export type ProblemSort = 'newest' | 'title';
 
 function archiveHref(id: string, tab: 'reading' | 'source' | 'evidence', returnHref: string) {
-  const parameters = new URLSearchParams({ proof: id, tab, status: 'verified' });
+  const destination = solutionUrl(id);
+  const parameters = new URLSearchParams({ proof: id, tab });
+  if (new URL(destination, location.href).origin !== location.origin) return `${destination}#${parameters}`;
+  parameters.set('status', 'verified');
   const directory = new URL(returnHref, location.href);
   directory.hash = `problem-${id}`;
   parameters.set('return', `${directory.pathname}${directory.search}${directory.hash}`);
-  return `${classicLibraryUrl.split('#')[0]}#${parameters}`;
+  return `${destination}#${parameters}`;
 }
 
 export function OpenAIProblems({
@@ -106,7 +109,7 @@ export function OpenAIProblems({
       )}
       {result.loading && (
         <p class="research-status" role="status">
-          {tx('正在读取已解决题目…', 'Loading solved problems…')}
+          {tx('正在读取解答…', 'Loading solutions…')}
         </p>
       )}
       {index && (

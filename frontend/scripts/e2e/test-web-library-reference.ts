@@ -19,7 +19,7 @@ import type {
 } from '../../apps/web/installedLibraryTypes';
 import { audit } from './web-a11y';
 import { freePort } from './web-scenario';
-import { clickWorkbenchAction, openNavigationMenu } from './web-ui-controls';
+import { clickWorkbenchAction, workbenchCommand } from './web-ui-controls';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'),
   output = path.join(root, 'out/web-library-reference');
@@ -177,18 +177,12 @@ function metadataRequests() {
   );
 }
 async function openLibrary(page: Page, chat = '', editedProblem = '') {
-  const menu = await openNavigationMenu(page);
-  const link = menu.locator('[data-workbench-library]');
-  await visible(link);
-  const url = new URL((await link.getAttribute('href')) ?? '', page.url());
-  assert.equal(url.pathname, '/library.html');
-  assert.equal(url.searchParams.get('workbenchChat') ?? '', chat);
-  assert.equal(url.searchParams.get('workbenchEdit') ?? '', editedProblem);
+  const command = await workbenchCommand(page, 'library');
   const loaded = responseFor(page, '/api/research/library/installed');
-  await link.focus();
-  await page.keyboard.press('Enter');
+  await command.click();
   const catalog = await received<InstalledLibraryDirectory>(loaded);
   await visible(directory(page));
+  assert.equal(new URL(page.url()).pathname, '/library.html');
   assert.equal(new URL(page.url()).searchParams.get('workbenchChat') ?? '', chat);
   assert.equal(new URL(page.url()).searchParams.get('workbenchEdit') ?? '', editedProblem);
   const query = 'TheoremOS.Probability.Concentration';

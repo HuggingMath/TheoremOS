@@ -26,7 +26,11 @@ function responseRecord(entry?: ResearchEntry): ResearchEntry | undefined {
   return { id, author, body, createdAt, reference };
 }
 
-export function archivedEvidence(edition: BulletinArchive, root: string, findPaper: ReturnType<typeof paperIndex>) {
+export function archivedEvidence(
+  edition: Pick<BulletinArchive, 'steps'>,
+  root: string,
+  findPaper: ReturnType<typeof paperIndex>,
+) {
   const { steps } = edition;
   return routeEvidence(
     collectBranches(steps),

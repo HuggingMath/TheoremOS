@@ -241,7 +241,7 @@ try {
     page.setDefaultTimeout(12_000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin + '/library.html');
-    await page.getByRole('heading', { name: tx('数学库', 'Library'), exact: true }).waitFor();
+    await page.getByRole('heading', { name: tx('研究资源', 'Resources'), exact: true }).waitFor();
     const owner = (await context.cookies(origin)).find(item => item.name === 'theoremos_session')!.value;
     const run = service.jobs.create(
       owner,

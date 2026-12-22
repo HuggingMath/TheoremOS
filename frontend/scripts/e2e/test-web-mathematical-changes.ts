@@ -18,7 +18,6 @@ import {
   type ObligationSnapshot,
 } from '../../src/solver/obligationProgress';
 import { taskVersion, type TaskRecord } from '../../src/solver/tasks';
-import { setTaskStatus } from '../../src/solver/taskLifecycle';
 import type { ProofRoute } from '../../src/solver/proofRoutes';
 import type { RouteBlocker } from '../../src/solver/routeControl';
 import { integratedProof } from '../../tests/helpers/taskProof';
@@ -110,7 +109,7 @@ function record(before: ObligationSnapshot | undefined, after: ObligationSnapsho
 }
 
 // These are simulated archived proof receipts. The real snapshot/diff code runs; no Lean process does.
-integratedProof(base, { accept: false, environmentDigest, receiptId: 'simulated-baseline-proof' });
+integratedProof(base, { environmentDigest, receiptId: 'simulated-baseline-proof' });
 const baselineSnapshot = capture(environmentDigest),
   baseline = record(undefined, baselineSnapshot);
 assert.equal(
@@ -118,7 +117,7 @@ assert.equal(
   true,
 );
 assert.equal(baseline.obligations.closed.length, 0, 'pre-existing recorded checks are not new achievements');
-integratedProof(closing, { uses: [base], accept: false, environmentDigest, receiptId: 'simulated-closing-proof' });
+integratedProof(closing, { uses: [base], environmentDigest, receiptId: 'simulated-closing-proof' });
 const closedSnapshot = capture(environmentDigest),
   closure = record(baselineSnapshot, closedSnapshot);
 assert.deepEqual(
@@ -135,11 +134,11 @@ closing.task = {
 };
 delete base.integratedCheck;
 delete closing.integratedCheck;
-for (const item of [base, closing]) setTaskStatus(item, 'pending', 'reconstructed');
+for (const item of [base, closing]) Object.assign(item, { status: 'pending' } satisfies Pick<TaskRecord, 'status'>);
 nodes.splice(nodes.indexOf(obsolete), 1);
 nodes.splice(nodes.indexOf(oldNote), 1);
 nodes.push(node('fresh'), node('proposed', 'sketch'));
-setTaskStatus(note, 'completed', 'reconstructed');
+Object.assign(note, { status: 'completed' } satisfies Pick<TaskRecord, 'status'>);
 note.finding = `Advisory mathematical idea ${raw}`;
 blockers.push({
   id: 'local_obstruction',

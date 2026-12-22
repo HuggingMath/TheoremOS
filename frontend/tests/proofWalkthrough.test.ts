@@ -323,8 +323,11 @@ describe('direct reading of the current accepted proof', () => {
         expect(output).not.toContain('global-history-panel');
         expect(output.indexOf('data-proof-derivation=')).toBeLessThan(output.indexOf('data-tab="process"'));
         expect(output).toContain('id="global-review"');
-        const summary = locale === 'en' ? record.en!.summary : record.summary;
-        expect(output).toContain(escaped(summary));
+        expect(output).not.toContain('data-proof-solution-summary');
+        expect(introduction.indexOf('proof-walkthrough-goal')).toBeLessThan(
+          introduction.indexOf('proof-walkthrough-strategy'),
+        );
+        expect(introduction).toContain(locale === 'en' ? 'Proof idea' : '证明思路');
         for (const [stepIndex, step] of walkthrough.steps.entries()) {
           for (const line of step.derivation) {
             expect(output).toContain(escaped(line.statement[locale]));
@@ -385,6 +388,8 @@ describe('direct reading of the current accepted proof', () => {
         expect(output).toContain(`data-proof-solution-run="${accepted.runId}"`);
         expect(output).toContain(`data-proof-solution-sha="${accepted.proofSha256}"`);
         expect(output).toContain('data-proof-solution-mode="source"');
+        expect(output).toContain('data-proof-solution-summary');
+        expect(output).toContain(escaped(locale === 'en' ? record.en!.summary : record.summary));
         expect(output).not.toContain('data-proof-derivation=');
         expect(output).not.toContain('data-proof-walkthrough=');
         expect(output).not.toContain('data-solution-route-record=');

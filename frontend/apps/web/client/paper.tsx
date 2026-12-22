@@ -483,7 +483,7 @@ function Paper({ session }: { session: WebSession }) {
           {modelProvider?.key === 'required' && !tabKey && (
             <label key={modelProvider.id}>
               API Key
-              <input name="apiKey" type="password" autoComplete="off" minLength={8} maxLength={4096} required />
+              <input key={modelProviderId} name="apiKey" type="password" autoComplete="off" minLength={8} maxLength={4096} required />
             </label>
           )}
           {tabKey && <p>{tx('将使用此标签页已记住的 API Key。', 'Uses the API key remembered in this tab.')}</p>}

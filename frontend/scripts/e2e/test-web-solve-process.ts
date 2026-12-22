@@ -57,11 +57,14 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 let pending:
   { input: WorkerFormalizationInput; send(message: WorkerFormalizationMessage): void; resolve(): void } | undefined;
 let runInput: WorkerInput | undefined;
-let appendEdits: (prefix: string) => Promise<void>;
-let repeatFailure: () => void;
-let longFailure: () => void;
+function runNotStarted(): never {
+  throw new Error('Expected an active proof run');
+}
+let appendEdits: (prefix: string) => Promise<void> = runNotStarted;
+let repeatFailure: () => void = runNotStarted;
+let longFailure: () => void = runNotStarted;
 const longName = 'missing_' + 'lemma_'.repeat(42) + 'end';
-let multipleErrors: () => void;
+let multipleErrors: () => void = runNotStarted;
 // The proof stays live until the reader has looked at it; the test releases the end of the run itself.
 let releaseRun: (() => void) | undefined;
 const runner: WebRunner = {

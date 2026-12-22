@@ -1198,7 +1198,7 @@ try {
       assert.equal(await mobilePage.locator('[data-solution-expand]').getAttribute('aria-expanded'), 'false');
       report.archives.push({
         prefix,
-        mobile: { locale: 'en', width: 320, record: largest.id, lastDeclaration: last.name, ...mobileSize },
+        mobile: { locale: 'en', record: largest.id, lastDeclaration: last.name, ...mobileSize },
       });
       await mobile.close();
     }

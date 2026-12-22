@@ -12,7 +12,7 @@ import { createWebService } from '../../apps/web/server';
 import type { WebRunInput, WebSession } from '../../apps/web/shared';
 import type { ArchiveCatalog, ArchiveRecord } from '../../docs/web/types';
 import { freePort, settled, startBrowser } from './web-scenario';
-import { clickWorkbenchAction, openNavigationMenu } from './web-ui-controls';
+import { clickWorkbenchAction, workbenchCommand } from './web-ui-controls';
 import { checkArchiveReplay, checkStaticArchiveReceipt } from '../archive-replay-checks.mjs';
 
 // Real workbench HTTP and email login, with disposable accounts and a runner that never calls a provider or Lean.
@@ -144,26 +144,20 @@ async function account(email: string): Promise<{ page: Page; context: BrowserCon
   assert.notEqual(session.account?.admin, true, 'A classic problem must not require an administrator account');
   assert.deepEqual(await readRuns(page), [], 'A new ordinary account starts without private research runs');
   assert.equal(await page.locator('#api-key').inputValue(), '', 'A classic problem must not require a model key');
-  await openNavigationMenu(page);
-  const entry = page.locator('#open-classics');
-  assert.equal(await entry.innerText(), '经典题库');
-  assert.equal(await entry.getAttribute('href'), 'classics/archive.html#status=verified');
-  assert.equal(await entry.getAttribute('target'), '_blank');
-  assert.equal(
-    await entry.isVisible(),
-    true,
-    'The classic library must be visible in the natural-language start screen menu',
-  );
+  assert.ok(await page.locator('#topbar .topbar-command').isVisible());
   return { page, context };
 }
 
 async function openClassics(page: Page, english = false) {
+  const entry = await workbenchCommand(page, 'classics');
+  assert.equal(await entry.locator('.palette-label').innerText(), english ? 'Solutions' : '已有解答');
   const opened = page.waitForEvent('popup');
-  await clickWorkbenchAction(page, '#open-classics');
+  await entry.click();
   const archive = await opened;
   activePage = archive;
-  await archive.waitForURL(`${origin}/classics/${english ? 'en/' : ''}archive.html*`);
+  await archive.waitForURL(`${origin}/classics/${english ? 'en/' : ''}archive.html#*`);
   await archive.locator('.proof-row').first().waitFor();
+  assert.equal(new URLSearchParams(new URL(archive.url()).hash.slice(1)).get('status'), 'verified');
   assert.deepEqual(await idsOnPage(archive), expectedIds);
   return archive;
 }
@@ -177,6 +171,11 @@ async function inspectAll(page: Page, label: string) {
   currentCheck = `${label}: every proof, process and acceptance`;
   for (const record of catalog.records) {
     await page.locator(`[data-proof-id="${record.id}"]`).click();
+    await page.locator('#tab-overview').click();
+    assert.equal(await page.locator('.catalog').isVisible(), false);
+    assert.equal(await page.locator('.reader-heading .detail-title').innerText(), record.subtitle || record.title);
+    assert.equal(await page.locator('.detail-summary').innerText(), record.summary);
+    assert.equal(await page.evaluate(() => scrollY), 0);
     await page.getByRole('tab', { name: 'Lean 源码', exact: true }).click();
     await page.locator('#source-file').waitFor();
     await page.selectOption('#source-file', 'Submission.lean');
@@ -218,6 +217,8 @@ async function inspectAll(page: Page, label: string) {
       0,
       'Local acceptance must not become an official result',
     );
+    await page.locator('.reader-heading [data-action="back-list"]').click();
+    assert.equal(await page.locator('.proof-row.is-selected:focus').getAttribute('data-proof-id'), record.id);
   }
   mark(
     `${label} opens the same ${catalog.records.length} proofs, recorded processes and local acceptance records without a key`,
@@ -442,13 +443,6 @@ try {
   );
   await clickWorkbenchAction(alice.page, '#locale-switch');
   await alice.page.waitForFunction(() => document.documentElement.lang === 'en-US');
-  await openNavigationMenu(alice.page);
-  await alice.page.locator('#open-classics').waitFor();
-  assert.equal(await alice.page.locator('#open-classics').innerText(), 'Classic problems');
-  assert.equal(
-    await alice.page.locator('#open-classics').getAttribute('href'),
-    'classics/en/archive.html#status=verified',
-  );
   const englishArchive = await openClassics(alice.page, true);
   await englishArchive.close();
   mark(
@@ -458,12 +452,11 @@ try {
   currentCheck = '320 pixel workbench entry and Chinese/English process layouts';
   for (const page of [alice.page, bob.page]) {
     await page.setViewportSize({ width: 320, height: 760 });
-    await openNavigationMenu(page);
+    const entry = await workbenchCommand(page, 'classics');
     await noOverflow(page, 'The signed-in workbench at 320 pixels');
-    const entry = page.locator('#open-classics');
     assert.equal(await entry.isVisible(), true);
     const box = await entry.boundingBox();
-    assert.ok(box && box.x >= 0 && box.x + box.width <= 320, 'The classic link in the menu must stay on screen');
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 320, 'The classic command must stay on screen');
   }
   await alice.page.screenshot({ path: path.join(output, 'classic-entry-en-320.png') });
   await bob.page.screenshot({ path: path.join(output, 'classic-entry-zh-320.png') });
@@ -498,7 +491,7 @@ try {
       replayChecks.push(
         await checkArchiveReplay(
           page,
-          `${origin}/classics/${english ? 'en/' : ''}archive.html#proof=${example.id}&status=verified&tab=overview&sort=title`,
+          `${origin}/classics/${english ? 'en/' : ''}archive.html#status=verified&sort=title`,
           {
             english,
             evidence: replayEvidence,

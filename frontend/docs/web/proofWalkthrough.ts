@@ -53,10 +53,22 @@ export function renderProofWalkthrough(
   const stages = new Map(
     walkthrough.stages.flatMap((stage, index) => stage.stepIds.map(id => [id, { stage, index }] as const)),
   );
+  const problem = `<p class="proof-walkthrough-goal">${html(label(walkthrough.goal, locale))}</p>${walkthrough.notation ? `<p class="proof-walkthrough-notation">${html(label(walkthrough.notation, locale))}</p>` : ''}`;
+  const linesOfProof = walkthrough.steps.reduce((sum, step) => sum + step.derivation.length, 0);
+  const length = text(
+    locale,
+    `${walkthrough.steps.length} 步 · ${linesOfProof} 行推导`,
+    `${walkthrough.steps.length} steps · ${linesOfProof} lines`,
+  );
   return `<div class="proof-walkthrough" data-proof-walkthrough="${html(walkthrough.recordId)}" data-proof-sha="${walkthrough.proofSha256}"${options.linear ? ' data-proof-reading="linear"' : ''}>
-    <header class="proof-walkthrough-intro"><div class="proof-walkthrough-heading workflow-section-heading"><h5 tabindex="-1">${html(label(walkthrough.title, locale))}</h5></div>
+    <header class="proof-walkthrough-intro">
+      ${options.linear ? `<section class="proof-walkthrough-problem">${problem}</section>` : ''}
+      <div class="proof-walkthrough-meta">
+        <h4>${options.linear ? text(locale, '证明思路', 'Proof idea') : html(label(walkthrough.title, locale))}</h4>
+        <span>${length}</span>
+        ${options.linear ? '' : `<details class="proof-walkthrough-problem"><summary>${text(locale, '题目与符号', 'Problem and notation')}</summary>${problem}</details>`}
+      </div>
       <p class="proof-walkthrough-strategy">${html(label(walkthrough.strategy, locale))}</p>
-      <div class="proof-walkthrough-meta"><span>${text(locale, `${walkthrough.steps.length} 步 · ${walkthrough.steps.reduce((sum, step) => sum + step.derivation.length, 0)} 行推导`, `${walkthrough.steps.length} steps · ${walkthrough.steps.reduce((sum, step) => sum + step.derivation.length, 0)} lines`)}</span>${options.linear ? '<section class="proof-walkthrough-problem">' : `<details class="proof-walkthrough-problem"><summary>${text(locale, '题目与符号', 'Problem and notation')}</summary>`}<p class="proof-walkthrough-goal">${html(label(walkthrough.goal, locale))}</p>${walkthrough.notation ? `<p class="proof-walkthrough-notation">${html(label(walkthrough.notation, locale))}</p>` : ''}${options.linear ? '</section>' : '</details>'}</div>
       <ol class="proof-overview" aria-label="${text(locale, '证明主线', 'Proof outline')}">${walkthrough.stages
         .map((stage, index) => {
           const first = stage.stepIds[0],

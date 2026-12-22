@@ -389,12 +389,14 @@ try {
   await settled(fresh);
   assert.ok(await noOverflow(fresh), 'Welcome overflows at 320px');
   const bar = await fresh.evaluate(() =>
-    [...document.querySelectorAll('#workbench-home, .topbar-primary .topbar-control, [data-navigation-toggle]')].every(
-      control => {
-        const box = control.getBoundingClientRect();
-        return box.width > 0 && box.left >= 0 && box.right <= innerWidth;
-      },
-    ),
+    [
+      ...document.querySelectorAll(
+        '#workbench-home, .topbar-primary .topbar-control, .topbar-command, [data-navigation-toggle]',
+      ),
+    ].every(control => {
+      const box = control.getBoundingClientRect();
+      return box.width > 0 && box.left >= 0 && box.right <= innerWidth;
+    }),
   );
   assert.ok(bar, 'Top bar controls are clipped at 320px');
   const menu = await openNavigationMenu(fresh);

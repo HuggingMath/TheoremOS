@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { campaignRecords } from '../docs/web/campaignCatalog';
 import { archiveIndex } from '../docs/web/catalog';
 import type { ResearchProjectDetail } from '../apps/web/researchProjectTypes';
-import { archiveReadingReturn, readProofReadingPosition } from '../docs/web/proofReadingLocation';
+import { archiveReadingReturn, readProofReadingPosition, solutionDestination } from '../docs/web/proofReadingLocation';
 import { proofReadingContexts } from '../docs/web/proofReadingContext';
 import { renderProofSolution } from '../docs/web/proofSolution';
 import {
@@ -29,6 +29,26 @@ describe('explicit problem-to-draft handoff', () => {
     archiveRevision: '',
     snapshotAt: '',
     records,
+  });
+
+  it('previews an open problem by ID using the public catalogue and ignores text supplied in the URL', async () => {
+    const link = new URL(researchProblemDraftHref({ kind: 'open', id: 'goldbach' }), currentHref);
+    link.searchParams.set('statement', 'untrusted text');
+    const reference = readResearchProblemDraft(link.searchParams)!;
+    expect(reference).toEqual({ kind: 'open', id: 'goldbach' });
+    const unreachable = async (): Promise<never> => {
+      throw new Error('Unexpected remote request');
+    };
+    const reader = { json: unreachable, text: unreachable, currentHref, locale: 'zh' as const };
+    const candidate = await loadResearchProblemDraft(reference, reader);
+    expect(candidate.title).toBe('强哥德巴赫猜想');
+    expect(candidate.text).not.toContain('untrusted text');
+    expect(candidate.sourceUrl).toBe('https://huggingmath.com/open-problems/goldbach?lang=zh');
+    expect(candidate.source).toBe('');
+    expect((await loadResearchProblemDraft(reference, reader)).draftId).toBe(candidate.draftId);
+    await expect(loadResearchProblemDraft({ kind: 'open', id: '../other' }, reader)).rejects.toThrow('找不到');
+    clearResearchProblemDraft(link.searchParams);
+    expect(readResearchProblemDraft(link.searchParams)).toBeUndefined();
   });
 
   it('pins archive and project links to source identities and clears only handoff parameters', () => {
@@ -198,6 +218,22 @@ describe('explicit problem-to-draft handoff', () => {
       },
     );
     expect(definition.focus?.text).toContain('```lean\nabbrev Spin := Fin 3\n```');
+  });
+
+  it('routes hosted solutions to the community and restores a position only on the matching proof', () => {
+    const hosted = 'https://app.huggingmath.com';
+    const proof = 'openai_triangle_face';
+    const sha = 'a'.repeat(64);
+    expect(solutionDestination('zh', hosted)).toBe('https://huggingmath.com/?lang=zh&kind=solved');
+    expect(solutionDestination('en', 'http://localhost')).toBe('classics/en/archive.html#status=verified');
+    const page = solutionDestination('zh', hosted, proof);
+    expect(page).toBe('https://huggingmath.com/solutions/openai_triangle_face?lang=zh');
+    const hash = `#proof=${proof}&tab=reading&reading=proof-source-target-1&readingSha=${sha}`;
+    const result = new URL(archiveReadingReturn(`${page}&q=private&via=explore${hash}`, proof, hosted, sha)!);
+    expect(result.origin + result.pathname + result.search).toBe(page);
+    expect(new URLSearchParams(result.hash.slice(1)).get('reading')).toBe('proof-source-target-1');
+    for (const invalid of [page.replace(proof, 'other'), page.replace('huggingmath.com', 'other.example')])
+      expect(archiveReadingReturn(invalid + hash, proof, hosted, sha)).toBeUndefined();
   });
 
   it('returns to the original accepted reading step and directory without allowing the handoff to choose a different source', async () => {

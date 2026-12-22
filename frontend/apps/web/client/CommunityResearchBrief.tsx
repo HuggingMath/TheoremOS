@@ -1,8 +1,10 @@
 import { useMemo } from 'preact/hooks';
 import type { ResearchLemma } from '../communityTypes';
+import { BulletinReturn } from './BulletinReturn';
+import type { ProofCall } from './PublicProofRoom';
 import type { OpenProblem } from './openProblems';
 import type { PaperActivity } from './paperDiscussions';
-import { bulletinLink, consensusLink, manuscriptLink, notesLink, reviewLabel, reviewLink } from './proofReviews';
+import { reviewLabel, reviewLink } from './proofReviews';
 import { lemmaProgress } from './researchProgress';
 import { Rich } from './richText';
 import { RouteObstacles } from './RouteObstacles';
@@ -13,9 +15,12 @@ type Props = {
   language: 'zh' | 'en';
   activity?: PaperActivity;
   tasks?: ResearchLemma[];
+  signed: boolean;
+  proofOwner?: string;
+  call: ProofCall;
 };
 
-export function CommunityResearchBrief({ problem, language, activity, tasks }: Props) {
+export function CommunityResearchBrief({ problem, language, activity, tasks, signed, proofOwner, call }: Props) {
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const base = `#research-open-${problem.id}`;
   const { open, verified } = useMemo(() => lemmaProgress(tasks ?? []), [tasks]);
@@ -42,27 +47,25 @@ export function CommunityResearchBrief({ problem, language, activity, tasks }: P
       : tx('查看缺口', 'Read gap');
   return (
     <section class="community-research-brief" aria-labelledby="progress-heading">
-      <header>
-        <h3 id="progress-heading">{tx('研究进展综述', 'Research overview')}</h3>
-        <nav>
-          <a href={bulletinLink(base)}>{tx('研究进展公报', 'Progress bulletin')}</a>
-          <a href={consensusLink(base)}>{tx('共识与分歧', 'Evidence and disputes')}</a>
-          <a href={manuscriptLink(base)}>
-            <Icon name="book-open" /> {tx('阅读共证手稿', 'Read manuscript')}
-          </a>
-          <a href={notesLink(base)}>{tx('研究札记', 'Research notes')}</a>
-          <a href={problem.source.url} target="_blank" rel="noopener noreferrer" title={problem.source.title}>
-            {tx('问题出处', 'Problem source')} <Icon name="arrow-up-right" />
-          </a>
-        </nav>
-      </header>
+      <h2 id="progress-heading" class="sr-only">
+        {tx('研究概览', 'Research overview')}
+      </h2>
+      {activity?.bulletinSteps && (
+        <BulletinReturn {...{ problem, language, signed, proofOwner, call }} steps={activity.bulletinSteps} />
+      )}
       <div class="progress-columns">
         <div class="progress-notes">
-          <h4>{tx('已知结果', 'Known results')}</h4>
+          <h4>
+            <Icon name="book-open" />
+            {tx('已知结果', 'Known results')}
+          </h4>
           <div class="research-prose">
             <Rich text={problem.known[language]} />
           </div>
-          <h4>{tx('未解部分', 'What remains open')}</h4>
+          <h4>
+            <Icon name="circle-dashed" />
+            {tx('未解部分', 'What remains open')}
+          </h4>
           <div class="research-prose">
             <Rich text={problem.gap[language]} />
           </div>
@@ -114,7 +117,10 @@ export function CommunityResearchBrief({ problem, language, activity, tasks }: P
             </>
           ) : (
             <>
-              <h4>{tx('研究切入点', 'A possible direction')}</h4>
+              <h4>
+                <Icon name="route" />
+                {tx('研究切入点', 'A possible direction')}
+              </h4>
               <div class="research-prose">
                 <Rich text={problem.direction[language]} />
               </div>

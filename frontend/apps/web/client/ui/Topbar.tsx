@@ -2,7 +2,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon';
 import { locale, otherLocale, t } from '../../i18n';
-import { classicLibraryUrl } from '../classicLibrary';
+import { huggingMathOrigin } from '../../huggingMathProblem';
 import { researchNavigation } from '../../shared';
 
 export type TopbarLive = { label: string; detail: string; tone: string; count: number };
@@ -21,7 +21,8 @@ export type TopbarProps = {
   live?: TopbarLive;
   mac: boolean;
   account?: string;
-  libraryHref?: string;
+  admin?: boolean;
+  navigation?: ReturnType<typeof researchNavigation>;
   onHistory(): void;
   onHome(): void;
   onDraft(): void;
@@ -29,11 +30,9 @@ export type TopbarProps = {
   onPalette(): void;
   onLive(): void;
   onAccount(): void;
-  onGlossary(): void;
   onLocale(): void;
 };
 const tx = (zh: string, en: string) => (locale === 'en' ? en : zh);
-
 function Topbar(props: TopbarProps) {
   const { live } = props,
     connectionShown = props.connection.tone !== 'ready' && !props.connection.inNotice;
@@ -56,16 +55,7 @@ function Topbar(props: TopbarProps) {
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
-  const parameters = new URLSearchParams(location.search);
-  const linkedChat = new URL(props.libraryHref ?? 'library.html', location.href).searchParams.get('workbenchChat');
-  if (linkedChat) parameters.set('workbenchChat', linkedChat);
-  const navigation = researchNavigation(parameters.toString(), 'workbench');
-  const links = [
-    { href: navigation.workspace, label: t('我的研究') },
-    { href: navigation.theorems, label: t('定理') },
-    { href: navigation.people, label: t('数学家') },
-    { href: navigation.library, label: t('数学库'), library: true },
-  ];
+  const navigation = props.navigation ?? researchNavigation(location.search, 'workbench');
   return (
     <>
       <a
@@ -152,7 +142,8 @@ function Topbar(props: TopbarProps) {
       </div>
       <button
         type="button"
-        class="topbar-control topbar-command"
+        class="palette-trigger topbar-control topbar-command"
+        aria-label={tx('搜索', 'Search')}
         onClick={props.onPalette}
         title={`${t('打开命令面板')} (${props.mac ? '⌘K' : 'Ctrl K'})`}
         aria-haspopup="dialog"
@@ -162,12 +153,23 @@ function Topbar(props: TopbarProps) {
         <span>{tx('搜索', 'Search')}</span>
         <kbd aria-hidden="true">{props.mac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
+      {props.admin && (
+        <a
+          href="/admin/accounts"
+          class="topbar-control account-admin-link"
+          title={tx('账号与 API 用量', 'Accounts and API usage')}
+          aria-label={tx('账号后台', 'Accounts')}
+        >
+          <Icon name="shield-check" />
+          <span>{tx('账号后台', 'Accounts')}</span>
+        </a>
+      )}
       <details
         class="navigation-menu"
         data-navigation-menu
         ref={menu}
         open={open}
-        onToggle={event => setOpen((event.currentTarget as HTMLDetailsElement).open)}
+        onToggle={event => setOpen(event.currentTarget.open)}
         onFocusOut={event => {
           if (!menu.current?.contains(event.relatedTarget as Node)) close();
         }}
@@ -179,64 +181,41 @@ function Topbar(props: TopbarProps) {
           }
         }}
       >
-        <summary data-navigation-toggle aria-controls="workbench-navigation-panel">
+        <summary data-navigation-toggle aria-controls="workbench-navigation-panel" aria-label={tx('菜单', 'Menu')}>
           <Icon name="ellipsis" />
           <span>{tx('菜单', 'Menu')}</span>
         </summary>
         <div id="workbench-navigation-panel" class="navigation-panel" data-navigation-panel>
-          <nav class="navigation-links research-space-links" aria-label={t('研究空间')} onClick={() => close()}>
-            {links.map(link => (
-              <a key={link.href} href={link.href} data-workbench-library={link.library || undefined}>
-                {link.label}
-              </a>
-            ))}
-            <a data-community-practice href={`community.html?lang=${locale}#research`} target="_blank" rel="noopener">
-              {tx('研究社区', 'Research community')} <Icon name="arrow-up-right" />
+          <nav class="navigation-links research-space-links" aria-label={t('研究空间')} onClick={() => close(true)}>
+            <a href={navigation.workspace}>
+              <Icon name="folder-open" />
+              {t('我的研究')}
             </a>
-            <a id="open-classics" href={classicLibraryUrl} target="_blank" rel="noopener">
-              {t('经典题库')} <Icon name="arrow-up-right" />
+            <a href={`${huggingMathOrigin}/?lang=${locale}`} target="_blank" rel="noopener noreferrer" data-huggingmath>
+              <Icon name="users" />
+              <span translate={false}>HuggingMath</span>
+              <Icon name="arrow-up-right" />
             </a>
-            <a href="https://huggingmath.com/">{t('HuggingMath 社区')}</a>
           </nav>
           <div class="navigation-actions">
-            <button
-              type="button"
-              class="palette-trigger navigation-item"
-              onClick={() => choose(props.onPalette)}
-              aria-label={t('打开命令面板')}
-              title={`${t('打开命令面板')} (${props.mac ? '⌘K' : 'Ctrl K'})`}
-              aria-haspopup="dialog"
-              aria-keyshortcuts={props.mac ? 'Meta+K' : 'Control+K'}
-            >
-              <Icon name="search" />
-              <span>{tx('搜索与快捷操作', 'Search and commands')}</span>
-              <kbd>{props.mac ? '⌘K' : 'Ctrl K'}</kbd>
-            </button>
+            {props.admin && (
+              <a href="/admin/accounts" class="navigation-item account-admin-link">
+                <Icon name="shield-check" />
+                <span>{tx('账号后台', 'Accounts')}</span>
+              </a>
+            )}
             <button
               type="button"
               id="open-settings"
               class="navigation-item"
-              title={t('研究配置')}
+              aria-label={t('研究配置')}
+              title={props.model}
               aria-haspopup="dialog"
               disabled={props.settingsDisabled}
               onClick={() => choose(props.onSettings)}
             >
               <Icon name="sliders-horizontal" />
-              <span>
-                {t('研究配置')}
-                <small id="current-model">{props.model}</small>
-              </span>
-            </button>
-            <button
-              type="button"
-              id="open-glossary"
-              class="navigation-item"
-              title={t('术语说明')}
-              aria-haspopup="dialog"
-              onClick={() => choose(props.onGlossary)}
-            >
-              <Icon name="circle-help" />
-              <span>{t('术语说明')}</span>
+              <span>{t('研究配置')}</span>
             </button>
             <button
               type="button"
@@ -261,10 +240,7 @@ function Topbar(props: TopbarProps) {
                 onClick={() => choose(props.onAccount)}
               >
                 <Icon name="user-round" />
-                <span>
-                  {tx('账号', 'Account')}
-                  <small>{props.account}</small>
-                </span>
+                <span>{tx('账号', 'Account')}</span>
               </button>
             )}
           </div>
