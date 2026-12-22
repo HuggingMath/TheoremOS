@@ -328,7 +328,7 @@ export function ResearchProfile({ id, language, call }: Props) {
                     </div>
                     {coauthor && (
                       <div class="folio-credit">
-                        {tx('合著者：', 'Coauthor: ')}
+                        {tx('合著者：', 'Co-author: ')}
                         <a href={researcherLink(coauthor.id)}>
                           <bdi>{coauthor.name}</bdi>
                         </a>

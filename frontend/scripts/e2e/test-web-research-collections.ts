@@ -143,7 +143,7 @@ try {
     const page = await context.newPage();
     active = page;
     await page.goto(origin + '/library.html');
-    await page.getByRole('heading', { name: '数学库', exact: true }).waitFor();
+    await page.getByRole('heading', { name: '研究资源', exact: true }).waitFor();
     const owner = (await context.cookies(origin)).find(item => item.name === 'theoremos_session')!.value;
     const skill = fixtures.create(owner, {
       requestId: `skill-${width}`,

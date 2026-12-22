@@ -6,7 +6,6 @@ import type {
 } from '../conversationTypes';
 import {
   webFormalizationDefaults,
-  webFormalizationLimits,
   type WebFormalization,
   type WebFormalizationCapabilities,
 } from '../formalizationTypes';
@@ -22,6 +21,7 @@ import {
   type ChatBudgets,
   type ChatProvider,
 } from './ui/ChatWorkspace';
+import type { ReadingAccess } from './ReadingRoom';
 import { ChatReadingPosition } from './chatReadingPosition';
 import type { AgentActivity } from './agentActivity';
 import type { FormalizationActivityStore } from './formalizationActivityStore';
@@ -74,7 +74,7 @@ const sameTaskLinks = (left?: TaskLinks, right?: TaskLinks) =>
   left?.runId === right?.runId &&
   left?.formalizationId === right?.formalizationId &&
   left?.followFormalization === right?.followFormalization;
-type ReadOptions = RequestInit & { firstResponseTimeoutMs?: number };
+type ReadOptions = RequestInit & { firstResponseTimeoutMs?: number; timeoutMs?: number };
 type Request = {
   <T>(url: string, init?: ReadOptions): Promise<T>;
   <T>(url: string, init: ReadOptions, etag: (value: string | null) => void): Promise<T | undefined>;
@@ -98,6 +98,7 @@ type Options = {
   onShare(run: WebRun): void;
   onRecover(run: WebRun, action: string, button: HTMLButtonElement): void;
   onKeysChanged(keys: WebSavedKey[]): void;
+  onProvidersChanged(providers: WebSession['providers']): void;
   onSample(): void;
   onHistory(): void;
   /** What the formalization and the Agents of this conversation did; both are owner-only reads, so a sample run has none. */
@@ -137,6 +138,7 @@ export class ChatSession {
   private effort: 'low' | 'high' | 'max' = 'high';
   private researchEffort: 'low' | 'high' | 'max' = 'high';
   private autoExplain: ChatDraftSettings['autoExplain'] = true;
+  private sharePreference?: { scope: string; enabled: boolean };
   private explanationLanguage: ChatDraftSettings['explanationLanguage'] = locale;
   private participation: 'guided' | 'automatic' = 'automatic';
   private apiKey = '';
@@ -612,9 +614,10 @@ export class ChatSession {
     this.quotedDrafts.set(id, quotes);
     return quotes;
   }
-  private providers(): ChatProvider[] {
+  private providers(mode: 'solve' | 'reading' = 'solve'): ChatProvider[] {
+    const solverProviders = this.capabilities?.providers;
     const providers =
-      this.capabilities?.providers ??
+      (mode === 'reading' && !solverProviders?.length ? undefined : solverProviders) ??
       (this.options.session()?.providers ?? []).map(provider => ({
         ...provider,
         defaultModel: provider.id === this.capabilities?.providerId ? this.capabilities.model : '',
@@ -631,6 +634,37 @@ export class ChatSession {
               : 'required',
         }))
       : providers;
+  }
+  private selectProvider(value: string) {
+    this.providerId = value;
+    this.model = this.providers().find(item => item.id === value)?.defaultModel ?? '';
+    this.participation = this.requestedParticipation();
+    this.apiKey = '';
+    this.keyNotice = '';
+    this.clearConnection();
+    this.rememberDraft();
+    this.draw();
+  }
+  private async manageProvider(change: { baseUrl: string } | { remove: string }) {
+    const session = this.options.session();
+    if (!session?.account || !session.customProviders || this.keyBusy || this.submitting) return;
+    const ownerRevision = this.ownerRevision;
+    const generation = this.generation;
+    const previous = this.activeProviderId();
+    const adding = 'baseUrl' in change;
+    const result = await this.options.request<{
+      providers: WebSession['providers'];
+      selected?: { id: string };
+      savedKeys: WebSavedKey[];
+    }>(adding ? '/api/providers/custom' : `/api/providers/custom/${encodeURIComponent(change.remove)}`,
+      adding ? { method: 'PUT', body: JSON.stringify(change) } : { method: 'DELETE' });
+    if (ownerRevision !== this.ownerRevision || this.options.session()?.draftOwner !== session.draftOwner) return;
+    this.options.onProvidersChanged(result.providers);
+    this.options.onKeysChanged(result.savedKeys);
+    if (this.capabilities) this.capabilities.providers = undefined;
+    await this.loadCapabilities();
+    if (ownerRevision !== this.ownerRevision || this.generation !== generation || previous !== this.activeProviderId() || this.submitting) return;
+    this.selectProvider(result.selected?.id ?? this.providers()[0]?.id ?? '');
   }
   private async manageKey(method: 'PUT' | 'DELETE') {
     if (this.keyBusy || !this.options.session()?.account?.keyVault) return;
@@ -1334,10 +1368,12 @@ export class ChatSession {
         '/api/conversations',
       );
       if (revision !== this.historyRevision) return;
+      const wasSharing = this.sharingOngoing;
       this.summaries = conversations;
       this.historyLoaded = true;
       this.historyFailed = false;
       this.drawHistory();
+      if (wasSharing !== this.sharingOngoing) this.draw();
       this.updateOverview();
     } catch {
       // Keep a loaded history on a transient read error; one never loaded says so instead of looking empty.
@@ -1446,6 +1482,21 @@ export class ChatSession {
       }
     }
   }
+  private get sharingOngoing() {
+    return this.summaries.some(item => item.id === this.currentId && item.adminShareOngoing);
+  }
+  private shareNewChat() {
+    const scope = this.options.draftScope;
+    if (!scope || !this.options.session()?.account) return false;
+    if (this.sharePreference?.scope !== scope) {
+      try {
+        this.sharePreference = { scope, enabled: localStorage.getItem('theorem-os.admin-sharing.' + scope) !== 'off' };
+      } catch {
+        this.sharePreference = { scope, enabled: false };
+      }
+    }
+    return this.sharePreference.enabled;
+  }
   private async submit(retryText?: string, prepareEditedProblem = false) {
     if (!this.options.draftScope) return;
     if (this.activeGuidance && retryText === undefined) {
@@ -1485,6 +1536,7 @@ export class ChatSession {
     const text = seed?.original ?? message?.text ?? retryText ?? withLibraryReferences(draftText, references, locale);
     if (conversation?.messages.some(message => message.kind === 'text' && message.status === 'pending')) return;
     const session = this.options.session();
+    const shareWithAdmin = !conversation && this.shareNewChat();
     if (!conversation && !seed && !this.submissionIdentity.unresolved) this.environment = webTaskEnvironment;
     const accountDraft =
       !conversation && !seed && session?.account
@@ -1549,6 +1601,7 @@ export class ChatSession {
         }
         ({ conversation: next } = await this.post<{ conversation: WebConversation }>('/api/conversations', {
           formalizationId: formalization.id,
+          ...(session?.account ? { shareWithAdmin } : {}),
         }));
       }
       if (owner !== this.ownerRevision) return;
@@ -1909,6 +1962,7 @@ export class ChatSession {
       failed: this.historyFailed,
       onRetry: () => void this.refreshHistory(),
       onRename: (id, title) => this.renameConversation(id, title),
+      onAdminShare: this.options.session()?.account ? (id, updatedAt) => this.setAdminShare(id, updatedAt) : undefined,
       onDelete: id => this.deleteConversation(id),
       records:
         this.formalization && !this.formalizations.some(item => item.id === this.formalization!.id)
@@ -1917,10 +1971,31 @@ export class ChatSession {
       runs: this.run
         ? [...(this.options.runs?.() ?? []).filter(run => run.id !== this.run!.id), this.run]
         : this.options.runs?.(),
-      recordLimit: this.capabilities?.limits.recordsPerOwner ?? webFormalizationLimits.recordsPerOwner,
+      recordLimit: this.capabilities?.limits.recordsPerOwner,
       onRefreshRecords: () => void this.loadCapabilities(),
       onDeleteRecord: id => this.deleteRecord(id),
     });
+  }
+  private async setAdminShare(id: string, updatedAt?: string) {
+    const owner = this.ownerRevision;
+    try {
+      const { sharedAt } = await this.options.request<{ sharedAt: string | null }>(
+        `/api/conversations/${encodeURIComponent(id)}/admin-share`,
+        updatedAt ? { method: 'PUT', body: JSON.stringify({ updatedAt }) } : { method: 'DELETE' },
+      );
+      if (owner !== this.ownerRevision) return;
+      this.historyRevision++;
+      this.summaries = this.summaries.map(item =>
+        item.id === id ? { ...item, adminSharedAt: sharedAt ?? undefined, adminShareOngoing: undefined } : item,
+      );
+      this.drawHistory();
+      this.draw();
+    } catch (error) {
+      if (owner === this.ownerRevision) {
+        void this.refreshHistory();
+        throw new Error(reason(error));
+      }
+    }
   }
   private async renameConversation(id: string, title: string) {
     const owner = this.ownerRevision;
@@ -2283,7 +2358,31 @@ export class ChatSession {
         onOpenConversation: (id: string) => void this.open(id),
       },
     };
+    const reading: ReadingAccess | undefined = this.options.draftScope
+      ? {
+          owner: this.options.draftScope,
+          csrf: this.options.session()?.csrfToken ?? '',
+          account: !!this.options.session()?.account,
+          providers: this.providers('reading'),
+          providerId: this.providerId,
+          model: this.model,
+          hasKey: Boolean(this.activeKey),
+          ask: (data, signal) =>
+            this.options.request('/api/reading/ask', {
+              method: 'POST',
+              signal,
+              firstResponseTimeoutMs: 180_000,
+              timeoutMs: 180_000,
+              body: JSON.stringify({
+                ...data,
+                apiKey: data.apiKey || (data.providerId === this.providerId ? this.activeKey : ''),
+              }),
+            }),
+          research: statement => this.openEditedProblem('reading-' + crypto.randomUUID(), statement),
+        }
+      : undefined;
     renderChatThread(this.thread, {
+      reading: newProblem && !this.seed && !this.editedProblem ? reading : undefined,
       conversation: conversation ?? this.recentConversations.get(this.currentId)?.conversation,
       run: this.run,
       formalization: this.formalization ?? this.seed,
@@ -2430,6 +2529,14 @@ export class ChatSession {
     });
     const quotedBlocks = this.draftQuoteBlocks();
     renderChatComposer(this.composer, {
+      notebook:
+        reading && !guidance && !this.seed
+          ? {
+              access: reading,
+              scope: 'solve:' + this.draftId,
+              problem: this.formalization?.original ?? this.run?.formalization?.original ?? this.draft,
+            }
+          : undefined,
       lead,
       ...(newProblem && !this.loading && !this.seed ? { home } : {}),
       ...(this.unsavedDrafts.has(this.draftId)
@@ -2508,6 +2615,20 @@ export class ChatSession {
           (!canGuide || !this.run?.observation || guidanceRunChanged || staleTarget || !!unresolvedGuidance)),
       hasConversation: Boolean(this.currentId || this.conversation),
       newProblem,
+      shareNewChat: newProblem && this.options.session()?.account ? this.shareNewChat() : undefined,
+      onShareNewChat: enabled => {
+        const scope = this.options.draftScope;
+        if (!scope || !this.options.session()?.account) return;
+        this.sharePreference = { scope, enabled };
+        try {
+          localStorage.setItem('theorem-os.admin-sharing.' + scope, enabled ? 'on' : 'off');
+        } catch {
+          this.draw();
+          return;
+        }
+        this.draw();
+      },
+      sharingOngoing: this.sharingOngoing,
       environment: this.environment,
       effort: this.run?.effort ?? this.formalization?.effort ?? this.effort,
       apiKey: this.apiKey,
@@ -2549,16 +2670,8 @@ export class ChatSession {
       providers: this.providers(),
       providerId: this.activeProviderId(),
       model: this.activeModel(),
-      onProvider: value => {
-        this.providerId = value;
-        this.model = this.providers().find(item => item.id === value)?.defaultModel ?? '';
-        this.participation = this.requestedParticipation();
-        this.apiKey = '';
-        this.keyNotice = '';
-        this.clearConnection();
-        this.rememberDraft();
-        this.draw();
-      },
+      onProvider: value => this.selectProvider(value),
+      onCustomProvider: this.options.session()?.customProviders ? change => this.manageProvider(change) : undefined,
       onModel: value => {
         this.model = value;
         this.clearConnection();

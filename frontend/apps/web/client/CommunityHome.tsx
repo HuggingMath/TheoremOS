@@ -16,7 +16,8 @@ const timestamp = (at: string, language: Language) => (
 );
 
 function Refresh({ language, reload, disabled }: { language: Language; reload: () => void; disabled?: boolean }) {
-  const label = language === 'zh' ? '刷新' : 'Refresh';
+  const tx = translate(language);
+  const label = tx('刷新', 'Refresh');
   return (
     <button class="community-link" aria-label={label} title={label} disabled={disabled} onClick={reload}>
       <Icon name="refresh-cw" />

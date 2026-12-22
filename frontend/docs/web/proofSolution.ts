@@ -45,13 +45,14 @@ export function renderProofSolution(
     return `<p role="status">${text(locale, '此题暂未提供可绑定到接受证明的阅读内容。', 'Reading content bound to the accepted proof is not available for this problem.')}</p>${links}`;
   const { campaign, run, source } = proof;
   const researchHref = options.workbenchHref && archiveProblemDraftHref(record, options.workbenchHref);
+  const walkthrough = selectedProofWalkthrough(record, process, run);
+  const generated = selectedGeneratedExplanations(record, process, locale);
+  // A walkthrough starts with the complete statement. Other formats need the catalogue summary for context.
+  const showSummary = !walkthrough || generated.length > 0;
+  const summary = locale === 'en' ? (record.en?.summary ?? record.summary) : record.summary;
   const startResearch = researchHref
     ? `<a class="button proof-research-start" data-proof-start-research href="${html(researchHref)}">${text(locale, '以此题开始研究', 'Research this problem')}</a>`
     : '';
-
-  const walkthrough = selectedProofWalkthrough(record, process, run);
-  const generated = selectedGeneratedExplanations(record, process, locale);
-  const summary = locale === 'en' ? (record.en?.summary ?? record.summary) : record.summary;
   let body: string;
   if (generated.length) body = renderGeneratedProofExplanations(generated, process, locale);
   else if (walkthrough)
@@ -86,7 +87,8 @@ export function renderProofSolution(
     </section>`;
   }
   return `<article class="archive-process" data-proof-solution="${html(record.id)}" data-proof-solution-run="${html(run.runId)}" data-proof-solution-sha="${html(source.sha256)}" data-proof-solution-mode="${walkthrough || generated.length ? 'derivation' : 'source'}">
-    <section class="workflow-section proof-solution-summary"><div class="proof-solution-summary-heading"><h4>${text(locale, '问题与结论', 'Problem and result')}</h4>${startResearch}</div><p class="workflow-prose" data-proof-solution-summary>${html(summary)}</p></section>
+    <div class="proof-solution-summary-heading"><h4>${text(locale, '题目', 'Problem')}</h4>${startResearch}</div>
+    ${showSummary ? `<p class="workflow-prose" data-proof-solution-summary>${html(summary)}</p>` : ''}
     ${body}
     <section class="workflow-section" id="global-review"><h4>${text(locale, '证明与验收', 'Proof and acceptance')}</h4><p class="workflow-prose">${text(locale, '以上内容对应当前归档的本地验收通过证明。', 'This reading corresponds to the locally accepted proof in this archive.')}</p>${links}</section>
   </article>`;

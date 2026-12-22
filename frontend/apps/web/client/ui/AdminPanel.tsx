@@ -250,7 +250,7 @@ function AdminPanel(props: AdminPanelProps) {
               </p>
             )}
             <p class="field-note admin-scope">
-              {t('管理员可查看用户名或邮箱、账号状态、用量和使用时间，看不到其他账号的题目、证明和运行记录。')}
+              {t('管理员可查看账号资料、状态、活动标题和用量。登录用户提交新题时默认共享对话，可在发送前关闭或在历史中撤销。')}
             </p>
           </section>
         </>

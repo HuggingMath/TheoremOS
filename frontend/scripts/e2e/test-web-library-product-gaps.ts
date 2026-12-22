@@ -157,7 +157,7 @@ try {
     page.setDefaultTimeout(15_000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin + '/library.html?collection=shared');
-    await page.getByRole('heading', { name: tx('数学库', 'Library'), exact: true }).waitFor();
+    await page.getByRole('heading', { name: tx('研究资源', 'Resources'), exact: true }).waitFor();
     const owner = (await context.cookies(origin)).find(cookie => cookie.name === 'theoremos_session')!.value,
       author = `fixture-library-author-${language}`;
     const source = { kind: 'run' as const, runId: 'recorded-publication-fixture', commit };

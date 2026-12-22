@@ -61,7 +61,7 @@ export function proofAtlas(steps: ProofStep[], branches: { entries: ProofStep[] 
     columns = Math.max(columns, node.depth + 1);
   }
   let height = 0;
-  const lanes = [];
+  const lanes: { id: string; title: string | undefined; top: number; nodes: AtlasNode[] }[] = [];
   for (const { entries } of branches) {
     const root = entries[0]!;
     const group = groups.get(root.id);

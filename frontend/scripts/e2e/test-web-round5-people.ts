@@ -329,7 +329,7 @@ try {
   phase = 'an accepted old-owner write cannot navigate or update the new theorem workspace when its response arrives';
   active = theorems;
   await theorems.goto(`${origin}/theorems.html`);
-  await theorems.getByRole('button', { name: '新建定理', exact: true }).click();
+  await theorems.getByRole('button', { name: '发起协作', exact: true }).click();
   const createWorkspaceUrl = theorems.url();
   await theorems.getByLabel('定理名称', { exact: true }).fill('ALICE PENDING PRIVATE PROJECT');
   const writeReached = deferred(),
@@ -358,7 +358,7 @@ try {
     await switchTo('Bob');
     await resume(theorems);
     const title = theorems.getByLabel('定理名称', { exact: true });
-    if (!(await title.isVisible())) await theorems.getByRole('button', { name: '新建定理', exact: true }).click();
+    if (!(await title.isVisible())) await theorems.getByRole('button', { name: '发起协作', exact: true }).click();
     await title.waitFor();
     assert.equal(await title.inputValue(), '');
     await aborted;

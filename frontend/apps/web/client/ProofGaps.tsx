@@ -28,14 +28,14 @@ function ReadingPrompt({
   language,
   base,
 }: Pick<Props, 'language' | 'base'> & { branches: LiteratureBranch[] }) {
-  const zh = language === 'zh';
+  const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const [index, setIndex] = useState(branches.length - 1);
   const branch = branches[index]!;
   const paper = branch.papers[0]!;
   return (
     <aside class="gap-reading">
       <div class="gap-lanes">
-        <h4>{zh ? '从文献出发' : 'Start with a paper'}</h4>
+        <h4>{tx('从文献出发', 'Start with a paper')}</h4>
         {branches.map((item, position) => (
           <button key={item.name.en} aria-pressed={position === index} onClick={() => setIndex(position)}>
             {item.name[language]} <Icon name="arrow-right" />
@@ -49,16 +49,16 @@ function ReadingPrompt({
         <div class="research-prose">
           <Rich text={paper.result[language]} />
         </div>
-        <h4>{zh ? `距离 ${branch.lemma} 还差哪一步？` : `What is missing for ${branch.lemma}?`}</h4>
+        <h4>{tx(`距离 ${branch.lemma} 还差哪一步？`, `What is missing for ${branch.lemma}?`)}</h4>
         <div class="research-prose">
           <Rich text={paper.gap[language]} />
         </div>
         <div class="gap-actions">
           <a class="gap-primary" href={`${base}@cite-${paper.id}`}>
-            <Icon name="square-pen" /> {zh ? '引用并讨论' : 'Cite and discuss'}
+            <Icon name="square-pen" /> {tx('引用并讨论', 'Cite and discuss')}
           </a>
           <a href={`${base}@lemma-${branch.lemma.toLowerCase()}`}>
-            {zh ? `查看引理 ${branch.lemma}` : `View lemma ${branch.lemma}`} <Icon name="arrow-right" />
+            {tx(`查看引理 ${branch.lemma}`, `View lemma ${branch.lemma}`)} <Icon name="arrow-right" />
           </a>
         </div>
       </div>

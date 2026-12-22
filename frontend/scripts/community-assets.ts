@@ -1,9 +1,11 @@
+/// <reference types="bun-types/bun" />
+import { Transpiler } from 'bun';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 export function communityAssets(directory: string) {
-  const modules = new Bun.Transpiler({ loader: 'js' });
+  const modules = new Transpiler({ loader: 'js' });
   const files = new Map<string, string>();
   const visit = (name: string) => {
     if (files.has(name)) return;

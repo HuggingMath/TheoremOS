@@ -39,7 +39,7 @@ export async function loadInbox(call: ProofCall, known: ReadonlySet<string>, acc
   const routes: ProofInboxRoute[] = [];
   let failed = false;
   if (!prefix) return { routes, failed };
-  const followed = [];
+  const followed: { id: string; reading: ReturnType<typeof parseReading> }[] = [];
   for (let index = 0; index < localStorage.length; index++) {
     const key = localStorage.key(index);
     if (!key?.startsWith(prefix)) continue;

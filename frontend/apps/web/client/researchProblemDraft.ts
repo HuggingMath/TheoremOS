@@ -2,10 +2,16 @@ import type { ArchiveIndex, ArchiveIndexRecord } from '../../../docs/web/types';
 import type { Locale } from '../../../docs/web/site';
 import type { ResearchProjectDetail, ResearchStatementVersion } from '../researchProjectTypes';
 import type { WebEnvironment } from '../shared';
-import { archiveReadingReturn, readProofReadingPosition } from '../../../docs/web/proofReadingLocation';
+import { huggingMathOrigin } from '../huggingMathProblem';
+import {
+  archiveReadingReturn,
+  readProofReadingPosition,
+  solutionDestination,
+} from '../../../docs/web/proofReadingLocation';
 import type { ProofReadingContexts } from '../../../docs/web/proofReadingContext';
 
 export const researchProblemDraftKeys = [
+  'openProblem',
   'archiveProblem',
   'archiveSource',
   'archiveReading',
@@ -15,9 +21,12 @@ export const researchProblemDraftKeys = [
   'statementSource',
 ] as const;
 export type ResearchProblemDraftReference =
+  | { kind: 'open'; id: string }
   | { kind: 'archive'; id: string; sourceDigest: string; readingUrl?: string; focusAnchor?: string }
   | { kind: 'project'; id: string; version: string; sourceDigest: string };
 export type ResearchProblemDraft = {
+  openProblem?: boolean;
+  upstream?: { credit: string; version: string; proofUrl?: string };
   draftId: string;
   title: string;
   text: string;
@@ -41,6 +50,9 @@ const identifier = /^[A-Za-z0-9_-]{1,128}$/u,
 /** The URL names a fixed source; it never supplies the text that will enter a draft. */
 export function readResearchProblemDraft(parameters: URLSearchParams): ResearchProblemDraftReference | undefined {
   if (!researchProblemDraftKeys.some(key => parameters.has(key))) return undefined;
+  const openProblem = parameters.get('openProblem');
+  if (openProblem !== null && !parameters.has('archiveProblem') && !parameters.has('researchProject'))
+    return { kind: 'open', id: openProblem };
   if (parameters.has('archiveProblem') || parameters.has('archiveSource'))
     return {
       kind: 'archive',
@@ -62,6 +74,7 @@ export function clearResearchProblemDraft(parameters: URLSearchParams): void {
 }
 
 export function researchProblemDraftHref(reference: ResearchProblemDraftReference, workbench = './'): string {
+  if (reference.kind === 'open') return `${workbench}?${new URLSearchParams({ openProblem: reference.id })}`;
   const parameters =
     reference.kind === 'archive'
       ? new URLSearchParams({ archiveProblem: reference.id, archiveSource: reference.sourceDigest })
@@ -97,7 +110,7 @@ export function projectProblemDraftHref(
   });
 }
 
-async function sourceHash(source: string): Promise<string> {
+export async function sourceHash(source: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
   return [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, '0')).join('');
 }
@@ -111,6 +124,29 @@ export async function loadResearchProblemDraft(
   const fail = (text: string): never => {
     throw new Error(text);
   };
+  if (reference.kind === 'open') {
+    // Resolve the public identifier locally, only when a reader arrives from the directory.
+    const { openProblems } = await import('./openProblems');
+    const problem = openProblems.find(item => item.id === reference.id);
+    if (!problem) return fail(tx('找不到该开放问题。', 'This open problem is unavailable.'));
+    const title = problem.title[reader.locale];
+    const statement = problem.statement[reader.locale];
+    const sourceUrl = `${huggingMathOrigin}/open-problems/${problem.id}?lang=${reader.locale}`;
+    const text = [title, statement, `HuggingMath · ${sourceUrl}`].join('\n\n');
+    const sourceDigest = await sourceHash(text);
+    return {
+      openProblem: true,
+      draftId: `research-${sourceDigest}`,
+      title,
+      statement,
+      text,
+      sourceUrl,
+      sourceDigest,
+      environment: 'mathlib',
+      source: '',
+      sourceIncluded: false,
+    };
+  }
   if (
     !identifier.test(reference.id) ||
     !digest.test(reference.sourceDigest) ||
@@ -130,6 +166,7 @@ export async function loadResearchProblemDraft(
     targets: string[],
     sourceFileUrl = '';
   let focus: ResearchProblemDraft['focus'];
+  let upstream: ResearchProblemDraft['upstream'];
   if (reference.kind === 'archive') {
     const index = await reader.json<ArchiveIndex>('/classics/data/index.json');
     const record = index.records.find(
@@ -148,11 +185,22 @@ export async function loadResearchProblemDraft(
     statement = reader.locale === 'en' ? (record.en?.summary ?? record.summary) : record.summary;
     environment = 'mathlib';
     targets = record.campaign!.targets;
+    const proof = record.sources.find(file => file.name === 'Submission.lean');
+    if (proof && proof.sha256 === record.campaign!.proofSha256) {
+      upstream = {
+        credit:
+          reader.locale === 'en'
+            ? record.campaign!.attributionEn || record.campaign!.attribution
+            : record.campaign!.attribution,
+        version: proof.sha256,
+        proofUrl: '/classics/data/proofs/' + encodeURIComponent(record.id) + '/Submission.lean',
+      };
+    }
     sourceUrl =
       archiveReadingReturn(reference.readingUrl, record.id, reader.currentHref, record.campaign!.proofSha256) ??
       new URL(
-        `/classics/${reader.locale === 'en' ? 'en/' : ''}archive.html#${new URLSearchParams({ proof: record.id, tab: 'reading', status: 'verified' })}`,
-        reader.currentHref,
+        `${solutionDestination(reader.locale, new URL(reader.currentHref).origin, record.id)}#${new URLSearchParams({ proof: record.id, tab: 'reading', status: 'verified' })}`,
+        new URL('/', reader.currentHref),
       ).href;
     sourceFileUrl = new URL(`/classics/data/proofs/${encodeURIComponent(record.id)}/Challenge.lean`, reader.currentHref)
       .href;
@@ -217,6 +265,9 @@ export async function loadResearchProblemDraft(
       );
     title = project.title;
     statement = version.statement;
+    if (project.visibility === 'public' && version.author?.displayName) {
+      upstream = { credit: version.author.displayName, version: version.sourceDigest };
+    }
     source = version.source;
     environment = version.environment;
     targets = version.targets?.map(target => target.theoremName) ?? [];
@@ -276,6 +327,7 @@ export async function loadResearchProblemDraft(
     environment,
     sourceUrl,
     sourceIncluded,
+    upstream,
     ...(focus ? { focus } : {}),
   };
 }

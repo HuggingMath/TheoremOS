@@ -10,6 +10,15 @@ export async function openNavigationMenu(page: Page) {
   return menu;
 }
 
+/** Search by a stable keyword in either locale and return the matching command. */
+export async function workbenchCommand(page: Page, name: 'library' | 'classics' | 'theorems' | 'people') {
+  await page.locator('#topbar .topbar-command').click();
+  await page.locator('#command-palette[open] input').fill(name === 'classics' ? 'classic' : name);
+  const command = page.locator(`#palette-open-${name}`);
+  await command.waitFor();
+  return command;
+}
+
 /** Reveal a secondary action through the navigation menu before using its original control. */
 export async function clickWorkbenchAction(page: Page, selector: string) {
   const action = page.locator(selector);

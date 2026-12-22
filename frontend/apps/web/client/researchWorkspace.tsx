@@ -22,6 +22,11 @@ import { ResearchHistoryReader } from './researchHistory';
 import { PersonalDraftsPanel } from './researchPersonal';
 import { LibraryTrialHistory } from './researchLibraryTrialHistory';
 import { ProductStatusPanel } from './productStatus';
+import { webDraftOwner } from './ownedDrafts';
+import { noteHref, type WorkSummary } from './derivationNotebook';
+import { notebookIndex, type SyncState } from './notebookSync';
+import { NotebookCollection } from './NotebookCollection';
+import { projectGroups } from './notebookProjects';
 import {
   base,
   enc,
@@ -41,6 +46,7 @@ import {
 
 const tabs = {
   inbox: tx('我的待办', 'My inbox'),
+  notebooks: tx('推导本', 'Notebooks'),
   search: tx('全局搜索', 'Search'),
   usage: tx('用量账本', 'Usage'),
   brief: tx('研究简报', 'Research briefs'),
@@ -50,7 +56,7 @@ const tabs = {
   help: tx('帮助与版本', 'Help and version'),
 } as const;
 type Tab = keyof typeof tabs;
-const primaryTabs: Tab[] = ['inbox', 'search', 'brief', 'collections'];
+const primaryTabs: Tab[] = ['inbox', 'notebooks', 'search', 'brief', 'collections'];
 const readTab = (): Tab => {
   const value = new URLSearchParams(location.search).get('tab') ?? '';
   return value in tabs ? (value as Tab) : 'inbox';
@@ -162,6 +168,8 @@ export function WorkspacePage({ context }: { context: ResearchContext }) {
       </div>
       {tab === 'help' ? (
         <ProductStatusPanel />
+      ) : tab === 'notebooks' ? (
+        <PersonalNotebooks key={webDraftOwner(context.web)} web={context.web} />
       ) : !context.session.authenticated ? (
         <Panel title={tx('登录后继续你的研究', 'Sign in to continue your research')}>
           <p>
@@ -218,6 +226,97 @@ export function WorkspacePage({ context }: { context: ResearchContext }) {
     </div>
   );
 }
+function PersonalNotebooks({ web }: { web: ResearchContext['web'] }) {
+  const owner = webDraftOwner(web);
+  const [states, setStates] = useState(new Map<string, SyncState>());
+  const [offline, setOffline] = useState(false);
+  const [items, setItems] = useState<WorkSummary[]>();
+  const [project, setProject] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      void notebookIndex({ owner, account: !!web.account, csrf: web.csrfToken }, true)
+        .then(({ rows, states, error }) => {
+          if (active) {
+            setStates(states);
+            setOffline(!!error);
+            setItems(rows);
+            setFailed(false);
+          }
+        })
+        .catch(() => {
+          if (active) setFailed(true);
+        });
+    };
+    refresh();
+    window.addEventListener('online', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('online', refresh);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [owner, web.csrfToken, web.account != null]);
+  const projects = projectGroups(items ?? []);
+  const selected = project && projects.has(project) ? project : '';
+  const results = projectGroups((selected ? projects.get(selected) : items) ?? [], query);
+  return (
+    <Panel
+      title={web.account ? tx('推导本', 'Notebooks') : tx('本机推导本', 'Notebooks on this device')}
+      actions={
+        <a class="button" href={noteHref('new', locale) + '&from=notebooks#progress'}>
+          {tx('新建项目', 'New project')}
+        </a>
+      }
+    >
+      {offline && (
+        <p role="status">{tx('同步暂不可用，正在显示本机记录。', 'Sync unavailable. Showing local notes.')}</p>
+      )}
+      {!!items?.length && (
+        <div class="workspace-notebook-filter">
+          {[...projects.keys()].some(Boolean) && (
+            <select
+              value={selected}
+              aria-label={tx('筛选研究项目', 'Filter by project')}
+              onChange={e => setProject(e.currentTarget.value)}
+            >
+              <option value="">{tx('全部项目与手稿', 'All projects and notes')}</option>
+              {[...projects.keys()].filter(Boolean).map(name => <option key={name} value={name}>{name}</option>)}
+            </select>
+          )}
+          <input
+            type="search"
+            aria-label={tx('搜索推导本', 'Search notebooks')}
+            placeholder={tx('搜索题目、路线、卡点或下一步', 'Search titles, routes, obstacles or next steps')}
+            value={query}
+            onInput={e => setQuery(e.currentTarget.value)}
+          />
+        </div>
+      )}
+      {failed ? (
+        <p role="alert">{tx('无法读取本机记录。', 'Could not read local notes.')}</p>
+      ) : !items ? (
+        <p role="status">{tx('正在读取推导本…', 'Loading notebooks…')}</p>
+      ) : !results.size ? (
+        <Empty>
+          {items.length
+            ? tx('没有匹配的推导。', 'No matching notes.')
+            : tx(
+                '新建项目，或在手稿的「研究记录」中填写项目名，保存后可在这里比较证明路线。',
+                'Start a project or enter its name in a manuscript’s Progress tab. Save your routes to compare them here.',
+              )}
+        </Empty>
+      ) : (
+        <NotebookCollection groups={results} account={!!web.account} states={states} />
+      )}
+    </Panel>
+  );
+}
+
 function SaveIncomingTarget({ context }: { context: ResearchContext }) {
   const parameters = new URLSearchParams(location.search),
     runId = parameters.get('saveRun');

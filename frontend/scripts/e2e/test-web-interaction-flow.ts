@@ -366,6 +366,7 @@ async function end(): Promise<Measurement> {
     const probe = (window as unknown as { __interactionProbe: Probe }).__interactionProbe;
     for (const observer of probe.observers) observer.disconnect();
     const input = document.querySelector<HTMLInputElement>('[data-collab-task-search]')!;
+    if (input.selectionStart === null || input.selectionEnd === null) throw new Error('Search selection unavailable');
     const label = (element: Element | null) =>
       element?.id ||
       element?.getAttribute('data-collab-task') ||

@@ -1,9 +1,49 @@
-import type { WebFormalization } from '../../formalizationTypes';
-import { t } from '../../i18n';
+import { webFormalizationPhases, type WebFormalization } from '../../formalizationTypes';
+import { formalizationPhaseText } from '../../formalizationReasons';
+import { locale, t } from '../../i18n';
+import { formatDuration, runProgress } from '../../presentation';
+import type { WebRun } from '../../shared';
 import type { ProcessTone, SolveProcess } from '../solveProcess';
 import { downloadLean } from '../downloadLean';
 import { ToneMark } from './SolveProcess';
 import { Icon } from './Icon';
+
+/** Statement generation and proof search may overlap, so never add their clocks together. */
+export function stageTimes(item?: WebFormalization, run?: WebRun, now = Date.now()) {
+  const times: { label: string; elapsed: number }[] = [];
+  const progress = item?.progress;
+  if (item && progress?.startedAt) {
+    const live = item.status === 'queued' || item.status === 'running';
+    const end = live ? now : Date.parse(item.finishedAt ?? item.updatedAt);
+    for (const phase of webFormalizationPhases) {
+      const current = phase === progress.phase;
+      const visit = current ? Math.max(0, end - Date.parse(progress.startedAt)) : 0;
+      const elapsed = (progress.elapsedMs?.[phase] ?? 0) + visit;
+      if (elapsed >= 1000 || (current && live)) times.push({ label: formalizationPhaseText(phase), elapsed });
+    }
+  }
+  if (run) {
+    for (const step of runProgress(run, now).steps) {
+      if (step.elapsed !== null && (step.elapsed >= 1000 || step.state === 'active'))
+        times.push({ label: step.label, elapsed: step.elapsed });
+    }
+  }
+  return times;
+}
+
+export function StageTimes({ item, run }: { item?: WebFormalization; run?: WebRun }) {
+  const times = stageTimes(item, run);
+  if (!times.length) return null;
+  return (
+    <p class="research-conversation-meta" data-stage-times aria-label={locale === 'en' ? 'Time by stage' : '阶段用时'}>
+      {times.map(({ label, elapsed }) => (
+        <span key={label}>
+          {label} {formatDuration(elapsed)}
+        </span>
+      ))}
+    </p>
+  );
+}
 
 /** This is statement preparation, separate from both background review and proof acceptance. */
 export function formalizationProgress(item: WebFormalization, process?: SolveProcess) {

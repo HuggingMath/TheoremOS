@@ -380,7 +380,7 @@ try {
       await composer.locator('[data-chat-guidance-mode-open]').click();
       await draft.waitFor();
       assert.equal(await draft.inputValue(), suggestion);
-      assert.deepEqual(writes, []);
+      assert.equal(writes.length, 0);
       await page.screenshot({ path: `${screenshot}-guidance.png` });
       await guide.getByRole('button', { name: '发送指导', exact: true }).click();
       await guide.getByText(/等待 Lead 下一轮接收/u).waitFor();

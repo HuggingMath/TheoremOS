@@ -67,7 +67,7 @@ import type {
   WebSavedKey,
   WebSession,
 } from '../shared';
-import { accountLogin, loginHref, retiredResearchCoordinationCode } from '../shared';
+import { accountLogin, loginHref, researchNavigation, retiredResearchCoordinationCode } from '../shared';
 import { webTaskEnvironment } from '../environment';
 import { huggingMathOrigin, readHuggingMathProblem, type HuggingMathProblemRef } from '../huggingMathProblem';
 import { exactLeanUrl, matchesLeanSource, showHuggingMathEntry } from './huggingMathEntry';
@@ -81,7 +81,7 @@ import { consumeResearchEntry, readResearchEntry } from './researchEntry';
 import { openFrozenTask } from './frozenTaskView';
 import { renderResearchBudgetDraft } from './researchBudgetDraft';
 import { renderResearchStartCost } from './researchStartCost';
-import type { WebExplainAnswer } from '../explain';
+import type { WebExplainAnswer } from '../shared';
 import type { WebFormalization } from '../formalizationTypes';
 import type { WebShareLink } from '../shareTypes';
 import type { SharedProofPreparation, SharedProofReading } from '../sharedProofTypes';
@@ -157,6 +157,7 @@ import {
   selectionBox,
 } from './motion';
 import { renderTopbar } from './ui/Topbar';
+import { deriveWork, noteHref, storeWork } from './derivationNotebook';
 import { renderRunMonitor as drawRunMonitor, type MonitorItem } from './ui/RunMonitor';
 import { renderRunHeader as drawRunHeader, unmountRunHeader, type RunHeaderProps } from './ui/RunHeader';
 import { ChatSession } from './chatSession';
@@ -239,7 +240,7 @@ import {
 import { tx } from './researchShared';
 import { historyStorageKey, markHistoryCollapsed, readHistoryCollapsed } from './historyPreference';
 import { detailLevel, onDetailLevel } from './detailLevel';
-import { classicLibraryUrl } from './classicLibrary';
+import { classicLibraryUrl, solutionUrl } from './classicLibrary';
 import { loadClassicPreparation, readClassicId } from './classicPreparation';
 import { renderContinuationPreview } from './productFlowView';
 import { relatedResearchRuns, type ContinuationPreview } from './productFlow';
@@ -447,6 +448,11 @@ let libraryTrialHandled = false;
 let budgetDraftHandled = false;
 let sharedDraftHandled = false;
 let recoveryEntryHandled = false;
+function readingMode() {
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode');
+  return mode === 'read' || mode === 'discuss' || (mode === 'solve' && params.has('notebook'));
+}
 function withAddressLanguage(search: string) {
   const language = new URLSearchParams(location.search).get('lang');
   const parameters = new URLSearchParams(search);
@@ -547,7 +553,9 @@ async function loadNaturalResearch() {
         const original = new URLSearchParams(location.search);
         for (const key of researchProblemDraftKeys) if (original.has(key)) parameters.set(key, original.get(key)!);
       }
-      const search = withAddressLanguage(parameters.size ? `?${parameters}` : '');
+      const search = !parameters.size && mode === 'replace' && readingMode()
+        ? location.search
+        : withAddressLanguage(parameters.size ? `?${parameters}` : '');
       if (location.search !== search)
         history[mode === 'push' ? 'pushState' : 'replaceState'](null, '', location.pathname + search);
       // The live workspace belongs to the task, not to one of its stages: a task moving from its statement to its proof keeps it open.
@@ -591,6 +599,16 @@ async function loadNaturalResearch() {
     onArtifact: openChatArtifact,
     onShare: run => void openSharing(run),
     onRecover: recoverRun,
+    onProvidersChanged: providers => {
+      if (!state.session?.account) return;
+      state.session.providers = providers;
+      const selected = field('provider').value;
+      renderOptions(
+        element<HTMLSelectElement>('#provider'),
+        providers.map(provider => [provider.id, provider.name] as const),
+        providers.some(provider => provider.id === selected) ? selected : '',
+      );
+    },
     onKeysChanged: keys => {
       if (state.session?.account) state.session.account.savedKeys = keys;
       providerAddress();
@@ -713,6 +731,21 @@ async function showProblemDraft() {
     renderResearchProblemDraft(element('#research-problem-draft'), {
       ...common,
       candidate,
+      onDerive: async () => {
+        if (!current() || !session) return;
+        const work = await deriveWork(candidate, async path => {
+          const response = await fetch(path, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            signal: readController.signal,
+          });
+          if (!response.ok) throw new Error(t('读取原题失败，请重试。'));
+          return response.text();
+        });
+        if (!current()) return;
+        await storeWork(ownerOfSession(session), work, !!session.account);
+        if (current()) location.assign(noteHref(work.id, locale));
+      },
       onInclude: () => include(true),
       onAppend: () => include(false),
     });
@@ -2126,9 +2159,15 @@ function renderAnnouncement() {
   patchText(element('#conversation-announcement'), announcement);
 }
 /** Where a provider's requests go, in a reader's terms: a public service by its host (the full address in the tooltip); the server's own gateway is not an address anyone can use. */
+let previousProviderUrl: string | undefined;
 function providerAddress() {
   const address = element('#provider-address'),
     baseUrl = state.session?.providers.find(provider => provider.id === field('provider').value)?.baseUrl;
+  if (previousProviderUrl !== undefined && previousProviderUrl !== baseUrl) {
+    field('api-key').value = '';
+    restoredKey = '';
+  }
+  previousProviderUrl = baseUrl ?? '';
   // The server only accepts absolute HTTPS addresses or its own gateway (config.ts).
   const host = baseUrl ? new URL(baseUrl).hostname : '',
     gateway = host === 'host.docker.internal';
@@ -4443,6 +4482,7 @@ function syncAddress() {
     return;
   const run = currentRun(),
     search = withAddressLanguage(!run ? '' : isSample(run) ? sampleAddress : `?run=${encodeURIComponent(run.id)}`);
+  if (!run && mode === 'replace' && readingMode()) return;
   if (location.search === search) return;
   history[mode === 'push' ? 'pushState' : 'replaceState'](null, '', location.pathname + search + location.hash);
 }
@@ -4526,6 +4566,7 @@ async function openSample(address: 'push' | 'replace' = 'push') {
   setMobileView('compose');
 }
 function startDraft(reset = false, address: 'push' | 'replace' = 'push') {
+  if (address === 'push' && readingMode()) history.pushState(null, '', location.pathname + withAddressLanguage(''));
   chatWorkspace?.home(false);
   const leaving = !state.composing;
   state.composing = true;
@@ -4907,12 +4948,12 @@ function showClassicOrigin() {
   heading.textContent =
     draftClassicOrigin?.id === id
       ? draftClassicOrigin.title
-      : tx('从经典题开始研究', 'Start research from a classic problem');
+      : tx('从原题开始研究', 'Start with the original problem');
   const text = document.createElement('p');
   text.setAttribute('role', 'status');
   text.textContent = tx('正在读取原题…', 'Loading the original problem…');
   const back = document.createElement('a');
-  back.href = `classics/${locale === 'en' ? 'en/' : ''}archive.html#${new URLSearchParams({ proof: id, tab: 'process' })}`;
+  back.href = `${solutionUrl(id)}#${new URLSearchParams({ proof: id, tab: 'process' })}`;
   back.textContent = t('返回来源题目');
   const retry = document.createElement('button');
   retry.type = 'button';
@@ -5658,6 +5699,7 @@ function initialize(): Promise<void> {
         !readResearchProblemDraft(productTarget) &&
         !readLibraryReference(productTarget) &&
         !readEditedProblemId(productTarget) &&
+        !readingMode() &&
         (!productTarget.has('fromClassic') || draftClassicOrigin?.id === readClassicId(productTarget)) &&
         !productTarget.has('chat') &&
         !linkedRun
@@ -5724,11 +5766,7 @@ function renderShell() {
     model: researchEntry === 'natural' && !run ? t('默认版配置') : field('model').value || t('模型配置'),
     mac,
     live,
-    libraryHref: chatWorkspace?.id
-      ? `library.html?${new URLSearchParams({ workbenchChat: chatWorkspace.id })}`
-      : chatWorkspace?.editingProblem
-        ? `library.html?${new URLSearchParams({ workbenchEdit: chatWorkspace.editingProblem })}`
-        : 'library.html',
+    navigation: workbenchNavigation(),
     history: { docked: historyDocked(), expanded: !historyCollapsed() },
     connection: {
       tone: ready ? 'ready' : 'offline',
@@ -5743,7 +5781,9 @@ function renderShell() {
     },
     settingsDisabled: !session || state.submitting,
     account: session?.account && accountLogin(session.account),
+    admin: session?.account?.admin,
     onAccount: openAccount,
+    onGlossary: () => openGlossary(),
     onHistory: toggleHistory,
     onHome: () => {
       void openNaturalResearch();
@@ -5751,7 +5791,6 @@ function renderShell() {
     onDraft: openDraft,
     onSettings: () => openSettings(),
     onPalette: () => palette.open(),
-    onGlossary: () => openGlossary(),
     onLocale: changeLocale,
     onLive: () => {
       const target = state.runs.filter(item => activeRun(item) && item.id !== run?.id).at(-1);
@@ -6266,6 +6305,12 @@ function openHistory() {
 function openDraft() {
   void openNaturalResearch(true);
 }
+function workbenchNavigation() {
+  const params = new URLSearchParams(location.search);
+  if (chatWorkspace?.id) params.set('workbenchChat', chatWorkspace.id);
+  else if (chatWorkspace?.editingProblem) params.set('workbenchEdit', chatWorkspace.editingProblem);
+  return researchNavigation(params.toString(), 'workbench');
+}
 function paletteCommands(): PaletteCommand[] {
   const run = currentRun(),
     click = (selector: string) => () => element(selector).click();
@@ -6333,7 +6378,7 @@ function paletteCommands(): PaletteCommand[] {
     label: t('我的研究'),
     icon: 'folder-open',
     keywords: t('inbox todo search usage brief collections 待办 搜索 用量 简报 收藏 资料夹'),
-    run: () => location.assign('workspace.html'),
+    run: () => location.assign(workbenchNavigation().workspace),
   });
   commands.push({
     id: 'search-research',
@@ -6344,9 +6389,37 @@ function paletteCommands(): PaletteCommand[] {
     run: () => location.assign('workspace.html?tab=search'),
   });
   commands.push({
+    id: 'open-library',
+    group: 'HuggingMath',
+    label: tx('研究资源', 'Resources'),
+    icon: 'book-open',
+    keywords: tx('library mathlib 数学库 引用', 'library mathlib reference'),
+    run: () => location.assign(workbenchNavigation().library),
+  });
+  commands.push({
+    id: 'open-theorems',
+    group: 'HuggingMath',
+    label: locale === 'zh' ? '协作空间' : 'Project workspace',
+    icon: 'folder-open',
+    keywords: 'theorems projects collaboration 定理 项目 协作',
+    run: () => {
+      const url = new URL(workbenchNavigation().theorems, location.href);
+      url.searchParams.set('collection', 'research');
+      location.assign(url);
+    },
+  });
+  commands.push({
+    id: 'open-people',
+    group: 'HuggingMath',
+    label: tx('社区成员', 'Members'),
+    icon: 'users',
+    keywords: tx('people researchers mathematicians 数学家 研究者', 'people researchers mathematicians'),
+    run: () => location.assign(workbenchNavigation().people),
+  });
+  commands.push({
     id: 'open-classics',
-    group: t('帮助'),
-    label: t('经典题库'),
+    group: 'HuggingMath',
+    label: locale === 'zh' ? '已有解答' : 'Solutions',
     hint: t('所有账户共享，无需 API Key'),
     icon: 'book-open',
     keywords: 'classic problems proofs solutions archive library 经典 题库 数学 解答 过程',
@@ -8373,13 +8446,13 @@ window.addEventListener('popstate', () => {
     }
   } else if (parameters.size === 1 && parameters.get('sample') === '' && state.session?.sample) {
     if (!sampleSelected()) void openSample('replace');
-  } else if (!id && !parameters.size) {
+  } else if (!id && (!parameters.size || readingMode())) {
     chooseEntry('natural');
     startDraft(false, 'replace');
     void naturalPage?.then(() => {
       const currentAddress = new URLSearchParams(location.search);
       currentAddress.delete('lang');
-      if (!currentRun() && !currentAddress.size) chatWorkspace?.home(false);
+      if (!currentRun() && (!currentAddress.size || readingMode())) chatWorkspace?.home(false);
     });
   } else renderDetail();
 });

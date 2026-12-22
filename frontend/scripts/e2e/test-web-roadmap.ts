@@ -456,6 +456,8 @@ try {
     task: recording.run.task,
     maxTurns: 12,
     maxRunSeconds: 300,
+    workers: 1,
+    coordination: 'independent',
     // Assignment history comes from the recording, not the new run's dispatch settings.
     researchMode: 'legacy',
   };

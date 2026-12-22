@@ -19,28 +19,33 @@ import {
 } from './researchShared';
 import { webDraftOwner } from './ownedDrafts';
 import { loginHref, researchContextHref, researchNavigation } from '../shared';
+import { huggingMathOrigin } from '../huggingMathProblem';
 import { ResearchRunNotifications } from './researchRunNotifications';
 import { Icon } from './ui/Icon';
 
 const page = document.body.dataset.researchPage ?? 'people';
+const communityPage = ['theorems', 'people', 'library'].includes(page);
+const discovery = `${huggingMathOrigin}/?lang=${locale}`;
+const brand = communityPage ? 'HuggingMath' : 'TheoremOS';
 const pageNames = {
   workspace: ['我的研究', 'My research'],
   theorems: ['定理', 'Theorems'],
-  people: ['数学家', 'Mathematicians'],
-  library: ['数学库', 'Library'],
+  people: ['社区成员', 'Members'],
+  library: ['研究资源', 'Resources'],
 } as const;
+const label = pageNames[page as keyof typeof pageNames] ?? pageNames.people;
+const currentLabel =
+  page === 'problem'
+    ? t('题目工作区')
+    : page === 'invite'
+      ? tx('研究邀请', 'Research invitation')
+      : tx(label[0], label[1]);
+const title = `${currentLabel} · ${brand}`;
 function Header() {
   const language = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDetailsElement>(null),
     [open, setOpen] = useState(false);
   const navigation = researchNavigation(location.search);
-  const label = pageNames[page as keyof typeof pageNames] ?? pageNames.people;
-  const currentLabel =
-    page === 'problem'
-      ? t('题目工作区')
-      : page === 'invite'
-        ? tx('研究邀请', 'Research invitation')
-        : tx(label[0], label[1]);
   const close = (focus = false) => {
     setOpen(false);
     if (menu.current) menu.current.open = false;
@@ -59,10 +64,11 @@ function Header() {
   }, [open]);
   return (
     <header class="topbar simple-topbar">
-      <a class="brand" href={navigation.workbench} aria-label="TheoremOS">
+      <a class="brand" href={communityPage ? discovery : navigation.workbench} aria-label={brand} rel="noreferrer">
         <img src="assets/mark.svg" alt="" width="26" height="26" />
         <span>
-          Theorem<span class="brand-os">OS</span>
+          {communityPage ? 'Hugging' : 'Theorem'}
+          <span class="brand-os">{communityPage ? 'Math' : 'OS'}</span>
         </span>
       </a>
       <nav class="topbar-primary research-nav" aria-label={tx('当前位置', 'Current location')}>
@@ -98,12 +104,17 @@ function Header() {
         <div id="research-navigation-panel" class="navigation-panel" data-navigation-panel>
           <nav class="navigation-links" aria-label={tx('研究空间', 'Research space')} onClick={() => close()}>
             {Object.entries(pageNames)
-              .filter(([id]) => page !== id)
+              .filter(([id]) => page !== id && (communityPage || id === 'workspace'))
               .map(([id, label]) => (
                 <a key={id} href={navigation[id as keyof typeof pageNames]}>
                   {tx(label[0], label[1])}
                 </a>
               ))}
+            {!communityPage && (
+              <a href={discovery} target="_blank" rel="noopener noreferrer" data-huggingmath>
+                HuggingMath <Icon name="arrow-up-right" />
+              </a>
+            )}
             <a href={researchContextHref('workspace.html?tab=help', location.search)}>{tx('帮助', 'Help')}</a>
           </nav>
           <div class="navigation-actions">
@@ -143,8 +154,7 @@ export function ResearchApp() {
   useEffect(() => () => clearResearchSession(), []);
   useEffect(() => {
     document.documentElement.lang = locale === 'en' ? 'en' : 'zh-CN';
-    const label = pageNames[page as keyof typeof pageNames] ?? pageNames.people;
-    document.title = `${page === 'problem' ? t('题目工作区') : page === 'invite' ? tx('研究邀请', 'Research invitation') : tx(label[0], label[1])} · TheoremOS`;
+    document.title = title;
     const skip = document.querySelector('.skip-link');
     if (skip) skip.textContent = tx('跳到主要内容', 'Skip to main content');
     let live = true,
@@ -232,8 +242,6 @@ export function ResearchApp() {
   const draftNeedsLogin =
     page === 'theorems' && loginParameters.has('accountDraft') && Boolean(context && !context.session.authenticated);
   const unavailable = Boolean(error) || !context || verifyingOwner || draftNeedsLogin;
-  const label = pageNames[page as keyof typeof pageNames] ?? pageNames.people;
-  const title = `${page === 'problem' ? t('题目工作区') : page === 'invite' ? tx('研究邀请', 'Research invitation') : tx(label[0], label[1])} · TheoremOS`;
   return (
     <>
       <Header />

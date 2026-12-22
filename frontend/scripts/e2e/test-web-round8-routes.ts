@@ -161,7 +161,7 @@ try {
       await scenario(`saved-records-${locale}-${viewport.width}`, locale, viewport, async page => {
         await page.goto(address(locale));
         await page.locator('.global-workflow').waitFor();
-        const records = [];
+        const records: { name: string; step: string; node: string; detailCharacters: number; modesAndReload: boolean }[] = [];
         for (const item of deliveryCases) {
           const step = `delivery:${item.delivery.id}`;
           const link = page.locator(`[data-workflow-entry="${step}"] [data-global-run]`);

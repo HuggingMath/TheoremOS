@@ -258,11 +258,11 @@ try {
       await toggle.press('Enter');
       await menu.locator('[data-navigation-panel]').waitFor();
       for (const destination of ['workspace', 'theorems', 'people', 'library'])
-        assert.equal(
-          await menu.locator(`a[href^="${destination}.html"]`).isVisible(),
-          true,
-          `${destination} remains reachable`,
-        );
+        assert.ok(await menu.locator(`a[href^="${destination}.html"]`).isVisible());
+      assert.equal(await menu.locator('[data-huggingmath]').getAttribute('href'), 'https://huggingmath.com/');
+      assert.ok(await menu.locator('#open-glossary').isVisible());
+      assert.equal(await menu.locator('.palette-trigger').count(), 0);
+      assert.ok(await actor.locator('#topbar > .topbar-command').isVisible());
       await toggle.press('Tab');
       assert.equal(
         await menu.evaluate(
@@ -280,7 +280,7 @@ try {
       await openNavigationMenu(actor);
       await shot(actor, `menu-${locale}-${width}.png`);
       await actor.keyboard.press('Escape');
-      mark(`${phase}: one keyboard menu reaches the professional pages and restores focus on Escape`);
+      mark(`${phase}: the menu exposes research and community and restores focus on Escape`);
 
       await actor.locator('#formalize-original').fill(original);
       const preview = actor.locator('[data-input-view="preview"]');

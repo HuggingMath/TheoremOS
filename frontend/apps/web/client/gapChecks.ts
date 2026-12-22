@@ -5,11 +5,12 @@ import type { ProofGap } from './paperDiscussions';
 import type { proofDependencies } from './proofGraph';
 
 export function directionName(direction: ReviewBranch['direction'], language: 'zh' | 'en') {
-  return {
+  const labels = {
     proof: { zh: '直接证明', en: 'Direct proof' },
     counterexample: { zh: '构造反例', en: 'Counterexample' },
     weaken: { zh: '寻找更弱充分条件', en: 'Weaker sufficient conditions' },
-  }[direction][language];
+  };
+  return labels[direction][language];
 }
 
 export function reviewBranchSource(step: ProofStep, byId: ReadonlyMap<string, ProofStep>) {

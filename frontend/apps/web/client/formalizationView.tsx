@@ -6,6 +6,7 @@ import { ChosenBar, Correspondences, OriginalText, originalPieces, type Fragment
 import { LeanName, Rich } from './richText';
 import { Icon } from './ui/Icon';
 import { BackgroundReview } from './backgroundReview';
+import { AttemptReview } from './attemptReview';
 import { downloadLean } from './downloadLean';
 
 /** What formalization.ts draws from; correspondence marks and items carry data-action="correspondence". */
@@ -95,11 +96,13 @@ function Toolbar({ report, pane }: FormalizationView) {
 /** The right pane: the original with its matched fragments, each correspondence, the blind back-translation, plan and reviews. */
 function Report({ report, active, confirmed }: FormalizationView) {
   const direct = report.semanticReview === 'not-performed';
+  const attemptReview = report.attemptReview ?? report.attemptReviewStatus;
   const pieces = originalPieces(report.original, report.correspondences);
   const located = pieces.some(piece => report.correspondences[piece.quote]!.lean.length),
     wider = pieces.some(piece => piece.wider.length);
   return (
     <article class="explain-document">
+      {attemptReview && <AttemptReview review={attemptReview} />}
       <p class="explain-notice">
         <Icon name={direct ? 'circle-check' : 'triangle-alert'} />
         <span>

@@ -398,7 +398,7 @@ try {
   const creatorContext = await context('zh', 390),
     creator = await creatorContext.newPage();
   await creator.goto(createTarget.href, { timeout: 0 });
-  const createLogin = creator.getByRole('link', { name: '登录后创建定理', exact: true });
+  const createLogin = creator.getByRole('link', { name: '登录后发起协作', exact: true });
   await createLogin.waitFor({ timeout: 0 });
   const createReturn = new URL((await createLogin.getAttribute('href')) ?? '', origin).searchParams.get('returnTo');
   assert.ok(createReturn);

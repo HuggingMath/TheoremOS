@@ -219,7 +219,7 @@ try {
     await dialog(page, '#open-history', 'history-dialog', `history dialog (${locale})`);
     await page.setViewportSize({ width: 1440, height: 900 });
     await settled(page);
-    // The menu's search button opens the palette; so does Ctrl+K, and Escape returns focus to the visible menu control.
+    // Search opens the palette directly. Escape restores focus to the triggering control.
     await dialog(page, '.topbar .palette-trigger', 'command-palette', `command palette (${locale})`);
     await page.locator('[data-navigation-toggle]').focus();
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+K' : 'Control+K');

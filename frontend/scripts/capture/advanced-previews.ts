@@ -266,7 +266,7 @@ async function captureLocale(locale: keyof typeof localeLabels, density: 2 | 3) 
   page.setDefaultTimeout(10_000);
   page.on('pageerror', error => errors.push(error.message));
   try {
-    const geometryChecks = [];
+    const geometryChecks: Awaited<ReturnType<typeof checkModuleGeometry>>[] = [];
     await page.goto(origin);
     await page.locator('#formalize-original').waitFor();
     await enterLean(page);
@@ -444,7 +444,7 @@ async function captureLocale(locale: keyof typeof localeLabels, density: 2 | 3) 
   }
 }
 try {
-  const captures = [];
+  const captures: Awaited<ReturnType<typeof captureLocale>>[] = [];
   for (const locale of ['zh', 'en'] as const) {
     captures.push(await captureLocale(locale, 2));
     captures.push(await captureLocale(locale, 3));

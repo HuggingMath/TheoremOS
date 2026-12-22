@@ -28,6 +28,7 @@ const runtime: ArchiveSolutionRuntime = {
     const graph = document.createElement('div');
     root.replaceChildren(navigation, graph);
     const controller = mountSolutionRoute(graph, models[active], {
+      wrapDerivation: true,
       onOpen(target) {
         let action: unknown;
         try {

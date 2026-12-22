@@ -21,7 +21,8 @@ export type TopbarProps = {
   live?: TopbarLive;
   mac: boolean;
   account?: string;
-  libraryHref?: string;
+  admin?: boolean;
+  navigation?: ReturnType<typeof researchNavigation>;
   onHistory(): void;
   onHome(): void;
   onDraft(): void;
@@ -33,7 +34,6 @@ export type TopbarProps = {
   onLocale(): void;
 };
 const tx = (zh: string, en: string) => (locale === 'en' ? en : zh);
-
 function Topbar(props: TopbarProps) {
   const { live } = props,
     connectionShown = props.connection.tone !== 'ready' && !props.connection.inNotice;
@@ -56,15 +56,12 @@ function Topbar(props: TopbarProps) {
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
-  const parameters = new URLSearchParams(location.search);
-  const linkedChat = new URL(props.libraryHref ?? 'library.html', location.href).searchParams.get('workbenchChat');
-  if (linkedChat) parameters.set('workbenchChat', linkedChat);
-  const navigation = researchNavigation(parameters.toString(), 'workbench');
+  const navigation = props.navigation ?? researchNavigation(location.search, 'workbench');
   const links = [
     { href: navigation.workspace, label: t('我的研究') },
     { href: navigation.theorems, label: t('定理') },
-    { href: navigation.people, label: t('数学家') },
-    { href: navigation.library, label: t('数学库'), library: true },
+    { href: navigation.people, label: tx('社区成员', 'Members') },
+    { href: navigation.library, label: tx('研究资源', 'Resources'), library: true },
   ];
   return (
     <>
@@ -152,7 +149,8 @@ function Topbar(props: TopbarProps) {
       </div>
       <button
         type="button"
-        class="topbar-control topbar-command"
+        class="palette-trigger topbar-control topbar-command"
+        aria-label={tx('搜索', 'Search')}
         onClick={props.onPalette}
         title={`${t('打开命令面板')} (${props.mac ? '⌘K' : 'Ctrl K'})`}
         aria-haspopup="dialog"
@@ -162,12 +160,23 @@ function Topbar(props: TopbarProps) {
         <span>{tx('搜索', 'Search')}</span>
         <kbd aria-hidden="true">{props.mac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
+      {props.admin && (
+        <a
+          href="/admin/accounts"
+          class="topbar-control account-admin-link"
+          title={tx('账号与 API 用量', 'Accounts and API usage')}
+          aria-label={tx('账号后台', 'Accounts')}
+        >
+          <Icon name="shield-check" />
+          <span>{tx('账号后台', 'Accounts')}</span>
+        </a>
+      )}
       <details
         class="navigation-menu"
         data-navigation-menu
         ref={menu}
         open={open}
-        onToggle={event => setOpen((event.currentTarget as HTMLDetailsElement).open)}
+        onToggle={event => setOpen(event.currentTarget.open)}
         onFocusOut={event => {
           if (!menu.current?.contains(event.relatedTarget as Node)) close();
         }}
@@ -179,7 +188,7 @@ function Topbar(props: TopbarProps) {
           }
         }}
       >
-        <summary data-navigation-toggle aria-controls="workbench-navigation-panel">
+        <summary data-navigation-toggle aria-controls="workbench-navigation-panel" aria-label={tx('菜单', 'Menu')}>
           <Icon name="ellipsis" />
           <span>{tx('菜单', 'Menu')}</span>
         </summary>
@@ -196,37 +205,11 @@ function Topbar(props: TopbarProps) {
             <a id="open-classics" href={classicLibraryUrl} target="_blank" rel="noopener">
               {t('经典题库')} <Icon name="arrow-up-right" />
             </a>
-            <a href="https://huggingmath.com/">{t('HuggingMath 社区')}</a>
+            <a data-huggingmath href="https://huggingmath.com/" target="_blank" rel="noopener noreferrer">
+              {t('HuggingMath 社区')}
+            </a>
           </nav>
           <div class="navigation-actions">
-            <button
-              type="button"
-              class="palette-trigger navigation-item"
-              onClick={() => choose(props.onPalette)}
-              aria-label={t('打开命令面板')}
-              title={`${t('打开命令面板')} (${props.mac ? '⌘K' : 'Ctrl K'})`}
-              aria-haspopup="dialog"
-              aria-keyshortcuts={props.mac ? 'Meta+K' : 'Control+K'}
-            >
-              <Icon name="search" />
-              <span>{tx('搜索与快捷操作', 'Search and commands')}</span>
-              <kbd>{props.mac ? '⌘K' : 'Ctrl K'}</kbd>
-            </button>
-            <button
-              type="button"
-              id="open-settings"
-              class="navigation-item"
-              title={t('研究配置')}
-              aria-haspopup="dialog"
-              disabled={props.settingsDisabled}
-              onClick={() => choose(props.onSettings)}
-            >
-              <Icon name="sliders-horizontal" />
-              <span>
-                {t('研究配置')}
-                <small id="current-model">{props.model}</small>
-              </span>
-            </button>
             <button
               type="button"
               id="open-glossary"
@@ -237,6 +220,25 @@ function Topbar(props: TopbarProps) {
             >
               <Icon name="circle-help" />
               <span>{t('术语说明')}</span>
+            </button>
+            {props.admin && (
+              <a href="/admin/accounts" class="navigation-item account-admin-link">
+                <Icon name="shield-check" />
+                <span>{tx('账号后台', 'Accounts')}</span>
+              </a>
+            )}
+            <button
+              type="button"
+              id="open-settings"
+              class="navigation-item"
+              aria-label={t('研究配置')}
+              title={props.model}
+              aria-haspopup="dialog"
+              disabled={props.settingsDisabled}
+              onClick={() => choose(props.onSettings)}
+            >
+              <Icon name="sliders-horizontal" />
+              <span>{t('研究配置')}</span>
             </button>
             <button
               type="button"
@@ -261,10 +263,7 @@ function Topbar(props: TopbarProps) {
                 onClick={() => choose(props.onAccount)}
               >
                 <Icon name="user-round" />
-                <span>
-                  {tx('账号', 'Account')}
-                  <small>{props.account}</small>
-                </span>
+                <span>{tx('账号', 'Account')}</span>
               </button>
             )}
           </div>

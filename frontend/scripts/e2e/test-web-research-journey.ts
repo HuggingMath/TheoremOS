@@ -141,7 +141,7 @@ try {
       page.on('pageerror', error => errors.push(error.message));
       // Opening the workspace during seeding can auto-select an attempt and create the read baseline early.
       const session = await page.goto(origin + '/api/session');
-      assert.ok(session?.ok());
+      assert.ok(session && session.ok());
       const owner = (await context.cookies(origin)).find(item => item.name === 'theoremos_session')!.value;
       const provider = (await session.json()).providers[0];
       const input = {

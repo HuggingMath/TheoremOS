@@ -18,7 +18,7 @@ import { leanLines } from './DetailPanel';
 import { LeanReport, base } from './AgentRoute';
 import { Elapsed, ToneMark } from './SolveProcess';
 import { Icon, Spinner } from './Icon';
-import { agentTrace, ProofMap, revealBelowHeader } from './ProofMap';
+import { agentTrace, ProofMap, type ProofMapProps, revealBelowHeader } from './ProofMap';
 import { LiveResearch } from './LiveResearch';
 import type { ResearchProgress } from '../researchTrail';
 
@@ -381,7 +381,7 @@ function Plan({
   trace: ReturnType<typeof agentTrace>;
   props: LiveWorkspaceProps;
   hidden: boolean;
-  onCheck(id: string, laneId?: string, source?: 'summary'): void;
+  onCheck: NonNullable<ProofMapProps['onCheck']>;
 }) {
   const planned = process.tasks.length > 0;
   return (

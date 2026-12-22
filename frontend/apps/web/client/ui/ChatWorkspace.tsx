@@ -1,4 +1,6 @@
 import { render } from 'preact';
+import { ReadingRoom, WorkModes, type ReadingAccess } from '../ReadingRoom';
+import { NotebookEntry } from '../NotebookEntry';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { WebConversation, WebConversationMessage, WebConversationSummary } from '../../conversationTypes';
 import type { WebFormalization } from '../../formalizationTypes';
@@ -37,7 +39,8 @@ import { DecisionSummary, usePreviousDecisionPlan } from '../decisionSummary';
 import { GuidanceOutcome } from '../guidanceOutcome';
 import type { ResearchFeedback } from '../../researchProjectTypes';
 import type { WebGuidanceRecord } from '../../collaboration';
-import { FormalizationProgress, formalizationProgress } from './FormalizationProgress';
+import { FormalizationProgress, formalizationProgress, StageTimes } from './FormalizationProgress';
+import { AttemptReview } from '../attemptReview';
 import { ThinkingProcess } from './ThinkingProcess';
 import { BackgroundReview } from '../backgroundReview';
 import { FirstResearchStart } from './FirstResearchStart';
@@ -60,6 +63,7 @@ import {
 } from '../firstResearchBudgetValidation';
 
 export type ChatThreadProps = {
+  reading?: ReadingAccess;
   conversation?: WebConversation;
   run?: WebRun;
   formalization?: WebFormalization;
@@ -415,6 +419,8 @@ function TaskMessage(props: ChatThreadProps) {
   const reviewMode = item?.reviewMode ?? run?.formalization?.reviewMode;
   const direct = reviewMode === 'direct' || item?.report?.semanticReview === 'not-performed';
   const formalProgress = item && formalizationProgress(item, props.solve?.process);
+  const assessment = item?.report ?? item?.compiled;
+  const attemptReview = assessment?.attemptReview ?? assessment?.attemptReviewStatus;
   const backgroundReview = item?.backgroundReview ?? item?.report?.backgroundReview;
   const formalizationFailed = !!item && (['error', 'exhausted'].includes(item.status) || !!item.researchError);
   const failed = run ? isFaultedRun(run) || isRejectedRun(run) : formalizationFailed;
@@ -556,6 +562,8 @@ function TaskMessage(props: ChatThreadProps) {
           {t('附 Lean 验收记录')}
         </p>
       )}
+      {attemptReview && <AttemptReview review={attemptReview} />}
+      {attemptReview && run && <h3>{tx('独立证明', 'Independent proof')}</h3>}
       <div class="research-conversation-status" data-active={active} data-accepted={accepted} data-failed={failed}>
         <div class="chat-task-status-line">
           <p class="research-conversation-state" role="status" aria-atomic="true">
@@ -581,6 +589,7 @@ function TaskMessage(props: ChatThreadProps) {
           )}
         </div>
         {!simple && metadata}
+        {active && <StageTimes item={item} run={run} />}
         {(run || !failureCode) && (!statementDecision || failed) && !detailedAcceptance && (
           <p class="research-conversation-description">{description}</p>
         )}
@@ -699,6 +708,7 @@ function TaskMessage(props: ChatThreadProps) {
           <div class="chat-result-details">
             {detailedAcceptance && <p class="research-conversation-description">{description}</p>}
             {simple && metadata}
+            {!active && <StageTimes item={item} run={run} />}
             {accepted && reviewed && run && props.answer?.document && (
               <ChatAnswerActions runId={run.id} answer={props.answer} onRetry={() => props.onAnswerRetry?.()} />
             )}
@@ -929,6 +939,9 @@ function GuidanceReceipt({
 
 function ChatThread(props: ChatThreadProps & { readingArea: HTMLElement }) {
   const { conversation, loading, error } = props;
+  const mode = new URLSearchParams(location.search).get('mode');
+  if (props.reading && (mode === 'read' || mode === 'discuss'))
+    return <ReadingRoom key={mode + props.reading.owner} mode={mode} access={props.reading} />;
   const errorNotice = error && (
     <div id="formalize-error" class="chat-error" role="alert">
       <p>{error}</p>
@@ -985,6 +998,7 @@ function ChatThread(props: ChatThreadProps & { readingArea: HTMLElement }) {
                 <span class="chat-start-rule" />
               </div>
               <h1>{t('今天想证明什么？')}</h1>
+              <WorkModes mode="solve" />
               <p class="chat-start-flow" data-chat-start-flow>
                 {t(
                   'TheoremOS 先把命题写成 Lean 陈述并核对题意，再由 Agent 团队尝试证明，最后由 Lean 独立检查结果。研究级问题可能需要数小时，可以关闭页面，稍后回来查看。',
@@ -1090,6 +1104,85 @@ export type ChatBudgets = {
   maxTotalTokens: number;
   research: { maxRunSeconds: number; maxTotalTokens: number; maxTurns: number };
 };
+type ChangeProvider = (change: { baseUrl: string } | { remove: string }) => Promise<void>;
+
+function PersonalEndpoint({ provider, change, disabled, configureKey }: {
+  provider?: WebProvider;
+  change: ChangeProvider;
+  disabled: boolean;
+  configureKey: () => void;
+}) {
+  const [mode, setMode] = useState<'view' | 'add' | 'remove'>('view');
+  const [url, setUrl] = useState('https://api.openai.com/v1');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const tx = (zh: string, en: string) => locale === 'en' ? en : zh;
+  const save = async () => {
+    if (busy || disabled) return;
+    setBusy(true);
+    setError('');
+    try {
+      if (mode === 'add') await change({ baseUrl: url.trim() });
+      else if (mode === 'remove' && provider?.custom) await change({ remove: provider.id });
+      setMode('view');
+    } catch (failure) {
+      setError(localizeText(failure instanceof Error ? failure.message : String(failure)));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div class="chat-personal-endpoint" onClick={event => event.stopPropagation()}>
+      {provider?.custom && <span class="field-note" translate={false}>{provider.baseUrl}</span>}
+      {mode === 'view' ? (
+        <div class="chat-task-actions">
+          {provider?.custom && (
+            <button type="button" class="text-button" id="chat-endpoint-key" disabled={disabled} onClick={configureKey}>
+              {tx('配置 API Key', 'Set API key')}
+            </button>
+          )}
+          <button type="button" class="text-button" id="chat-add-provider" disabled={disabled} onClick={() => setMode('add')}>
+            <Icon name="plus" />{tx('添加 OpenAI 兼容入口', 'Add OpenAI-compatible endpoint')}
+          </button>
+          {provider?.custom && (
+            <button type="button" class="text-button" disabled={disabled} onClick={() => setMode('remove')}>
+              {tx('移除', 'Remove')}
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          {mode === 'add' ? (
+            <label for="chat-custom-url">
+              Base URL · Responses API
+              <input id="chat-custom-url" type="text" inputMode="url" autoComplete="off" spellcheck={false}
+                value={url} maxLength={500} disabled={disabled || busy}
+                onInput={event => { setUrl(event.currentTarget.value); setError(''); }}
+                onKeyDown={event => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (url.trim()) void save();
+                  }
+                }} />
+              <span class="field-note">{tx('仅限可信的公网 HTTPS 地址。Key 和研究内容会发往该地址。', 'Use a trusted public HTTPS endpoint. It will receive your key and research content.')}</span>
+            </label>
+          ) : <span>{tx('移除此地址及已保存的 Key？', 'Remove this endpoint and its saved key?')}</span>}
+          {error && <div class="inline-error" role="alert">{error}</div>}
+          <div class="chat-task-actions">
+            <button type="button" id="chat-apply-provider" class="button" disabled={disabled || busy || (mode === 'add' && !url.trim())} onClick={() => void save()}>
+              {busy ? tx('处理中…', 'Saving…') : mode === 'add' ? tx('添加并使用', 'Add and use') : tx('确认移除', 'Confirm removal')}
+            </button>
+            <button type="button" class="text-button" disabled={busy} onClick={() => { setMode('view'); setError(''); }}>
+              {tx('取消', 'Cancel')}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export type ChatProvider = WebProvider & {
   defaultModel: string;
   key: 'required' | 'saved' | 'server';
@@ -1097,6 +1190,7 @@ export type ChatProvider = WebProvider & {
 };
 const chatEfforts = ['low', 'high', 'max'] as const;
 export type ChatComposerProps = {
+  notebook?: { access: ReadingAccess; scope: string; problem: string };
   home?: Pick<ChatThreadProps, 'overview' | 'startGuide' | 'onConfigure' | 'onFirstExample' | 'onSample'>;
   originalRecovery?(): void;
   problemDrafts?: ProblemDraftPanelProps;
@@ -1113,6 +1207,9 @@ export type ChatComposerProps = {
   disabled: boolean;
   hasConversation: boolean;
   newProblem: boolean;
+  shareNewChat?: boolean;
+  onShareNewChat?(enabled: boolean): void;
+  sharingOngoing?: boolean;
   sendStatus?: string;
   environment: 'standard' | 'mathlib';
   effort: WebEffort;
@@ -1127,6 +1224,7 @@ export type ChatComposerProps = {
   providerId: string;
   model: string;
   onProvider(value: string): void;
+  onCustomProvider?: ChangeProvider;
   onModel(value: string): void;
   budgets: ChatBudgets;
   budgetLimits: ChatBudgets;
@@ -1549,7 +1647,44 @@ function ChatComposer(props: ChatComposerProps) {
             </button>
           </div>
         )}
+        {props.shareNewChat !== undefined && (
+          <label class="chat-admin-access">
+            <input
+              data-chat-admin-default
+              type="checkbox"
+              checked={props.shareNewChat}
+              disabled={props.submitting}
+              onChange={event => props.onShareNewChat?.(event.currentTarget.checked)}
+            />
+            {tx(
+              '允许管理员查看原题、后续提问和回答（可在历史中撤销）',
+              'Allow admins to read this problem, follow-up questions and replies. Revoke in History.',
+            )}
+          </label>
+        )}
+        {props.sharingOngoing && (
+          <div class="chat-admin-access">
+            {tx(
+              '管理员可查看此对话及后续消息。可在历史中停止共享。',
+              'Admins can read this chat and future messages. Stop sharing in History.',
+            )}
+          </div>
+        )}
         <div class="chat-composer-toolbar">
+          {props.notebook && (
+            <NotebookEntry
+              key={props.notebook.access.owner + ':' + props.notebook.scope}
+              access={props.notebook.access}
+              context={{
+                scope: props.notebook.scope,
+                title: props.notebook.problem.split('\n')[0]?.slice(0, 96) || tx('解题手稿', 'Problem notes'),
+                problem: props.notebook.problem,
+              }}
+              input={textarea}
+              disabled={props.submitting}
+              insert={text => props.onInput([props.input.trimEnd(), text].filter(Boolean).join('\n\n'))}
+            />
+          )}
           <details
             id="chat-model-settings"
             name="chat-composer-settings"
@@ -1587,6 +1722,15 @@ function ChatComposer(props: ChatComposerProps) {
                   ))}
                 </select>
               </label>
+              {props.onCustomProvider && !modelLocked && (
+                <PersonalEndpoint
+                  key={`${props.cost?.owner}:${props.providerId}`}
+                  provider={provider}
+                  disabled={Boolean(props.keyManagement?.busy)}
+                  change={props.onCustomProvider}
+                  configureKey={configureKey}
+                />
+              )}
               <label for="formalize-model">
                 {t('模型')}
                 <input
@@ -1665,6 +1809,23 @@ function ChatComposer(props: ChatComposerProps) {
                 </button>
               </header>
               <div class="chat-connection-fields">
+                {props.onCustomProvider && !modelLocked && (
+                  <button
+                    type="button"
+                    id="chat-configure-provider"
+                    class="text-button"
+                    disabled={Boolean(props.keyManagement?.busy)}
+                    onClick={event => {
+                      event.stopPropagation();
+                      const panel = document.querySelector<HTMLDetailsElement>('#chat-model-settings');
+                      if (!panel) return;
+                      panel.open = true;
+                      panel.querySelector<HTMLSelectElement>('#formalize-provider')?.focus();
+                    }}
+                  >
+                    {tx('切换服务商或添加 OpenAI 兼容入口', 'Switch provider or add an OpenAI-compatible endpoint')}
+                  </button>
+                )}
                 <label for="formalize-key">API Key {props.keyRequired && <span>{t('（必填）')}</span>}</label>
                 <input
                   ref={keyInput}
@@ -1678,10 +1839,17 @@ function ChatComposer(props: ChatComposerProps) {
                   aria-describedby="chat-key-help"
                 />
                 <p id="chat-key-help" class="field-note">
+                  {provider?.custom && (
+                    <span class="chat-key-destination" translate={false}>
+                      {provider.baseUrl}
+                    </span>
+                  )}
                   {provider?.keyUrl ? (
                     <a href={provider.keyUrl} target="_blank" rel="noopener noreferrer">
                       {t('创建 API Key')}
                     </a>
+                  ) : provider?.custom ? (
+                    tx('使用该服务商的 Key。', 'Use a key issued by this provider.')
                   ) : (
                     t('网关 Key 请向管理员获取。')
                   )}{' '}
@@ -2167,13 +2335,15 @@ export type ChatHistoryProps = {
   onRetry?(): void;
   runs?: readonly WebRun[];
   onRename(id: string, title: string): Promise<void>;
+  onAdminShare?(id: string, updatedAt?: string): Promise<void>;
   onDelete(id: string): Promise<void>;
   records: WebFormalization[];
-  recordLimit: number;
+  recordLimit?: number;
   onDeleteRecord(id: string): Promise<void>;
   onRefreshRecords(): void;
 };
 type HistoryGroup = 'waiting' | 'running' | 'recent';
+type HistoryAction = 'rename' | 'delete' | 'record' | 'share' | 'revoke';
 function ChatHistory(props: ChatHistoryProps) {
   const { items, selectedId, onOpen, failed, onRetry } = props;
   const search = useRef<HTMLInputElement>(null);
@@ -2182,7 +2352,8 @@ function ChatHistory(props: ChatHistoryProps) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<{
     id: string;
-    action: 'rename' | 'delete' | 'record';
+    action: HistoryAction;
+    updatedAt?: string;
     title: string;
     group?: HistoryGroup;
   }>();
@@ -2228,9 +2399,9 @@ function ChatHistory(props: ChatHistoryProps) {
   useLayoutEffect(() => {
     editForm.current?.querySelector<HTMLElement>('[data-chat-title], [data-chat-history-cancel]')?.focus();
   }, [editing?.id, editing?.action]);
-  const edit = (id: string, action: 'rename' | 'delete' | 'record', title: string, trigger?: HTMLElement) => {
+  const edit = (id: string, action: HistoryAction, title: string, trigger?: HTMLElement, updatedAt?: string) => {
     editTrigger.current = trigger;
-    setEditing({ id, action, title, group: action === 'record' ? undefined : groupFor(id) });
+    setEditing({ id, action, title, updatedAt, group: action === 'record' ? undefined : groupFor(id) });
     setError('');
     setNotice('');
   };
@@ -2260,7 +2431,10 @@ function ChatHistory(props: ChatHistoryProps) {
     try {
       if (editing.action === 'rename') await props.onRename(editing.id, editing.title);
       else if (editing.action === 'delete') await props.onDelete(editing.id);
-      else {
+      else if (editing.action === 'share' || editing.action === 'revoke') {
+        if (!props.onAdminShare) return;
+        await props.onAdminShare(editing.id, editing.action === 'share' ? editing.updatedAt : undefined);
+      } else {
         await props.onDeleteRecord(editing.id);
         setNotice(t('题目记录已删除，对话仍保留。'));
       }
@@ -2299,6 +2473,10 @@ function ChatHistory(props: ChatHistoryProps) {
               onInput={event => setEditing({ ...editing, title: event.currentTarget.value })}
             />
           </label>
+        ) : editing.action === 'share' ? (
+          <p>{t('允许管理员查看这段对话中已有的原题、提问和回答？后续消息不会共享。请先检查是否包含敏感内容。')}</p>
+        ) : editing.action === 'revoke' ? (
+          <p>{t('停止共享后，管理员将无法再次打开这段对话。')}</p>
         ) : (
           <p>
             {editing.action === 'delete'
@@ -2308,7 +2486,15 @@ function ChatHistory(props: ChatHistoryProps) {
         )}
         <div>
           <button type="submit" class="button" data-chat-history-confirm disabled={busy || !editing.title.trim()}>
-            {busy ? t('正在处理…') : editing.action === 'rename' ? t('保存') : t('确认删除')}
+            {busy
+              ? t('正在处理…')
+              : editing.action === 'rename'
+                ? t('保存')
+                : editing.action === 'share'
+                  ? t('确认共享')
+                  : editing.action === 'revoke'
+                    ? t('停止共享')
+                    : t('确认删除')}
           </button>
           <button type="button" class="text-button" data-chat-history-cancel disabled={busy} onClick={finishEdit}>
             {t('取消')}
@@ -2342,10 +2528,10 @@ function ChatHistory(props: ChatHistoryProps) {
             ? t('研究未完成')
             : t('形式化未完成')
           : undefined;
-      const chooseAction = (event: Event, action: 'rename' | 'delete') => {
+      const chooseAction = (event: Event, action: HistoryAction) => {
         const menu = (event.currentTarget as HTMLElement).closest('details');
         if (menu) menu.open = false;
-        edit(item.id, action, item.title, menu?.querySelector('summary') ?? undefined);
+        edit(item.id, action, item.title, menu?.querySelector('summary') ?? undefined, item.updatedAt);
       };
       return (
         <div key={item.id} class="chat-history-row" data-chat-row={item.id}>
@@ -2364,6 +2550,11 @@ function ChatHistory(props: ChatHistoryProps) {
               <span class="chat-history-title" translate={false}>
                 <Rich text={item.title} />
               </span>
+              {item.adminSharedAt && (
+                <span class="chat-history-status" title={new Date(item.adminSharedAt).toLocaleString()}>
+                  {item.adminShareOngoing ? t('持续共享给管理员') : t('已共享给管理员。')}
+                </span>
+              )}
               {decision ? (
                 <span class="chat-history-status" data-chat-awaiting>
                   {decision}
@@ -2409,6 +2600,18 @@ function ChatHistory(props: ChatHistoryProps) {
                 <Icon name="square-pen" />
                 {t('重命名对话')}
               </button>
+              {props.onAdminShare && (
+                <button
+                  type="button"
+                  class="run-menu-item"
+                  data-chat-admin-share
+                  disabled={busy || (item.answering && !item.adminSharedAt)}
+                  onClick={event => chooseAction(event, item.adminSharedAt ? 'revoke' : 'share')}
+                >
+                  <Icon name="share-2" />
+                  {item.adminSharedAt ? t('停止共享给管理员') : t('共享给管理员')}
+                </button>
+              )}
               <button
                 type="button"
                 class="run-menu-item danger"
@@ -2491,11 +2694,9 @@ function ChatHistory(props: ChatHistoryProps) {
       >
         <summary>
           {t('管理题目记录')}
-          <span>
-            {props.records.length} / {props.recordLimit}
-          </span>
+          <span>{props.recordLimit ? `${props.records.length} / ${props.recordLimit}` : props.records.length}</span>
         </summary>
-        <p class="chat-history-empty">{t('记录满后可在这里清理。有研究使用的题目，需要先删除关联研究。')}</p>
+        <p class="chat-history-empty">{t('删除题目前，请先删除关联的研究。')}</p>
         {props.records.map(item => (
           <div class="chat-problem-record" key={item.id} data-chat-record={item.id}>
             <a

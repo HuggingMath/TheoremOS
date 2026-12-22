@@ -1041,7 +1041,7 @@ try {
   });
   const provenance = await page.locator('.explain-provenance .explain-facts').textContent();
   assert.ok(
-    provenance.includes('72/73') && !provenance.includes('重复出现的引用片段'),
+    provenance?.includes('72/73') && !provenance.includes('重复出现的引用片段'),
     `the review details count explained proof lines: ${provenance}`,
   );
   mark(

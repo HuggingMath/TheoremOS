@@ -1223,7 +1223,6 @@ textarea.expanded-source:focus-visible{outline-width:1px;outline-offset:-1px}
   .connection-status{font-size:0;padding-inline:4px;gap:0}
   .status-dot{width:5px;height:5px}
   .topbar-actions{gap:1px}
-  .topbar .palette-trigger{width:30px;height:32px}
   .mobile-switch{padding-inline:18px;gap:26px}
   .composer-heading{padding-inline:17px}
   .composer-heading h1{font-size:var(--text-sm)}
@@ -2252,7 +2251,6 @@ body.share-page{height:auto;min-height:100dvh;overflow:visible}
 .glossary-content .term-detail{margin-top:3px;color:var(--gray-500)}
 .term-heading{display:inline-flex;align-items:center;gap:2px;min-width:0}
 /* Phone top bars have no room; the search button (command palette), the welcome link and every term tip still open the glossary. */
-@media(max-width:560px){#open-glossary{display:none}}
 /* Language switch: names the other language; below 760px only the icon shows and the label stays the accessible name. */
 .topbar-locale{display:inline-flex;align-items:center;gap:6px;height:32px;flex-shrink:0;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--gray-600);font-size:var(--text-xs);white-space:nowrap}
 .topbar-locale:hover{background:var(--gray-100);color:var(--gray-800)}
@@ -3605,8 +3603,15 @@ button.formal-lean{vertical-align:top}
 .topbar-command svg{width:14px;height:14px;flex-shrink:0;color:var(--gray-500)}
 .topbar-command kbd{margin-left:4px;font-size:11px;color:var(--gray-500)}
 .navigation-menu{position:relative;flex-shrink:0;margin-left:auto}
-@media(min-width:901px){.topbar-command+.navigation-menu{margin-left:0}}
-@media(max-width:900px){.topbar-command{display:none}}
+.topbar-command+.navigation-menu,.account-admin-link+.navigation-menu{margin-left:0}
+@media(min-width:701px){#topbar .navigation-panel .account-admin-link{display:none}}
+@media(max-width:700px){#topbar>.account-admin-link{display:none}}
+@media(max-width:900px){
+  .topbar-command{justify-content:center;min-width:36px;padding-inline:8px;background:transparent;border-color:transparent}
+  .topbar-command :is(span,kbd){display:none}
+  .topbar-command svg{width:16px;height:16px}
+}
+@media(max-width:480px){#topbar .navigation-menu>summary>span{display:none}}
 .navigation-menu>summary{list-style:none;cursor:pointer;user-select:none}
 .navigation-menu>summary::-webkit-details-marker{display:none}
 .navigation-menu[open]>summary{background:var(--gray-100);color:var(--ink)}
@@ -3614,13 +3619,15 @@ button.formal-lean{vertical-align:top}
 .navigation-links,.navigation-actions{display:grid;gap:2px;margin:0;min-width:0}
 .navigation-links a,.navigation-panel .navigation-item{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:auto;min-height:40px;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:var(--gray-700);font-size:13px;line-height:1.5;text-align:left;white-space:normal;text-decoration:none}
 .navigation-links a:hover,.navigation-panel .navigation-item:hover:not(:disabled){background:var(--gray-100);color:var(--ink)}
-.navigation-links a>svg{margin-left:auto;width:14px;height:14px}
+#workbench-navigation-panel{width:min(224px,calc(100vw - 24px))}
+#workbench-navigation-panel .navigation-links a>svg{margin-left:auto;width:14px;height:14px;color:var(--muted)}
+#topbar #open-glossary{display:flex}
+@media(min-width:601px){
+  #workbench-navigation-panel :is(a,button){min-height:36px;padding-block:7px}
+}
 .navigation-actions{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 .navigation-item>span{flex:1;min-width:0}
-.navigation-item small{display:block;margin-top:2px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
-.navigation-item kbd{flex-shrink:0;margin-left:auto;font-size:11px}
 .navigation-current{min-width:0;max-width:230px;padding:0 10px;border-left:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
-#topbar #open-glossary{display:flex}
 .navigation-panel :is(button,a):focus-visible{outline-offset:-2px}
 @media(max-width:600px){
   #topbar,.research-page .topbar.simple-topbar{gap:6px;padding:7px 10px}

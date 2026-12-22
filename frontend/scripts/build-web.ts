@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+/// <reference types="bun-types/html-rewriter" />
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,6 +87,10 @@ await bundle(['theme', 'explain', 'math'], output);
 await bundle(['formalization'], reports);
 await bundle(['paper'], output);
 assets('stage');
+// PDF.js runs only on the local import path. Its module worker must be served from this origin.
+fs.copyFileSync(path.join(root, 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs'), path.join(output, 'assets/pdf.worker.js'));
+fs.copyFileSync(path.join(root, 'node_modules/pdfjs-dist/LICENSE'), path.join(output, 'assets/licenses/pdfjs.txt'));
+fs.copyFileSync(path.join(root, 'apps/web/client/reading.css'), path.join(output, 'reading.css'));
 // Localize the initial document before the asset tool hashes and compresses it.
 async function englishPage(markup: string) {
   let text = '';
@@ -122,6 +127,11 @@ for (const page of ['login', 'terms', 'privacy']) {
 }
 const classics = await buildWorkbenchClassics(root, output);
 assets('finish');
+// Only the authenticated page handler serves the template. The public static responder rejects its extension.
+for (const ext of ['html', 'css', 'js']) {
+  const name = 'admin-accounts.' + ext;
+  fs.copyFileSync(path.join(root, 'apps/web/client', name), path.join(output, ext === 'html' ? 'admin-accounts.template' : name));
+}
 fs.writeFileSync(path.join(output, '..', 'community-assets.sha256'), communityAssets(output));
 console.log(
   `Built research workbench in out/web, ${classics} shared classic solutions, and report pages in out/web-report`,

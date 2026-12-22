@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { WebFormalization, WebFormalizationActivity } from '../apps/web/formalizationTypes';
 import type { WebFormalizationReport } from '../apps/web/shared';
 import { buildSolveProcess } from '../apps/web/client/solveProcess';
-import { formalizationProgress } from '../apps/web/client/ui/FormalizationProgress';
+import { formalizationProgress, stageTimes } from '../apps/web/client/ui/FormalizationProgress';
 
 const at = '2026-11-09T04:00:00Z';
 const item = (
@@ -45,6 +45,19 @@ const activeStep = (value: ReturnType<typeof progress>) =>
   value.steps.filter(step => step.tone === 'active').map(step => step.id);
 
 describe('formalization progress overview', () => {
+  it('adds retries to the active stage, freezes completed durations and leaves old records untimed', () => {
+    const current = item('generating', {
+      progress: { phase: 'generating', startedAt: at, elapsedMs: { generating: 600_000, compiling: 30_000 } },
+    });
+    const end = Date.parse(at) + 600_000;
+    const times = stageTimes(current, undefined, end);
+    expect(times.map(stage => stage.elapsed)).toEqual([1_200_000, 30_000]);
+    current.status = 'cancelled';
+    current.finishedAt = new Date(end).toISOString();
+    expect(stageTimes(current, undefined, end + 60_000)).toEqual(times);
+    expect(stageTimes(item('generating'))).toEqual([]);
+  });
+
   it('shows one current step from recorded phases without invented code or completion', () => {
     for (const [phase, step] of [
       ['queued', 'prepare'],

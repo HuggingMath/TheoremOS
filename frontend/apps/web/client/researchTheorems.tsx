@@ -100,11 +100,7 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
     selected ? `${base}/theorems/${enc(selected)}` : undefined,
     8000,
   );
-  const emptyResearchDirectory =
-    !selected &&
-    !creating &&
-    collection === 'research' &&
-    Boolean(directory.data && !directory.data.items.length && !query && !field && offset === 0);
+  const startCollaboration = tx('发起协作', 'Start a collaboration');
   const browse = new URLSearchParams({ collection });
   if (collection === 'solved' && sort !== 'newest') browse.set('sort', sort);
   if (query) browse.set('q', query);
@@ -132,41 +128,35 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
     <>
       <div class="research-heading research-theorem-heading">
         <div>
-          <span class="research-eyebrow">TheoremOS / Theorems</span>
-          <h1>{creating ? tx('新建定理', 'New theorem') : (detail.data?.item.title ?? tx('定理', 'Theorems'))}</h1>
-          <p>
-            {creating
-              ? tx('先描述你要研究的问题，再添加原题陈述。', 'Describe your research question, then add its statement.')
-              : selected
-                ? tx(
-                    '阅读原题，查看研究进展，参与讨论。',
-                    'Read the statement, follow research progress and join the discussion.',
-                  )
-                : tx(
-                    '从题目到证明，阅读每一步解题过程。',
-                    'From statement to proof. Explore how each problem was solved.',
-                  )}
-          </p>
+          <h1>{creating ? startCollaboration : (detail.data?.item.title ?? tx('定理', 'Theorems'))}</h1>
+          {creating && (
+            <p>
+              {tx(
+                '将可见范围设为「公开」，题目就会出现在 HuggingMath 的「开放问题」中。',
+                'Choose Public to list this question under Open problems on HuggingMath.',
+              )}
+            </p>
+          )}
         </div>
         <div class="research-heading-actions">
           {context.session.authenticated ? (
-            selected ? (
+            selected && !creating ? (
               <a class="button button-primary" href={createHref}>
-                {tx('新建定理', 'New theorem')}
+                {startCollaboration}
               </a>
             ) : (
               <button
-                class={emptyResearchDirectory ? 'button' : 'button button-primary'}
+                class="button button-primary"
                 type="button"
                 aria-expanded={creating}
                 onClick={() => create(!creating)}
               >
-                {creating ? tx('返回定理目录', 'Back to theorems') : tx('新建定理', 'New theorem')}
+                {creating ? tx('返回定理目录', 'Back to theorems') : startCollaboration}
               </button>
             )
           ) : (
             <a class="button" href={loginHref(createHref)}>
-              {tx('登录后创建定理', 'Sign in to create a theorem')}
+              {tx('登录后发起协作', 'Sign in to start a collaboration')}
             </a>
           )}
         </div>
@@ -192,7 +182,7 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
                 aria-pressed={collection === value}
                 onClick={() => changeCollection(value)}
               >
-                {value === 'solved' ? tx('已解决题目', 'Solved problems') : tx('研究项目', 'Research projects')}
+                {value === 'solved' ? tx('已有解答', 'Solutions') : tx('协作空间', 'Project workspace')}
               </button>
             ))}
           </nav>
@@ -359,27 +349,8 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
               <Empty>
                 {query || field
                   ? tx('暂无匹配的定理。试试其他关键词或领域。', 'No matching theorems. Try another keyword or field.')
-                  : tx(
-                      '这里还没有定理。可以创建一个研究题目，邀请同行参与。',
-                      'No theorems yet. Create a research question and invite others to join.',
-                    )}
+                  : tx('暂无协作。发起一个问题，邀请同行一起研究。', 'No collaborations yet. Start one to invite others.')}
               </Empty>
-            )}
-            {directory.data && !directory.data.items.length && !query && !field && offset === 0 && (
-              <div class="research-actions" data-theorem-empty-actions>
-                {context.session.authenticated ? (
-                  <button class="button button-primary" type="button" onClick={() => create(true)}>
-                    {tx('新建定理', 'New theorem')}
-                  </button>
-                ) : (
-                  <a class="button" href={loginHref(createHref)}>
-                    {tx('登录后创建定理', 'Sign in to create a theorem')}
-                  </a>
-                )}
-                <button class="button" type="button" onClick={() => changeCollection('solved')}>
-                  {tx('先看已解决题目', 'Browse solved problems')}
-                </button>
-              </div>
             )}
             <div class="research-actions">
               {offset > 0 && (

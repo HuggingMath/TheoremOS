@@ -307,9 +307,8 @@ try {
   assert.equal((seedCheck as any).timedOut, false);
   const now = new Date().toISOString(),
     source = proof.replace('by simp', 'by sorry');
-  const input: WebRunInput = {
+  const input = {
     providerId: provider.id,
-    apiKey: keys.research!,
     model: 'deepseek-flash',
     effort: 'max',
     environment: 'mathlib',
@@ -320,7 +319,7 @@ try {
     maxTotalTokens: 10_000,
     workers: 1,
     coordination: 'cooperative',
-  };
+  } satisfies Omit<WebRunInput, 'apiKey'>;
   const seed: WebRun = {
     ...input,
     id: crypto.randomUUID(),
@@ -338,12 +337,11 @@ try {
       report: { fixture: 'seeded-after-independent-lean-check', notResearchAcceptanceEvidence: true },
     },
   };
-  delete (seed as unknown as Record<string, unknown>).apiKey;
   collecting = true;
   collector = collect();
   for (const index of [0, 1]) {
     const owner = `capacity-${stamp}-${index}`;
-    const run = service.jobs.create(owner, input, provider);
+    const run = service.jobs.create(owner, { ...input, apiKey: keys.research! }, provider);
     jobs.push({ kind: 'research', owner, id: run.id });
     const formalization = service.formalizations.create(
       owner,

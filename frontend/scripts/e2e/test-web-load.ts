@@ -134,7 +134,7 @@ try {
     console.log('Load budget checks passed');
 
     const versionedApp = first.resources.find(item => /^\/app\.[a-f0-9]{16}\.js$/u.test(item.path));
-    assert.ok(versionedApp?.cache.includes('immutable'), 'The workbench starts from a cacheable, versioned entry');
+    assert.ok(versionedApp && versionedApp.cache.includes('immutable'), 'The workbench starts from a cacheable, versioned entry');
     assert.ok(
       first.resources.some(item => /^\/app\.[a-f0-9]{16}\.css$/u.test(item.path) && item.cache.includes('immutable')),
       'The workbench loads its matching stylesheet',

@@ -197,7 +197,7 @@ async function fit() {
   );
   assert.deepEqual(await audit(page), []);
 }
-const labels = ['工作台', '我的研究', '定理', '数学家', '数学库'];
+const labels = ['工作台', '我的研究', '定理', '社区成员', '研究资源'];
 async function navigation() {
   const menu = page.locator('[data-navigation-menu]');
   if (!(await menu.evaluate((element: HTMLDetailsElement) => element.open)))
@@ -309,7 +309,10 @@ try {
         assert.equal(url.origin, origin);
         assert.equal(url.searchParams.get(link.text === '工作台' ? 'chat' : 'workbenchChat'), chatId);
       }
-      if (destination === 'theorems') {
+      if (destination === 'workspace') {
+        const community = nav.locator('[data-huggingmath]');
+        assert.equal(await community.getAttribute('target'), '_blank');
+        assert.equal(await community.getAttribute('rel'), 'noopener noreferrer');
         await fit();
         await screenshot(`workbench-navigation-${width}.png`);
       }
@@ -320,15 +323,19 @@ try {
       );
       const shared = page.locator('.research-nav');
       await shared.waitFor({ timeout: 0 });
-      const currentLabel = { workspace: '我的研究', theorems: '定理', people: '数学家', library: '数学库' }[
+      const currentLabel = { workspace: '我的研究', theorems: '定理', people: '社区成员', library: '研究资源' }[
         destination
       ];
       assert.equal(await page.locator('[data-navigation-current]').innerText(), currentLabel);
       const otherPages = await navigation();
-      assert.deepEqual(await otherPages.locator('a').allTextContents(), [
-        ...labels.slice(1).filter(label => label !== currentLabel),
-        '帮助',
-      ]);
+      const expected =
+        destination === 'workspace'
+          ? ['HuggingMath', '帮助']
+          : [...labels.slice(1).filter(label => label !== currentLabel), '帮助'];
+      assert.deepEqual(
+        (await otherPages.locator('a').allTextContents()).map(label => label.trim()),
+        expected,
+      );
       for (const link of [
         ...(await shared
           .locator('a')
@@ -341,7 +348,12 @@ try {
             nodes.map(node => ({ text: node.textContent, href: (node as HTMLAnchorElement).href })),
           )),
       ]) {
+        if (link.text?.trim() === 'HuggingMath') {
+          assert.equal(link.href, 'https://huggingmath.com/?lang=zh');
+          continue;
+        }
         const url = new URL(link.href);
+        assert.equal(url.origin, origin);
         assert.equal(url.searchParams.get(link.text === '工作台' ? 'chat' : 'workbenchChat'), chatId);
       }
       await fit();
@@ -464,7 +476,7 @@ try {
   await page.route('**/api/research/people?*', route => route.fulfill({ json: { items: [], fields: [], total: 0 } }));
   await page.goto(`${origin}/people.html?workbenchChat=${chatId}&workbenchRun=${sourceRun}`, { timeout: 0 });
   await page
-    .getByText('还没有公开的数学家资料。完善并公开你的资料，让同行找到你。', { exact: true })
+    .getByText('还没有成员公开个人资料。完善并公开你的资料，让同行找到你。', { exact: true })
     .waitFor({ timeout: 0 });
   assert.equal(await page.locator('[data-people-reset]').count(), 0);
   await page.locator('[data-people-empty]').getByRole('link', { name: '完善我的资料', exact: true }).click();

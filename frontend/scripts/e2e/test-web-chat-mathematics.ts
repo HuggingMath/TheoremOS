@@ -18,7 +18,7 @@ import type { WebExplanation, WebExplanationDocument, WebExplanationOverview, We
 import { proofOutline } from '../../apps/web/verificationKit';
 import { audit } from './web-a11y';
 import { freePort, preferFullCollaboration } from './web-scenario';
-import { clickWorkbenchAction, openChatResultDetails, openNavigationMenu } from './web-ui-controls';
+import { clickWorkbenchAction, openChatResultDetails, openNavigationMenu, workbenchCommand } from './web-ui-controls';
 
 const root = path.resolve(import.meta.dirname, '../..'),
   output = process.env.THEOREMOS_TEST_OUTPUT ?? path.join(root, 'out/web-chat-mathematics');
@@ -462,8 +462,8 @@ async function screenshot(page: Page, name: string) {
 }
 async function visibleNavigation(page: Page, language: 'zh' | 'en') {
   const labels = language === 'en'
-    ? ['My research', 'Theorem', 'Mathematicians', 'Library', 'Research community', 'HuggingMath community']
-    : ['我的研究', '定理', '数学家', '数学库', '研究社区', 'HuggingMath 社区'];
+    ? ['My research', 'Theorem', 'Members', 'Resources', 'Research community', 'HuggingMath community']
+    : ['我的研究', '定理', '社区成员', '研究资源', '研究社区', 'HuggingMath 社区'];
   await openNavigationMenu(page);
   const links = page.locator('#topbar .research-space-links a:not(#open-classics)');
   assert.deepEqual((await links.allTextContents()).map(label => label.trim()), labels);
@@ -1250,9 +1250,7 @@ try {
     mark(
       `${width}: editing a historical problem preserves the home draft and the separate edit through reload and browser Back`,
     );
-    await openNavigationMenu(page);
-    const libraryLink = page.locator('#topbar a[data-workbench-library]');
-    await libraryLink.click();
+    await (await workbenchCommand(page, 'library')).click();
     await page.locator('.research-page .topbar').waitFor({ timeout: 15_000 });
     assert.equal(new URL(page.url()).searchParams.get('workbenchEdit'), conversations[0].id);
     const editReturn = page.locator('.topbar a').filter({ hasText: '工作台' });
