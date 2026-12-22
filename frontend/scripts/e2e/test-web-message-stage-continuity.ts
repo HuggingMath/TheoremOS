@@ -263,6 +263,60 @@ try {
     assert.equal(annotationItem.category, 'reply');
     assert.ok(inbox.items.some(item => item.kind === 'update' && item.category === 'progress'));
     assert.equal(inbox.pending, inbox.counts.decision + inbox.counts.reply);
+    // Later annotations put the original reply below the fold in both viewports.
+    for (let index = 0; index < 10; index++) {
+      await http(peer, 'POST', notesPath, {
+        requestId: crypto.randomUUID(),
+        target: { observationRef: notes.context.target.observationRef, taskRef: notes.context.target.taskRef },
+        anchor: annotation.anchor,
+        text: `Additional question about the derivation (${index + 1}).`,
+      });
+    }
+    phase = `unread-list-return-${language}-${width}`;
+    await owner.goto(origin + '/workspace.html?tab=inbox');
+    const inboxList = owner.locator('[data-collaboration-inbox]');
+    const otherViews = inboxList.getByRole('combobox');
+    await otherViews.selectOption('unread');
+    const unreadRows = inboxList.locator('[data-inbox-item]');
+    const subject = unreadRows.filter({ hasText: 'Additional question about the derivation' }).nth(7);
+    await subject.waitFor();
+    const subjectId = await subject.getAttribute('data-inbox-item');
+    assert.ok(subjectId);
+    const nextId = await subject.evaluate(row => row.nextElementSibling?.getAttribute('data-inbox-item'));
+    assert.ok(nextId);
+    const unreadCount = await unreadRows.count();
+    const subjectLink = subject.getByRole('link', {
+      name: language === 'zh' ? '打开并继续' : 'Open and continue',
+      exact: true,
+    });
+    await subjectLink.scrollIntoViewIfNeeded();
+    const unreadScrollBefore = await owner.evaluate(() => window.scrollY);
+    assert.ok(unreadScrollBefore > 0);
+    await subjectLink.click();
+    await owner.locator('[data-inline-drawer][open]').waitFor();
+    await owner.goBack();
+    const neighbor = inboxList.locator(`[data-inbox-item="${nextId}"]`);
+    await neighbor.waitFor();
+    assert.equal(await otherViews.inputValue(), 'unread');
+    assert.equal(await inboxList.locator(`[data-inbox-item="${subjectId}"]`).count(), 0);
+    assert.equal(await unreadRows.count(), unreadCount - 1);
+    await owner.waitForFunction(y => Math.abs(window.scrollY - y) <= 8, unreadScrollBefore, { timeout: 5000 });
+    const unreadScrollAfter = await owner.evaluate(() => window.scrollY);
+    assert.ok(
+      await neighbor.evaluate(
+        row => row.getBoundingClientRect().bottom > 0 && row.getBoundingClientRect().top < innerHeight,
+      ),
+    );
+    checks.push({
+      language,
+      width,
+      scenario: 'unread-list-return',
+      unreadCount,
+      remaining: unreadCount - 1,
+      unreadScrollBefore,
+      unreadScrollAfter,
+    });
+
     await owner.goto(origin + '/workspace.html?tab=inbox&inbox=reply#collaboration-inbox');
     const center = owner.locator('[data-collaboration-inbox]');
     await center.locator(`[data-inbox-item="${annotationItem.id}"]`).waitFor();
@@ -270,14 +324,38 @@ try {
     assert.equal(await center.locator(`[data-inbox-item="${annotationItem.id}"]`).count(), 0);
     assert.doesNotMatch(await center.innerText(), /提出讨论建议/);
     await center.locator('[data-inbox-filter="reply"]').click();
-    await center
-      .locator(`[data-inbox-item="${annotationItem.id}"]`)
-      .getByRole('link', { name: language === 'zh' ? '打开并继续' : 'Open and continue', exact: true })
-      .click();
+    const message = center.locator(`[data-inbox-item="${annotationItem.id}"]`);
+    const openMessage = message.getByRole('link', {
+      name: language === 'zh' ? '打开并继续' : 'Open and continue',
+      exact: true,
+    });
+    await openMessage.scrollIntoViewIfNeeded();
+    const listUrl = owner.url();
+    const messagePosition = () =>
+      openMessage.evaluate(link => ({ top: link.getBoundingClientRect().top, scroll: window.scrollY }));
+    const beforeReturn = await messagePosition();
+    assert.ok(beforeReturn.scroll > 0, 'The return scenario must start from a scrolled inbox');
+    await openMessage.click();
     await owner.locator('[data-inline-drawer][open]').waitFor();
     const thread = owner.locator(`[data-annotation-thread="${annotation.id}"]`);
     await thread.waitFor();
     assert.equal(new URL(owner.url()).searchParams.get('annotation'), annotation.id);
+    await owner.goBack();
+    await owner.waitForURL(listUrl);
+    await openMessage.waitFor();
+    await owner.evaluate(() =>
+      document.fonts.ready.then(
+        () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      ),
+    );
+    const afterReturn = await messagePosition();
+    assert.equal(new URL(owner.url()).searchParams.get('inbox'), 'reply');
+    assert.ok(
+      Math.abs(afterReturn.top - beforeReturn.top) <= 8,
+      `Message moved on Back: ${JSON.stringify({ beforeReturn, afterReturn })}`,
+    );
+    await openMessage.click();
+    await thread.waitFor();
     await thread
       .getByLabel(language === 'zh' ? '回应这条批注' : 'Reply to this comment', { exact: true })
       .fill('The substitution uses the equality obtained in this reduction.');
@@ -360,6 +438,8 @@ try {
       width,
       progressExcludedFromPending: true,
       annotationReplyLocated: true,
+      beforeReturn,
+      afterReturn,
       resolvedMovesToProgress: true,
       unifiedRead: true,
       personalStagePrivate: true,

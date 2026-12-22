@@ -9,6 +9,7 @@ import { buildWorkbenchClassics } from './build-workbench-classics';
 import { communityAssets } from './community-assets';
 import { bundleSources, scanBundle } from './web-i18n';
 import { en } from '../apps/web/i18n/en';
+import { localResultsFile, localResultsText } from '../apps/web/client/localProofs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(root, 'out/web');
@@ -126,6 +127,7 @@ for (const page of ['login', 'terms', 'privacy']) {
   fs.writeFileSync(path.join(output, `${page}.en.html`), await englishPage(markup));
 }
 const classics = await buildWorkbenchClassics(root, output);
+fs.writeFileSync(path.join(output, localResultsFile), localResultsText());
 assets('finish');
 // Only the authenticated page handler serves the template. The public static responder rejects its extension.
 for (const ext of ['html', 'css', 'js']) {

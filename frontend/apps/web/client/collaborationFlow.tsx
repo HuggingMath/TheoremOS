@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { researchContextHref } from '../shared';
 import { withPeopleReturn } from './researchPeopleReturn';
 import type {
@@ -124,7 +124,28 @@ export function CollaborationInbox({
     locked = useRef(false),
     generation = useRef(0),
     owner = useRef(context.session.researcherId);
+  const inbox = useRef<HTMLElement>(null);
+  const returnPosition = useRef(history.state?.collaborationInboxReturn);
   owner.current = context.session.researcherId;
+  useLayoutEffect(() => {
+    const saved = returnPosition.current;
+    if (!data || !saved || saved.owner !== owner.current || saved.url !== location.href) return;
+    returnPosition.current = undefined;
+    const state = { ...history.state };
+    delete state.collaborationInboxReturn;
+    history.replaceState(state, '');
+    const section = inbox.current;
+    void document.fonts.ready.then(() =>
+      requestAnimationFrame(() => {
+        if (!section?.isConnected || saved.owner !== owner.current || saved.url !== location.href) return;
+        const link = section.querySelector<HTMLElement>(
+          `[data-inbox-item="${CSS.escape(saved.id)}"] .research-actions a`,
+        );
+        if (link) window.scrollBy({ top: link.getBoundingClientRect().top - saved.top, behavior: 'instant' });
+        else window.scrollTo({ top: saved.scroll, behavior: 'instant' });
+      }),
+    );
+  }, [data]);
   useEffect(() => {
     generation.current++;
     pending.current = undefined;
@@ -218,6 +239,7 @@ export function CollaborationInbox({
   return (
     <section
       class="collaboration-inbox"
+      ref={inbox}
       id="collaboration-inbox"
       data-collaboration-inbox
       aria-label={tx('个人处理中心', 'Personal inbox')}
@@ -362,9 +384,20 @@ export function CollaborationInbox({
                   onClick={event => {
                     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                     event.preventDefault();
+                    const url = new URL(location.href);
+                    url.searchParams.set('inbox', filter);
+                    const position = {
+                      owner: self,
+                      url: url.href,
+                      id: item.id,
+                      top: event.currentTarget.getBoundingClientRect().top,
+                      scroll: window.scrollY,
+                    };
                     void write(`${base}/collaboration/inbox/${enc(item.id)}`, { action: 'read' }, item.id).then(
                       saved => {
-                        if (saved) location.assign(href);
+                        if (!saved) return;
+                        history.replaceState({ ...history.state, collaborationInboxReturn: position }, '', url);
+                        location.assign(href);
                       },
                     );
                   }}

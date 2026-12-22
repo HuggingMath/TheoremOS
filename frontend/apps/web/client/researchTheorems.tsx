@@ -20,6 +20,7 @@ import { taskFeedbackAnnotations } from './researchFeedbackModel';
 import { ProjectPlanApproval } from './researchPlanApproval';
 import { CollaborationIssues, CollaborationMembership, CollaborationTaskWorkspace } from './collaborationFlow';
 import { BookmarkControl } from './researchCollections';
+import { ProjectStar } from './ProjectStar';
 import { OpenAIProblems, type ProblemSort } from './researchOpenAIProblems';
 import { projectProblemDraftHref } from './researchProblemDraft';
 import { webDraftOwner } from './ownedDrafts';
@@ -108,6 +109,7 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
   if (offset) browse.set('offset', String(offset));
   const browseHref = researchContextHref(`theorems.html${browse.size ? `?${browse}` : ''}`, location.search);
   const peopleReturn = readPeopleReturn(location.search);
+  const repositoryReturn = peopleReturn?.endsWith('#research-projects') ? peopleReturn : undefined;
   const createHref = `${browseHref}${browse.size ? '&' : '?'}create=1${addResearcher ? `&addResearcher=${enc(addResearcher)}` : ''}`;
   useEffect(() => {
     const next = new URL(location.href);
@@ -128,7 +130,13 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
     <>
       <div class="research-heading research-theorem-heading">
         <div>
-          <h1>{creating ? startCollaboration : (detail.data?.item.title ?? tx('定理', 'Theorems'))}</h1>
+          <h1>
+            {creating
+              ? repositoryReturn
+                ? tx('新建仓库', 'New repository')
+                : startCollaboration
+              : (detail.data?.item.title ?? tx('定理', 'Theorems'))}
+          </h1>
           {creating && (
             <p>
               {tx(
@@ -139,7 +147,11 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
           )}
         </div>
         <div class="research-heading-actions">
-          {context.session.authenticated ? (
+          {creating && repositoryReturn ? (
+            <a class="button" href={repositoryReturn}>
+              {tx('返回仓库', 'Back to repositories')}
+            </a>
+          ) : context.session.authenticated ? (
             selected && !creating ? (
               <a class="button button-primary" href={createHref}>
                 {startCollaboration}
@@ -164,7 +176,7 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
       {creatorMounted && (
         <div hidden={!creating}>
           <Panel title={tx('研究题目', 'Research question')}>
-            <CreateProject addResearcher={addResearcher} />
+            <CreateProject addResearcher={addResearcher} repositoryReturn={repositoryReturn} />
           </Panel>
         </div>
       )}
@@ -195,7 +207,9 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
                   <a data-research-people-return href={peopleReturn}>
                     {peopleReturn.endsWith('#research-contributions')
                       ? tx('返回贡献记录', 'Back to contributions')
-                      : tx('返回更新列表', 'Back to updates')}
+                      : /#(research-projects|overview|stars)$/u.test(peopleReturn)
+                        ? tx('返回个人主页', 'Back to profile')
+                        : tx('返回更新列表', 'Back to updates')}
                   </a>
                   <span aria-hidden="true"> · </span>
                 </>
@@ -349,7 +363,10 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
               <Empty>
                 {query || field
                   ? tx('暂无匹配的定理。试试其他关键词或领域。', 'No matching theorems. Try another keyword or field.')
-                  : tx('暂无协作。发起一个问题，邀请同行一起研究。', 'No collaborations yet. Start one to invite others.')}
+                  : tx(
+                      '暂无协作。发起一个问题，邀请同行一起研究。',
+                      'No collaborations yet. Start one to invite others.',
+                    )}
               </Empty>
             )}
             <div class="research-actions">
@@ -371,7 +388,7 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
   );
 }
 
-function CreateProject({ addResearcher }: { addResearcher?: string }) {
+function CreateProject({ addResearcher, repositoryReturn }: { addResearcher?: string; repositoryReturn?: string }) {
   const [title, setTitle] = useState(''),
     [description, setDescription] = useState(''),
     [fields, setFields] = useState(''),
@@ -388,8 +405,9 @@ function CreateProject({ addResearcher }: { addResearcher?: string }) {
           { title: title.trim(), description, fields: words(fields), visibility },
           result => {
             const member = addResearcher && addResearcher !== result.item.owner.id;
+            const href = withPeopleReturn(theoremHref(result.item.id), repositoryReturn);
             location.assign(
-              `${theoremHref(result.item.id)}${member ? `&addResearcher=${enc(addResearcher)}#research-members` : '#statement-versions'}`,
+              `${href}${member ? `&addResearcher=${enc(addResearcher)}#research-members` : '#statement-versions'}`,
             );
           },
         );
@@ -403,7 +421,13 @@ function CreateProject({ addResearcher }: { addResearcher?: string }) {
           )}
         </p>
       )}
-      <Field label={tx('定理名称', 'Theorem title')} value={title} onInput={setTitle} required maxLength={200} />
+      <Field
+        label={repositoryReturn ? tx('仓库名称', 'Repository name') : tx('定理名称', 'Theorem title')}
+        value={title}
+        onInput={setTitle}
+        required
+        maxLength={200}
+      />
       <Field
         label={tx('研究描述', 'Research description')}
         value={description}
@@ -415,7 +439,11 @@ function CreateProject({ addResearcher }: { addResearcher?: string }) {
       <Visibility value={visibility} onChange={setVisibility} />
       <MutationState action={action} />
       <button class="button button-primary" type="submit" disabled={action.busy}>
-        {action.busy ? tx('正在创建…', 'Creating…') : tx('创建定理', 'Create theorem')}
+        {action.busy
+          ? tx('正在创建…', 'Creating…')
+          : repositoryReturn
+            ? tx('创建仓库', 'Create repository')
+            : tx('创建定理', 'Create theorem')}
       </button>
     </form>
   );
@@ -551,6 +579,7 @@ function Project({
         title={tx('研究概况', 'Research overview')}
         actions={
           <div class="research-actions">
+            <ProjectStar project={project} authenticated={context.session.authenticated} refresh={refresh} />
             {context.session.authenticated ? (
               <FollowButton kind="theorem" id={project.id} initial={project.following} />
             ) : (

@@ -622,7 +622,7 @@ async function peopleFlow(page: Page, record: (typeof checks)[number], en: boole
   await capture(page, record, 'people-member-prefill');
   await page.goto(profileUrl, { waitUntil: 'domcontentloaded', timeout: 0 });
   await visible(page.getByRole('heading', { level: 1, name: people[0].displayName, exact: true }));
-  await page.locator('.research-breadcrumb a').click({ timeout: 0 });
+  await page.getByRole('link', { name: en ? 'Back to members' : '返回社区成员', exact: true }).click({ timeout: 0 });
   await visible(heading);
   filters(page, expected);
   const mine = page.getByRole('link', { name: en ? 'My profile' : '我的主页', exact: true });
@@ -642,29 +642,25 @@ async function peopleFlow(page: Page, record: (typeof checks)[number], en: boole
     0,
     'reading progress preserves unread state',
   );
-  assert(
-    await page.evaluate(() =>
-      Boolean(
-        document
-          .querySelector('[data-own-research-overview]')!
-          .compareDocumentPosition(document.querySelector('#research-projects')!) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ),
-    'own updates precede profile details',
-  );
+  const projectIds = () =>
+    page
+      .locator('#research-projects .project-card-title > a')
+      .evaluateAll(links => links.map(link => new URL((link as HTMLAnchorElement).href).searchParams.get('id')));
   assert.deepEqual(
-    await page
-      .locator('#research-projects .research-list-item')
-      .evaluateAll(links => links.map(link => new URL((link as HTMLAnchorElement).href).searchParams.get('id'))),
+    await projectIds(),
+    [laterManagedTheorem.id, managedTheorem.id],
+    'overview shows the two newest projects',
+  );
+  assert.equal(await ownOverview.locator('.project-card-title').count(), 0, 'the inbox does not repeat project cards');
+  await capture(page, record, 'people-own-overview');
+  await page.getByRole('link', { name: en ? 'All repositories' : '全部仓库', exact: true }).click();
+  await visible(page.locator('#research-projects input[type=search]'));
+  assert.deepEqual(
+    await projectIds(),
     [laterManagedTheorem.id, managedTheorem.id, theorem.id],
     'own projects appear once, newest first, even when the profile API returns another order',
   );
-  assert.equal(
-    await ownOverview.locator('.research-list-item').count(),
-    0,
-    'the personal inbox does not repeat the project list',
-  );
-  await capture(page, record, 'people-own-overview');
+  await page.locator('#member-tabs a[href="#overview"]').click();
   await visible(page.locator('#profile-management'));
   await page.getByText(en ? 'Edit my profile' : '编辑我的资料', { exact: true }).click({ timeout: 0 });
   await visible(page.getByLabel(en ? 'Display name' : '显示名', { exact: true }));

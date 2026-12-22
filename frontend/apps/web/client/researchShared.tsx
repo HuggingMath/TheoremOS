@@ -618,10 +618,12 @@ export function FollowButton({
   kind,
   id,
   initial = false,
+  onChange,
 }: {
   kind: 'person' | 'theorem';
   id: string;
   initial?: boolean;
+  onChange?: () => void;
 }) {
   const [followed, setFollowed] = useState(initial),
     action = useMutation();
@@ -634,11 +636,14 @@ export function FollowButton({
         disabled={action.busy}
         aria-pressed={followed}
         onClick={() =>
-          void action.run(
+          void action.run<Item<{ following: boolean }>>(
             followed ? 'DELETE' : 'POST',
             `${base}/follows/${kind}/${enc(id)}`,
             { following: !followed },
-            () => setFollowed(value => !value),
+            result => {
+              setFollowed(result.item.following);
+              onChange?.();
+            },
           )
         }
       >
