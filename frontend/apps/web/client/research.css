@@ -302,6 +302,134 @@ button.research-directory-card {
 #profile-updates {
   scroll-margin-top: 110px;
 }
+.theorem-join > p {
+  color: var(--muted);
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.theorem-topics {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 20px -10px -8px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.theorem-topics > a {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+  gap: 9px;
+  padding: 12px 20px;
+  overflow-wrap: anywhere;
+  transition: background-color 0.15s;
+}
+.theorem-topics > a + a {
+  border-left: 1px solid var(--line);
+}
+.theorem-topics > a:is(:focus-visible, :hover) {
+  background: color-mix(in srgb, var(--blue) 6%, transparent);
+}
+.theorem-topics strong {
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.theorem-topics span,
+.theorem-guest p {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--gray-600);
+}
+.theorem-topics b,
+.theorem-material a {
+  font-size: 13px;
+  color: var(--blue);
+  font-weight: 550;
+  margin-top: auto;
+  padding-top: 7px;
+}
+.theorem-topics a:is(:hover, :focus-visible) b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.theorem-reply {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  margin: 0 0 20px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 160px;
+}
+.theorem-reply > * {
+  min-width: 0;
+}
+.theorem-material > :is(.research-description, pre) {
+  overflow: auto;
+  max-height: min(48vh, 420px);
+  padding: 15px 17px;
+  margin: 0 0 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.theorem-material .research-description p:first-child {
+  margin-top: 0;
+}
+.theorem-material pre.research-block-code {
+  white-space: pre;
+  overflow-wrap: normal;
+  line-height: 21px;
+  font-size: 13px;
+}
+.theorem-guest {
+  padding: 8px 0 20px;
+}
+.theorem-guest p:first-child {
+  margin-top: 0;
+  color: var(--ink);
+}
+.theorem-reply textarea {
+  font-size: 14px;
+  line-height: 1.65;
+}
+@media (max-width: 760px) {
+  .research-theorem-heading:has(a[href='#research-discussion']) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .theorem-topics {
+    grid-auto-flow: row;
+    margin: 12px 0 -10px;
+    padding-top: 0;
+  }
+  .theorem-topics > a {
+    gap: 5px;
+    padding: 14px 0;
+  }
+  .theorem-topics > a + a {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .theorem-topics strong {
+    font-size: 16px;
+  }
+  .theorem-topics b {
+    padding-top: 0;
+  }
+  .theorem-reply {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .theorem-material > :is(.research-description, pre) {
+    max-height: 32vh;
+  }
+}
 .research-overview-facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

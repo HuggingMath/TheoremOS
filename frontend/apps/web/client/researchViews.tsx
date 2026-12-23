@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { locale, mountLocaleSwitch, t } from '../i18n';
 import { PeoplePage } from './researchPeople';
-import { TheoremsPage } from './researchTheorems';
+import { PublicTheorem, TheoremsPage, usePublicTheorem } from './researchTheorems';
 import { LibraryPage } from './researchLibrary';
 import { WorkspacePage } from './researchWorkspace';
 import { ProblemPage } from './researchProblem';
@@ -136,6 +136,11 @@ export function ResearchApp() {
   const loginParameters = new URLSearchParams(location.search);
   loginParameters.set('lang', locale);
   const loginAddress = loginHref(`${location.pathname}?${loginParameters}${location.hash}`);
+  const publicId =
+    page === 'theorems' && !loginParameters.has('accountDraft') && !loginParameters.has('create')
+      ? (loginParameters.get('id') ?? '')
+      : '';
+  const preview = usePublicTheorem(publicId, attempt);
   current.current = context;
   const changed = useCallback(() => {
     confirmation.current?.abort();
@@ -168,8 +173,12 @@ export function ResearchApp() {
         try {
           // A delayed bootstrap may describe an anonymous session while the browser has already signed in.
           // Verify the complete pair before replacing an owner's components, with one fresh read on mismatch.
+          const signal =
+            publicId && !current.current
+              ? AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
+              : controller.signal;
           for (let check = 0; check < 2; check++) {
-            const web = await readResearchWebSession(controller.signal);
+            const web = await readResearchWebSession(signal);
             if (!live || controller.signal.aborted) return;
             const previous = current.current;
             if (previous && webDraftOwner(previous.web) === webDraftOwner(web)) {
@@ -179,7 +188,7 @@ export function ResearchApp() {
               if (previous) setVerifyingOwner(true);
               let session: ResearchContext['session'];
               try {
-                session = await readResearchSession(web, controller.signal);
+                session = await readResearchSession(web, signal);
               } catch (cause) {
                 if (check === 0 && cause instanceof ResearchSessionChangedError) continue;
                 throw cause;
@@ -196,6 +205,8 @@ export function ResearchApp() {
         } catch (cause) {
           if (live && !controller.signal.aborted) {
             if (cause instanceof DOMException && cause.name === 'AbortError') setAttempt(value => value + 1);
+            else if (cause instanceof DOMException && cause.name === 'TimeoutError')
+              setError(tx('连接协作空间超时，请重试。', 'The workspace took too long to connect. Please retry.'));
             else setError(errorText(cause));
           }
         } finally {
@@ -238,14 +249,19 @@ export function ResearchApp() {
       window.removeEventListener('pageshow', restore);
       window.removeEventListener('storage', accountLeft);
     };
-  }, [attempt, changed]);
+  }, [attempt, changed, publicId]);
   const draftNeedsLogin =
     page === 'theorems' && loginParameters.has('accountDraft') && Boolean(context && !context.session.authenticated);
   const unavailable = Boolean(error) || !context || verifyingOwner || draftNeedsLogin;
   return (
     <>
       <Header />
-      <main id="main" class={context ? 'research-shell' : 'research-loading'} tabIndex={-1} aria-busy={checking}>
+      <main
+        id="main"
+        class={context || preview ? 'research-shell' : 'research-loading'}
+        tabIndex={-1}
+        aria-busy={checking}
+      >
         {context && !draftNeedsLogin && (
           <div
             class={unavailable ? 'research-session-pending' : undefined}
@@ -261,7 +277,7 @@ export function ResearchApp() {
             ) : page === 'workspace' ? (
               <WorkspacePage context={context} />
             ) : page === 'theorems' ? (
-              <TheoremsPage context={context} />
+              <TheoremsPage context={context} preview={preview} />
             ) : page === 'library' ? (
               <LibraryPage context={context} />
             ) : (
@@ -269,8 +285,9 @@ export function ResearchApp() {
             )}
           </div>
         )}
+        {!context && preview && <PublicTheorem project={preview} />}
         {unavailable && (
-          <div class="research-session-notice">
+          <div class={!context && preview ? 'research-status' : 'research-session-notice'}>
             {error ? (
               <>
                 <ErrorBox message={error} />
@@ -291,7 +308,11 @@ export function ResearchApp() {
                 </a>
               </>
             ) : (
-              <p role="status">{tx('正在读取研究空间…', 'Loading the research space…')}</p>
+              <p role="status">
+                {preview
+                  ? tx('正在连接协作空间…', 'Connecting to the workspace…')
+                  : tx('正在读取研究空间…', 'Loading the research space…')}
+              </p>
             )}
           </div>
         )}

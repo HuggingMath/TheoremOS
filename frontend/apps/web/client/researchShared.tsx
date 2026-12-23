@@ -51,9 +51,11 @@ function retryAfterMs(header: string | null, now: number) {
 }
 type SessionBinding = { owner: string; csrfToken: string; changed: () => void; controller: AbortController };
 let sessionBinding: SessionBinding | undefined;
-export function bindResearchSession(web: WebSession, changed: () => void) {
+export function bindResearchSession(web: WebSession, changed: () => void, mode: 'current' | 'resume' = 'current') {
   const owner = webDraftOwner(web);
-  if (sessionBinding?.owner === owner && sessionBinding.csrfToken === web.csrfToken) sessionBinding.changed = changed;
+  // Retrying an open form must not replace the renewed session with its initial snapshot.
+  if (sessionBinding?.owner === owner && (mode === 'resume' || sessionBinding.csrfToken === web.csrfToken))
+    sessionBinding.changed = changed;
   else {
     clearResearchSession();
     sessionBinding = { owner, csrfToken: web.csrfToken, changed, controller: new AbortController() };

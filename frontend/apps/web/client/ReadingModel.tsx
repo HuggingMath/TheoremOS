@@ -1,8 +1,9 @@
-import { locale } from '../i18n';
+import { locale } from '../i18nLocale';
 import type { ReadingAccess } from './ReadingRoom';
 const tx = (zh: string, en: string) => (locale === 'zh' ? zh : en);
 export type Settings = { providerId: string; model: string; key: string };
-export function modelChoice(access: ReadingAccess, settings: Settings) {
+export type ModelAccess = Pick<ReadingAccess, 'providers' | 'providerId' | 'model' | 'hasKey'>;
+export function modelChoice(access: ModelAccess, settings: Settings) {
   const active = access.providers.find(p => p.id === access.providerId) ?? access.providers[0];
   const providerId = settings.providerId || active?.id || '';
   const provider = access.providers.find(p => p.id === providerId);
@@ -17,8 +18,10 @@ export function ReadingModel({
   settings,
   onSettings,
   done,
+  textOnly,
 }: {
-  access: ReadingAccess;
+  access: ModelAccess;
+  textOnly?: boolean;
   settings: Settings;
   onSettings: (value: Settings) => void;
   done: () => void;
@@ -28,10 +31,15 @@ export function ReadingModel({
     <div class="reader-config">
       {!access.providers.length && (
         <p role="alert">
-          {tx(
-            '当前未配置模型服务，手稿可手动录入并保存在本机。',
-            'No provider configured. You can enter and save notes locally.',
-          )}
+          {textOnly
+            ? tx(
+                '当前账号没有可用的模型服务，可以直接补充文字讲解。',
+                'No model is configured. You can write an explanation directly.',
+              )
+            : tx(
+                '当前未配置模型服务，手稿可手动录入并保存在本机。',
+                'No provider configured. You can enter and save notes locally.',
+              )}
         </p>
       )}
       <label>
@@ -71,7 +79,9 @@ export function ReadingModel({
           }
         />
       </label>
-      <small>{tx('手写照片需要支持图片输入的模型。', 'Handwriting requires an image-capable model.')}</small>
+      {!textOnly && (
+        <small>{tx('手写照片需要支持图片输入的模型。', 'Handwriting requires an image-capable model.')}</small>
+      )}
       <button type="button" onClick={done}>
         {tx('完成', 'Done')}
       </button>
