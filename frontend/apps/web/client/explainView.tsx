@@ -514,6 +514,7 @@ function DocumentView({
   const target = document.sections[targetIndex];
   const motivation = document.motivationParagraphs;
   const guide = document.articleGuide;
+  const Mainline = document.paragraphDependencies ? 'details' : 'section';
   const references = guide
     ? [
         ...guide.definitions.map(declaration => ({ declaration, paragraph: undefined, application: undefined })),
@@ -583,12 +584,16 @@ function DocumentView({
                       <p class="explain-rich">
                         <Rich text={source.statement} />
                       </p>
-                      {application?.conditions && (
+                      {application && (
                         <dl class="explain-application">
-                          <dt>{locale === 'zh' ? '适用依据' : 'Conditions'}</dt>
-                          <dd class="explain-rich">
-                            <Rich text={application.conditions} />
-                          </dd>
+                          {application.conditions && (
+                            <>
+                              <dt>{locale === 'zh' ? '适用依据' : 'Conditions'}</dt>
+                              <dd class="explain-rich">
+                                <Rich text={application.conditions} />
+                              </dd>
+                            </>
+                          )}
                           <dt>{locale === 'zh' ? '代入结果' : 'Consequence'}</dt>
                           <dd class="explain-rich">
                             <Rich text={application.result} />
@@ -639,8 +644,15 @@ function DocumentView({
         </section>
       )}
       {mainline.length > 0 && (
-        <section class="explain-overview explain-mainline-section" aria-labelledby="explain-mainline-heading">
-          <h2 id="explain-mainline-heading">{t('证明主线')}</h2>
+        <Mainline
+          class={Mainline === 'details' ? 'explain-overview-detail explain-disclosure' : 'explain-overview explain-mainline-section'}
+          aria-labelledby="explain-mainline-heading"
+        >
+          {Mainline === 'details' ? (
+            <summary id="explain-mainline-heading">{t('证明主线')}</summary>
+          ) : (
+            <h2 id="explain-mainline-heading">{t('证明主线')}</h2>
+          )}
           <ol class="explain-mainline">
             {mainline.map((stage, index) => {
               const range = stage.paragraphs;
@@ -701,7 +713,7 @@ function DocumentView({
               );
             })}
           </ol>
-        </section>
+        </Mainline>
       )}
       <div class="explain-reading-options">
         {!showOverview && overview && (
@@ -775,6 +787,8 @@ function DocumentView({
           next={document.sections[index + 1]}
           lemmas={lemmas}
           headings={section.target ? headings : undefined}
+          prerequisites={section.target ? document.paragraphDependencies : undefined}
+          results={section.target ? document.paragraphResults : undefined}
           folded={sectionFolded(mode, section.target, !!opened?.has(index))}
           active={active?.section === index ? active : undefined}
           gap={active?.section === index ? gap : undefined}
@@ -792,6 +806,8 @@ type SectionProps = {
   active?: StepRef;
   gap?: number;
   headings?: ReadonlyMap<number, string>;
+  prerequisites?: number[][];
+  results?: WebExplanationDocument['paragraphResults'];
   folded?: boolean;
 };
 /**
@@ -803,6 +819,8 @@ class CachedSection extends Component<SectionProps> {
     const { section, index, total, next: following, lemmas, active, gap, folded } = this.props;
     return (
       next.headings !== this.props.headings ||
+      next.prerequisites !== this.props.prerequisites ||
+      next.results !== this.props.results ||
       next.folded !== folded ||
       next.section !== section ||
       next.index !== index ||
@@ -958,10 +976,21 @@ function SectionView(props: SectionProps) {
                     {range ? linesLabel([range]) : t('整个声明')}
                   </button>
                 ))}
+                {!props.results && props.prerequisites?.[stepIndex]?.map(paragraph => (
+                  <ParagraphJump key={paragraph} section={index} step={stepIndex} paragraph={paragraph} />
+                ))}
                 {step.uses.length > 0 && (
                   <Uses uses={step.uses} lemmas={props.lemmas} section={index} step={stepIndex} />
                 )}
               </div>
+              {props.results && !!props.prerequisites?.[stepIndex]?.length && (
+                <EarlierResults
+                  paragraphs={props.prerequisites[stepIndex]!}
+                  results={props.results}
+                  section={index}
+                  step={stepIndex}
+                />
+              )}
               {[...props.lemmas.references[index]![stepIndex]!].map(([target, use]) => (
                 <LemmaPreview
                   key={target}
@@ -1056,6 +1085,45 @@ function ProofEvidence({ notes, goals, checked }: { notes: string[]; goals?: Web
     </details>
   );
 }
+function ParagraphJump({ section, step, paragraph }: { section: number; step: number; paragraph: number }) {
+  return (
+    <button
+      type="button"
+      class="text-button"
+      data-action="mainline-jump"
+      data-stage={'prerequisite-' + step + '-' + paragraph}
+      data-target={section}
+      data-paragraph={paragraph}
+    >
+      {locale === 'zh' ? '依据第 ' + paragraph + ' 段' : 'Uses paragraph ' + paragraph}
+    </button>
+  );
+}
+
+function EarlierResults({ paragraphs, results, section, step }: {
+  paragraphs: number[];
+  results: Record<number, string>;
+  section: number;
+  step: number;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details class="explain-lemma" onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary>{locale === 'zh' ? '用到的前文结论' : 'Earlier results used here'}</summary>
+      {paragraphs.map(paragraph => (
+        <div key={paragraph} class="explain-lemma-body">
+          <ParagraphJump section={section} step={step} paragraph={paragraph} />
+          {open && results[paragraph] && (
+            <p class="explain-rich">
+              <Rich text={results[paragraph]!} />
+            </p>
+          )}
+        </div>
+      ))}
+    </details>
+  );
+}
+
 /** Keep the proof in one canonical section. Inline reading never creates a second set of scroll anchors. */
 function LemmaPreview({
   lemma,
