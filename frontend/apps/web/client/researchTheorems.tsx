@@ -13,6 +13,8 @@ import { loginHref, researchContextHref, type WebRun } from '../shared';
 import type { WebShareSnapshot } from '../shareTypes';
 import type { WebObservation } from '../collaboration';
 import { t } from '../i18n';
+import { locale } from '../i18nLocale';
+import { publicTopics, featuredTopics, type ParticipationTopic } from './theoremParticipation';
 import type { WebApi } from './collaborationUi';
 import { CollaborationView, type CollaborationTaskSelection } from './collaborationView';
 import { FeedbackWorkspace, TaskFeedbackContext, type FeedbackFocus, type OpenFeedbackTask } from './researchFeedback';
@@ -61,7 +63,135 @@ import {
   type ResearchContext,
 } from './researchShared';
 
-export function TheoremsPage({ context }: { context: ResearchContext }) {
+// Start a read with public permissions while the two account checks are pending.
+export function usePublicTheorem(id: string, attempt: number) {
+  const [preview, setPreview] = useState<ResearchProjectDetail>();
+  useEffect(() => {
+    if (!/^theorem-[a-zA-Z0-9_-]+$/.test(id)) return;
+    const controller = new AbortController();
+    const read = async () => {
+      const response = await fetch(base + '/theorems/' + enc(id), {
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+      });
+      if (!response.ok || response.headers.has('X-Theoremos-Owner')) return;
+      const { item }: Item<ResearchProjectDetail> = await response.json();
+      if (!controller.signal.aborted && item.id === id && item.visibility === 'public' && !item.permissions.member)
+        setPreview(item);
+    };
+    // A private link or a failed preview still goes through the normal signed-in load.
+    if (attempt === 0 && window.publicTheoremRead) {
+      void window.publicTheoremRead.then(item => {
+        if (!controller.signal.aborted && item?.id === id) setPreview(item);
+      });
+    } else {
+      void read().catch(() => {});
+    }
+    return () => controller.abort();
+  }, [id, attempt]);
+  return preview?.id === id ? preview : undefined;
+}
+
+function ParticipationGuide({ topics, ownerId }: { topics: ParticipationTopic[]; ownerId: string }) {
+  return (
+    <section class="research-panel theorem-join" id="participate">
+      <h2>{tx('如何参与这道题', 'How to contribute')}</h2>
+      <p>
+        {tx(
+          '选一个方向，分享一次尝试或一个疑问。登录后就能回复，无需加入项目。',
+          'Pick one direction. A partial attempt or a question helps. Anyone signed in can reply.',
+        )}
+      </p>
+      <div class="theorem-topics">
+        {featuredTopics(topics, ownerId, locale === 'en').map(topic => (
+          <a key={topic.hash} href={topic.hash}>
+            <strong>{topic.title}</strong>
+            <span>{topic.prompt}</span>
+            <b>{topic.action} →</b>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TopicMaterial({ topic, version }: { topic: ParticipationTopic; version?: ResearchStatementVersion }) {
+  const code = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    const block = code.current;
+    if (block && topic.line) block.scrollTop = (topic.line - 1) * parseFloat(getComputedStyle(block).lineHeight);
+  }, [topic.line, version?.id]);
+  return (
+    <div class="theorem-material">
+      {topic.source ? (
+        <div class="research-description" tabIndex={0} aria-label={tx('讨论原文', 'Original post')}>
+          {topic.excerpt ? (
+            <>
+              <strong>{tx('待复核的图和初始配置', 'Graph and starting placement')}</strong>
+              <RichProse text={topic.excerpt} />
+              <details>
+                <summary>{tx('展开完整原帖和检查规则', 'Read the full post and checking rules')}</summary>
+                <RichProse text={topic.source.text} />
+              </details>
+            </>
+          ) : (
+            <RichProse text={topic.source.text} />
+          )}
+        </div>
+      ) : (
+        <pre
+          class="research-block-code"
+          ref={code}
+          tabIndex={0}
+          aria-label={tx('带行号的 Lean 源码', 'Lean source with line numbers')}
+        >
+          {version?.source
+            .split('\n')
+            .map((line, index) => String(index + 1).padStart(4) + '  ' + line)
+            .join('\n')}
+        </pre>
+      )}
+      <a href="#participate">{tx('返回其他方向', 'Back to other ways to help')}</a>
+    </div>
+  );
+}
+
+export function PublicTheorem({ project }: { project: ResearchProjectDetail }) {
+  const statement = project.versions.find(item => item.id === project.currentStatementVersionId);
+  const entries = project.feedback.filter(item => item.visibility === 'public' && item.kind === 'discussion');
+  return (
+    <div class="research-content" data-public-theorem>
+      <ParticipationGuide topics={publicTopics(project, statement, locale === 'en')} ownerId={project.owner.id} />
+      <Panel title={project.title}>
+        <RichProse text={project.description} />
+        <Tags values={project.fields} />
+      </Panel>
+      {statement && (
+        <Panel title={tx('题目与陈述', 'Theorem statement')} id="statement-versions">
+          <RichProse text={statement.statement} />
+          <details>
+            <summary>{tx('Lean 陈述与来源', 'Lean statement and source')}</summary>
+            <pre class="research-block-code">{statement.source}</pre>
+          </details>
+        </Panel>
+      )}
+      {entries.length > 0 && (
+        <Panel title={tx('公开讨论', 'Public discussion')} id="research-discussion">
+          {entries.map(entry => (
+            <article key={entry.id} id={'feedback-' + entry.id}>
+              <strong>{entry.author.displayName}</strong>
+              <RichProse text={entry.text} />
+            </article>
+          ))}
+        </Panel>
+      )}
+    </div>
+  );
+}
+
+export function TheoremsPage({ context, preview }: { context: ResearchContext; preview?: ResearchProjectDetail }) {
   const parameters = new URLSearchParams(location.search),
     selected = parameters.get('id') ?? '';
   const requestedResearcher = parameters.get('addResearcher') ?? '',
@@ -101,6 +231,7 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
     selected ? `${base}/theorems/${enc(selected)}` : undefined,
     8000,
   );
+  const shared = !creating && selected && detail.data?.item.visibility === 'public';
   const startCollaboration = tx('发起协作', 'Start a collaboration');
   const browse = new URLSearchParams({ collection });
   if (collection === 'solved' && sort !== 'newest') browse.set('sort', sort);
@@ -147,7 +278,21 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
           )}
         </div>
         <div class="research-heading-actions">
-          {creating && repositoryReturn ? (
+          {shared ? (
+            <>
+              {detail.data?.item.currentStatementVersionId && (
+                <a
+                  class="button"
+                  href={'theorems.html?' + new URLSearchParams({ lang: locale, id: selected, view: 'read' })}
+                >
+                  {tx('阅读版', 'Reading view')}
+                </a>
+              )}
+              <a class="button button-primary" href="#research-discussion">
+                {tx('提问或分享思路', 'Ask or share an idea')}
+              </a>
+            </>
+          ) : creating && repositoryReturn ? (
             <a class="button" href={repositoryReturn}>
               {tx('返回仓库', 'Back to repositories')}
             </a>
@@ -220,6 +365,8 @@ export function TheoremsPage({ context }: { context: ResearchContext }) {
               <ErrorBox message={detail.error} />
               {detail.data ? (
                 <Project key={selected} project={detail.data.item} context={context} refresh={detail.refresh} />
+              ) : preview && !detail.error ? (
+                <PublicTheorem project={preview} />
               ) : detail.error ? (
                 <Panel title={tx('无法打开此定理', 'Unable to open theorem')}>
                   <Empty>
@@ -510,15 +657,26 @@ function Project({
     });
     return () => cancelAnimationFrame(frame);
   }, [project.id]);
+  const shared = project.visibility === 'public';
+  const topics = publicTopics(project, version, locale === 'en');
+  const [fragment, setFragment] = useState(location.hash);
+  const topic = topics.find(item => item.hash === fragment);
   useEffect(() => {
-    if (location.hash !== '#research-discussion') return;
+    const update = () => setFragment(location.hash);
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+  useEffect(() => {
+    if (!topic && fragment !== '#research-discussion') return;
     const frame = requestAnimationFrame(() => {
       const discussion = document.getElementById('research-discussion');
       discussion?.scrollIntoView({ block: 'start' });
-      discussion?.querySelector<HTMLElement>('textarea, [data-discussion-login]')?.focus({ preventScroll: true });
+      discussion
+        ?.querySelector<HTMLElement>(topic ? '.theorem-material [tabindex]' : 'textarea, [data-discussion-login]')
+        ?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [project.id, context.session.authenticated]);
+  }, [project.id, context.session.authenticated, fragment, topic?.hash]);
   const remember = (versionId: string, runId?: string) => {
     const next = new URL(location.href);
     next.searchParams.set('version', versionId);
@@ -527,6 +685,7 @@ function Project({
     next.searchParams.delete('taskVersion');
     next.searchParams.delete('commit');
     next.hash = '';
+    setFragment('');
     history.replaceState(null, '', next);
     setTaskRequest(undefined);
     setTaskSelection(undefined);
@@ -568,6 +727,7 @@ function Project({
   const selectedTask = taskSelection?.runId === run?.runId ? taskSelection : undefined;
   return (
     <>
+      {shared && <ParticipationGuide topics={topics} ownerId={project.owner.id} />}
       <nav class="research-section-nav" aria-label={tx('定理内容', 'Theorem sections')}>
         <a href="#statement-versions">{tx('题目与陈述', 'Statement')}</a>
         <a href="#research-progress">{tx('研究进展', 'Progress')}</a>
@@ -594,11 +754,16 @@ function Project({
           </div>
         }
       >
-        <p data-project-candidate-policy>
-          {project.candidateDeliveryPolicy === 'reviewed'
-            ? tx('候选检查通过后，等待人工批准投递。', 'Candidates wait for human approval after passing their check.')
-            : tx('候选检查通过后，直接投递到运行。', 'Candidates are sent to the run after passing their check.')}
-        </p>
+        {(!shared || run) && (
+          <p data-project-candidate-policy>
+            {project.candidateDeliveryPolicy === 'reviewed'
+              ? tx(
+                  '候选检查通过后，等待人工批准投递。',
+                  'Candidates wait for human approval after passing their check.',
+                )
+              : tx('候选检查通过后，直接投递到运行。', 'Candidates are sent to the run after passing their check.')}
+          </p>
+        )}
         {run && (
           <a
             class="button"
@@ -640,7 +805,7 @@ function Project({
             </a>
           ) : version ? (
             <a
-              class="button button-primary"
+              class={shared ? 'button' : 'button button-primary'}
               data-project-start-research
               href={
                 context.session.authenticated
@@ -648,7 +813,9 @@ function Project({
                   : loginHref(projectProblemDraftHref(project.id, version))
               }
             >
-              {tx('以此陈述开始研究', 'Research this statement')}
+              {shared
+                ? tx('在我的工作台独立研究', 'Research in my own workspace')
+                : tx('以此陈述开始研究', 'Research this statement')}
             </a>
           ) : (
             <a class="button" href="#statement-versions">
@@ -660,7 +827,7 @@ function Project({
               {tx('查看研究进展', 'View research progress')}
             </a>
           )}
-          {project.permissions.discuss && (
+          {(shared || project.permissions.discuss) && (
             <a class="text-button" href="#research-discussion">
               {tx('参与讨论', 'Join discussion')}
             </a>
@@ -886,11 +1053,22 @@ function Project({
       </Panel>
       <Panel
         id="research-discussion"
-        title={tx('讨论与人工反馈', 'Discussion and human feedback')}
-        note={tx(
-          '按运行和节点查看投递、采纳及执行结果。有权限的成员可将讨论转为运行指导，保留原始建议与投递人。',
-          'Track delivery, decisions and execution by run and node. Authorized members can forward discussions as run guidance, retaining the original suggestion and sender.',
-        )}
+        title={
+          topic?.title ??
+          (shared ? tx('讨论这道题', 'Discuss this question') : tx('讨论与人工反馈', 'Discussion and human feedback'))
+        }
+        note={
+          topic?.prompt ??
+          (shared
+            ? tx(
+                '写下你的尝试、疑问或检查结果。选择可见范围后发送。',
+                'Describe an attempt, a question or a check. Choose who can see it before sending.',
+              )
+            : tx(
+                '按运行和节点查看投递、采纳及执行结果。有权限的成员可将讨论转为运行指导，保留原始建议与投递人。',
+                'Track delivery, decisions and execution by run and node. Authorized members can forward discussions as run guidance, retaining the original suggestion and sender.',
+              ))
+        }
       >
         <FeedbackWorkspace
           project={project}
@@ -901,35 +1079,47 @@ function Project({
           onOpenTask={openTask}
           onOpenStatement={openStatement}
           focus={feedbackFocus}
+          replyTopics={shared ? topics : undefined}
           browseTask={browseTask}
           onRevealFeedback={revealFeedback}
           focusAnnotationId={new URLSearchParams(location.search).get('annotation') ?? undefined}
           onOpenIssue={feedback => openIssue(feedback.target, feedback.id, feedback.statementVersionId)}
         >
-          {project.permissions.discuss ? (
-            <Discussion
-              project={project}
-              selfId={context.session.researcherId ?? ''}
-              version={version}
-              refresh={refresh}
-            />
-          ) : context.session.authenticated ? (
-            <Empty>{tx('当前账号只有查看权限。', 'This account has read access.')}</Empty>
-          ) : (
-            <Empty>
-              {tx(
-                '登录后可以提出问题、补充思路并查看回复。',
-                'Sign in to ask questions, share ideas and follow replies.',
-              )}{' '}
-              <a
-                class="button"
-                data-discussion-login
-                href={loginHref(location.pathname + location.search + '#research-discussion')}
-              >
-                {tx('登录后参与讨论', 'Sign in to join the discussion')}
-              </a>
-            </Empty>
-          )}
+          <div class={topic ? 'theorem-reply' : undefined} id={topic?.hash.slice(1)}>
+            {topic && <TopicMaterial key={topic.hash} topic={topic} version={version} />}
+            {project.permissions.discuss ? (
+              <Discussion
+                key={topic?.hash ?? 'general'}
+                project={project}
+                selfId={context.session.researcherId ?? ''}
+                version={version}
+                refresh={refresh}
+                topic={topic}
+              />
+            ) : context.session.authenticated ? (
+              <Empty>{tx('当前账号只有查看权限。', 'This account has read access.')}</Empty>
+            ) : (
+              <div class="theorem-guest">
+                {topic && <p>{tx('回复示例', 'Example reply')}</p>}
+                <p>
+                  {topic?.example ??
+                    tx(
+                      '登录后可以提出问题、补充思路并查看回复。',
+                      'Sign in to ask questions, share ideas and follow replies.',
+                    )}
+                </p>
+                <a
+                  class="button button-primary"
+                  data-discussion-login
+                  href={loginHref('/theorems.html' + location.search + (topic?.hash ?? '#research-discussion'))}
+                >
+                  {topic
+                    ? tx('登录后回复这个问题', 'Sign in to reply here')
+                    : tx('登录后参与讨论', 'Sign in to join the discussion')}
+                </a>
+              </div>
+            )}
+          </div>
         </FeedbackWorkspace>
         {project.permissions.member && (
           <CollaborationIssues
@@ -2275,6 +2465,7 @@ export function ProofSubmission({
 }
 
 export function Discussion({
+  topic,
   project,
   selfId,
   version,
@@ -2285,8 +2476,11 @@ export function Discussion({
   selfId: string;
   version?: ResearchStatementVersion;
   context?: ResearchDiscussionContext;
+  topic?: ParticipationTopic;
   refresh: () => void;
 }) {
+  const sourceFeedbackId = topic?.source?.id;
+  const threadId = topic?.line ? 'review-lean' : undefined;
   const [initialDraft] = useState(() => {
     try {
       return new ResearchDraftStore(localStorage)
@@ -2295,6 +2489,8 @@ export function Discussion({
           item =>
             !item.scope.localRevision &&
             item.scope.statementVersionId === version?.id &&
+            item.scope.sourceFeedbackId === sourceFeedbackId &&
+            item.scope.threadId === threadId &&
             discussionContextKey(item.value.baseline.context) === discussionContextKey(context),
         );
     } catch {
@@ -2331,6 +2527,8 @@ export function Discussion({
       drafts.save(
         {
           statementVersionId: value.baseline.statementVersionId,
+          ...(sourceFeedbackId ? { sourceFeedbackId } : {}),
+          ...(threadId ? { threadId } : {}),
           ...(cited
             ? {
                 runId: cited.runId,
@@ -2366,6 +2564,7 @@ export function Discussion({
           `${base}/theorems/${enc(project.id)}/feedback`,
           {
             kind: 'discussion',
+            ...(sourceFeedbackId ? { sourceFeedbackId } : {}),
             text,
             visibility,
             ...(baseline.statementVersionId ? { statementVersionId: baseline.statementVersionId } : {}),
@@ -2373,6 +2572,12 @@ export function Discussion({
           },
           result => {
             if (submittedDraft) void drafts.complete(submittedDraft, { kind: 'feedback', id: result.item.id });
+            if (topic)
+              action.setMessage(
+                result.item.visibility === 'public'
+                  ? tx('已在下方公开发布。', 'Published in the discussion below.')
+                  : tx('已发送，项目成员和你可以查看。', 'Sent to project members. You can also see your reply below.'),
+              );
             if (generation.current === submittedGeneration) {
               setText('');
               generation.current++;
@@ -2384,6 +2589,7 @@ export function Discussion({
     >
       <ResearchDraftPicker
         drafts={drafts}
+        filter={item => item.scope.sourceFeedbackId === sourceFeedbackId && item.scope.threadId === threadId}
         onRestore={item => {
           setText(item.value.text);
           setVisibility(item.value.visibility);
@@ -2429,7 +2635,8 @@ export function Discussion({
         </div>
       )}
       <Field
-        label={tx('讨论内容', 'Discussion')}
+        label={topic ? tx('你的回复', 'Your reply') : tx('讨论内容', 'Discussion')}
+        placeholder={topic?.example}
         value={text}
         onInput={value => {
           setText(value);
@@ -2437,7 +2644,7 @@ export function Discussion({
         }}
         multiline
         required
-        rows={3}
+        rows={topic ? 5 : 3}
         maxLength={4000}
         note={`${t('最多 4000 字符。')} ${text.length} / 4000`}
       />
@@ -2463,11 +2670,15 @@ export function Discussion({
           </select>
         </label>
         <button
-          class="button"
+          class={topic ? 'button button-primary' : 'button'}
           type="submit"
           disabled={action.busy || stale || (visibility === 'public' && !canPublishContext)}
         >
-          {tx('保存讨论', 'Save discussion')}
+          {topic
+            ? visibility === 'public'
+              ? tx('公开回复', 'Post publicly')
+              : tx('发送给项目成员', 'Send to members')
+            : tx('保存讨论', 'Save discussion')}
         </button>
       </div>
       <MutationState action={action} />

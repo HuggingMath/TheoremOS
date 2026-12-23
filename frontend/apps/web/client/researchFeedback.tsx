@@ -95,6 +95,7 @@ export function TaskFeedbackContext({
 }
 
 export function FeedbackWorkspace({
+  replyTopics,
   project,
   selfId,
   runId,
@@ -122,6 +123,7 @@ export function FeedbackWorkspace({
   browseTask: number;
   onRevealFeedback: (id: string) => void;
   children?: ComponentChildren;
+  replyTopics?: import('./theoremParticipation').ParticipationTopic[];
   onOpenIssue?: (feedback: ResearchFeedback) => void;
   initialScope?: FeedbackScope;
 }) {
@@ -169,6 +171,7 @@ export function FeedbackWorkspace({
   }, [focus, project.feedback]);
   return (
     <div ref={root} data-research-feedback-workspace>
+      {replyTopics && children}
       <div class="research-feedback-filters">
         <label>
           {tx('反馈范围', 'Feedback scope')}
@@ -212,21 +215,27 @@ export function FeedbackWorkspace({
           />
         </label>
       </div>
-      <div class="research-feedback-summary" data-feedback-summary aria-label={tx('反馈处理概览', 'Feedback overview')}>
-        {statuses
-          .filter(([value]) => ['attention', 'pending', 'executing', 'completed'].includes(value))
-          .map(([value, zh, en]) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={status === value}
-              onClick={() => setStatus(status === value ? 'all' : value)}
-            >
-              <strong>{scoped.filter(item => matchesFeedbackStatus(item, value)).length}</strong>
-              <span>{tx(zh, en)}</span>
-            </button>
-          ))}
-      </div>
+      {(!replyTopics || project.runs.length > 0 || status !== 'all') && (
+        <div
+          class="research-feedback-summary"
+          data-feedback-summary
+          aria-label={tx('反馈处理概览', 'Feedback overview')}
+        >
+          {statuses
+            .filter(([value]) => ['attention', 'pending', 'executing', 'completed'].includes(value))
+            .map(([value, zh, en]) => (
+              <button
+                type="button"
+                key={value}
+                aria-pressed={status === value}
+                onClick={() => setStatus(status === value ? 'all' : value)}
+              >
+                <strong>{scoped.filter(item => matchesFeedbackStatus(item, value)).length}</strong>
+                <span>{tx(zh, en)}</span>
+              </button>
+            ))}
+        </div>
+      )}
       <p class="research-status" role="status" aria-live="polite">
         {tx(
           `显示 ${visible.length} / ${scoped.length} 条反馈`,
@@ -239,13 +248,14 @@ export function FeedbackWorkspace({
           </>
         )}
       </p>
-      {children}
+      {!replyTopics && children}
       {project.feedback
         .slice()
         .reverse()
         .map(feedback => (
           <Feedback
             key={feedback.id}
+            replyHref={replyTopics?.find(topic => topic.source?.id === feedback.id)?.hash}
             feedback={feedback}
             project={project}
             refresh={refresh}
@@ -307,6 +317,7 @@ function TaskLink({
 }
 
 function Feedback({
+  replyHref,
   feedback,
   project,
   selfId,
@@ -322,6 +333,7 @@ function Feedback({
   selfId: string;
   runId?: string;
   focusAnnotationId?: string;
+  replyHref?: string;
   feedback: ResearchFeedback;
   project: ResearchProjectDetail;
   refresh: () => void;
@@ -354,7 +366,15 @@ function Feedback({
     ['checking', 'awaiting-review'].includes(feedback.candidateDelivery.status);
   const availableReviewer = projectPeople(project).some(person => person.id !== selfId && person.role !== 'reader');
   const source = feedback.sourceFeedbackId && project.feedback.find(item => item.id === feedback.sourceFeedbackId);
-  const forwarded = project.feedback.filter(item => item.sourceFeedbackId === feedback.id);
+  const plainDiscussion =
+    project.visibility === 'public' &&
+    feedback.kind === 'discussion' &&
+    feedback.delivery.status === 'not-sent' &&
+    feedback.decision.status === 'pending' &&
+    feedback.execution.status === 'not-started';
+  const responses = project.feedback.filter(item => item.sourceFeedbackId === feedback.id);
+  const replies = responses.filter(item => item.kind === 'discussion');
+  const forwarded = responses.filter(item => item.kind !== 'discussion');
   const needsNewAttempt =
     feedback.payload && 'libraryTrial' in feedback.payload && feedback.payload.libraryTrial?.requiresNewAttempt;
   const canForward =
@@ -383,7 +403,9 @@ function Feedback({
       hidden={hidden}
     >
       <div class="research-item-meta">
-        {source && <span>{tx('投递人', 'Forwarded by')}</span>}
+        {source && (
+          <span>{feedback.kind === 'discussion' ? tx('回复人', 'Reply by') : tx('投递人', 'Forwarded by')}</span>
+        )}
         <a href={personHref(feedback.author.id)}>{feedback.author.displayName}</a>
         <span>{nameOf(feedback.kind)}</span>
         <time dateTime={feedback.createdAt}>{stamp(feedback.createdAt)}</time>
@@ -396,6 +418,28 @@ function Feedback({
       <div class="research-description">
         <RichProse text={feedback.text} />
       </div>
+      {(replyHref || replies.length > 0) && (
+        <div class="research-actions">
+          {replyHref && (
+            <a class="button" href={replyHref}>
+              {tx('回复这条讨论', 'Reply to this discussion')}
+            </a>
+          )}
+          {replies.map(item => (
+            <a
+              key={item.id}
+              class="research-inline-link"
+              href={'#feedback-' + enc(item.id)}
+              onClick={event => {
+                event.preventDefault();
+                onRevealFeedback(item.id);
+              }}
+            >
+              {tx('查看回复', 'View reply')} · {item.author.displayName}
+            </a>
+          ))}
+        </div>
+      )}
       {feedback.discussionContext && <DiscussionContext projectId={project.id} value={feedback.discussionContext} />}
       {feedback.kind === 'discussion' && (
         <div class="research-item-meta" data-discussion-statement>
@@ -419,7 +463,7 @@ function Feedback({
           )}
         </div>
       )}
-      {feedback.kind === 'guidance' ? (
+      {plainDiscussion ? null : feedback.kind === 'guidance' ? (
         <GuidanceOutcome feedback={feedback} onOpenTask={onOpenTask} />
       ) : (
         <ol class="research-feedback-states" aria-label={tx('反馈处理进展', 'Feedback processing progress')}>
@@ -486,7 +530,9 @@ function Feedback({
               onRevealFeedback(source.id);
             }}
           >
-            {tx('查看原始建议', 'View original suggestion')}
+            {feedback.kind === 'discussion'
+              ? tx('查看原帖', 'View original post')
+              : tx('查看原始建议', 'View original suggestion')}
           </a>
           <details>
             <summary>{tx('原始建议内容', 'Original suggestion text')}</summary>

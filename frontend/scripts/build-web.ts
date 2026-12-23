@@ -85,6 +85,8 @@ for (const entry of ['app', 'login', 'share', 'guide', 'legal', 'formalize', 're
   await bundle([entry], output, true);
 // Theme runs before CSS. Theme, explain and math are also inlined in standalone reports.
 await bundle(['theme', 'explain', 'math'], output);
+// Keep authenticated discussion tools in an on-demand chunk.
+await bundle(['publicTheorem'], output, true);
 await bundle(['formalization'], reports);
 await bundle(['paper'], output);
 assets('stage');
@@ -92,6 +94,13 @@ assets('stage');
 fs.copyFileSync(path.join(root, 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs'), path.join(output, 'assets/pdf.worker.js'));
 fs.copyFileSync(path.join(root, 'node_modules/pdfjs-dist/LICENSE'), path.join(output, 'assets/licenses/pdfjs.txt'));
 fs.copyFileSync(path.join(root, 'apps/web/client/reading.css'), path.join(output, 'reading.css'));
+fs.copyFileSync(path.join(root, 'apps/web/client/theoremReader.css'), path.join(output, 'theoremReader.css'));
+// The static server serves text assets. Keep the notes out of the initial reader bundle.
+for (const lang of ['zh', 'en']) {
+  const name = 'P057-v1-' + lang;
+  const note = fs.readFileSync(path.join(root, 'apps/web/client/notes', name + '.pdf'));
+  fs.writeFileSync(path.join(output, name + '.txt'), note.toString('base64'));
+}
 // Localize the initial document before the asset tool hashes and compresses it.
 async function englishPage(markup: string) {
   let text = '';

@@ -125,6 +125,50 @@ describe('research session generations and readable receipts', () => {
     expect(JSON.parse(String(options.body)).requestId).toBe('original-intent');
   });
 
+  it('retries a reader review under the renewed session and blocks the draft after an account change', async () => {
+    const { openDiscussion } = await import('../apps/web/client/readerSession');
+    const changed = vi.fn();
+    let account = web();
+    const sent: (string | null)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (url === '/api/session') return json(account);
+        if (url === '/api/research/session') return json({ authenticated: true, researcherId: 'reader' });
+        if (url === '/api/formalizations')
+          return json({ generation: { providers: [{ id: 'local', defaultModel: 'local', key: 'server' }] } });
+        if (url !== '/api/reading/ask') throw Error(url);
+        sent.push(new Headers(init.headers).get('X-CSRF-Token'));
+        return json({ answer: '@example\nOK' });
+      }),
+    );
+    const reader = await openDiscussion('/theorems.html', changed);
+    const signal = new AbortController().signal;
+    await reader.models!(signal);
+    const review = () =>
+      reader.ask!(
+        {
+          kind: 'audit',
+          source: 'private guide',
+          question: 'Check the example',
+          language: 'en',
+          model: 'local',
+          providerId: 'local',
+          apiKey: '',
+        },
+        signal,
+      );
+    account = web('renewed');
+    await expect(review()).rejects.toThrow('当前输入已保留');
+    expect(sent).toHaveLength(0);
+    await expect(review()).resolves.toEqual({ answer: '@example\nOK' });
+    expect(changed).not.toHaveBeenCalled();
+    account = web('different', 'other-person');
+    await expect(review()).rejects.toMatchObject({ status: 401 });
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(sent).toEqual(['renewed']);
+  });
+
   it.each([200, 201, 202])('treats an unreadable successful %i receipt as uncertain instead of saved', async status => {
     vi.stubGlobal(
       'fetch',
