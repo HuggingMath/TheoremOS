@@ -54,7 +54,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
     [proof, large],
   );
   const selected = targets.find(item => item.qualifiedName === target) ?? targets.at(-1);
-  const provider = access.providers.find(item => item.id === 'sub2api');
+  const provider = access.providers.find(item => item.id === access.proofReading?.providerId);
   const needsKey = provider?.key === 'required';
   const warning = large
     ? tx('文件超过 128 KiB。', 'The file exceeds 128 KiB.')
@@ -284,7 +284,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
         </div>
         {needsKey && (
           <label class="proof-key">
-            Sub2API Key
+            {provider?.name} API Key
             <input
               type="password"
               autoComplete="off"
@@ -301,12 +301,12 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
         {(warning || problem) && <p role="alert">{problem || warning}</p>}
         <div class="proof-submit">
           <small>
-            {provider
+            {provider && access.proofReading
               ? tx(
-                  '通过 Lean 检查后，使用 deepseek-flash 撰写并复核。',
-                  'Lean checks the proof before deepseek-flash writes and reviews the explanation.',
+                  `通过 Lean 检查后，使用 ${access.proofReading.model} 撰写并复核。`,
+                  `Lean checks the proof before ${access.proofReading.model} writes and reviews the explanation.`,
                 )
-              : tx('请先在工作台配置 Sub2API 服务。', 'Configure Sub2API in the workbench first.')}
+              : tx('当前工作台未启用证明讲解。', 'Proof explanations are unavailable in this workbench.')}
           </small>
           <button class="reader-primary" disabled={busy || !provider || !selected || !!warning} type="submit">
             {busy ? tx('处理中…', 'Working…') : tx('生成讲解', 'Explain proof')}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { locale } from '../i18n';
-import type { WebExplainAnswer } from '../shared';
+import type { WebExplainAnswer, WebSession } from '../shared';
 import type { ChatProvider } from './ui/ChatWorkspace';
 import { Icon } from './ui/Icon';
 import { Rich } from './richText';
@@ -18,6 +18,7 @@ export type ReadingAccess = {
   csrf: string;
   account?: boolean;
   providers: ChatProvider[];
+  proofReading?: WebSession['proofReading'];
   providerId: string;
   model: string;
   hasKey: boolean;
