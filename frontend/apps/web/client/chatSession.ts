@@ -2364,6 +2364,7 @@ export class ChatSession {
           csrf: this.options.session()?.csrfToken ?? '',
           account: !!this.options.session()?.account,
           providers: this.providers('reading'),
+          proofReading: this.options.session()?.proofReading,
           providerId: this.providerId,
           model: this.model,
           hasKey: Boolean(this.activeKey),

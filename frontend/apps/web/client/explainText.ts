@@ -35,7 +35,92 @@ export function leanLines(source: string): LeanSegment[][] {
   return lines;
 }
 
-/** A declaration (`step` absent), its statement (the signature's lines), or one of its steps. */
+/** The route indexes the main proof, independently of where auxiliary declarations appear on the page. */
+export function explanationStages(document: WebExplanationDocument) {
+  const route = document.route ?? [];
+  const target = document.sections.find(section => section.target);
+  const count = target?.steps.length ?? 0;
+  return route.map((stage, index) => {
+    const first = stage.startParagraph;
+    const last = (route[index + 1]?.startParagraph ?? count + 1) - 1;
+    const paragraphs = first && first > 0 && first <= last && last <= count ? { first, last } : undefined;
+    return { ...stage, paragraphs };
+  });
+}
+
+/** Preserve the section outline for reports without a complete paragraph route. */
+export function hasProofBrief(document: WebExplanationDocument) {
+  const stages = explanationStages(document);
+  return (
+    !!document.overview.trim() &&
+    stages[0]?.startParagraph === 1 &&
+    stages.every(
+      stage =>
+        stage.paragraphs &&
+        stage.declarations.includes(document.target) &&
+        stage.title?.trim() &&
+        stage.claim.trim() &&
+        stage.reason?.trim(),
+    )
+  );
+}
+
+export type ProofDepth = 'paper' | 'detailed' | 'guided';
+export function proofDepth(value: string | null): ProofDepth {
+  return value === 'detailed' || value === 'guided' ? value : 'paper';
+}
+
+/** Split only at sentence boundaries in ordinary prose. Keep formulae, code,
+ * emphasis and Lean-linked phrases intact, including their original link IDs. */
+export function teachingSentences<T extends { start: number; end: number }>(text: string, links: readonly T[]) {
+  const sentences: { text: string; links: T[] }[] = [];
+  let start = 0;
+  const append = (end: number) => {
+    sentences.push({
+      text: text.slice(start, end),
+      links: links
+        .filter(link => link.start < end && link.end > start)
+        .map(link => ({ ...link, start: link.start - start, end: link.end - start })),
+    });
+    start = end;
+  };
+  for (const atom of proseAtoms(text)) {
+    if (atom.kind !== 'text' || !/^[。！？.!?]$/u.test(atom.text)) continue;
+    if (
+      atom.text === '.' &&
+      (!/\s/u.test(text[atom.end] ?? '') ||
+        /\b(?:e\.g|i\.e|cf|eq|fig|thm|vs|dr|mr|mrs)\.$/iu.test(text.slice(Math.max(0, atom.end - 6), atom.end)))
+    )
+      continue;
+    let end = atom.end;
+    while (end < text.length && /[”’」』"\s]/u.test(text[end]!)) end++;
+    if (end === text.length || links.some(link => link.start < end && link.end > end)) continue;
+    append(end);
+  }
+  if (start < text.length) append(text.length);
+  return sentences;
+}
+
+export type ReadingDetail = 'outline' | 'main' | 'steps';
+
+/** Older documents and incomplete routes keep their original main-proof landing page. */
+export function defaultReadingDetail(document: WebExplanationDocument): ReadingDetail {
+  return document.guide && (document.route?.length ?? 0) > 1 && hasProofBrief(document) ? 'outline' : 'main';
+}
+
+export { lemmaIndex } from '../explanationPassages';
+
+export function hasMainReading(document: WebExplanationDocument) {
+  return (
+    document.sections[0]?.target && document.sections.some(section => !section.target && section.kind === 'theorem')
+  );
+}
+
+export function sectionFolded(detail: ReadingDetail, target: boolean, opened: boolean) {
+  return !opened && (detail === 'outline' || (detail === 'main' && !target));
+}
+
+/** A declaration (no step), its statement, or one proof step. */
 export type StepRef = { section: number; step?: number; statement?: true };
 const span = (lines: readonly WebExplanationLines[]) => lines.reduce((sum, item) => sum + item.end - item.start + 1, 0);
 const within = (lines: readonly WebExplanationLines[], line: number) =>
@@ -101,16 +186,25 @@ export function proseAt(
   const line = Math.floor(exact),
     index = sectionAt(document, line);
   if (index < 0) {
-    const next = document.sections.findIndex(section => section.lines.start > line);
+    // The article can lead with a theorem that comes after its helpers in the file.
+    let next = -1,
+      last = -1;
+    for (const [index, { lines }] of document.sections.entries()) {
+      if (lines.start > line && (next < 0 || lines.start < document.sections[next]!.lines.start)) next = index;
+      if (last < 0 || lines.end > document.sections[last]!.lines.end) last = index;
+    }
     if (next >= 0) return { ref: { section: next }, fraction: 0 };
-    return document.sections.length ? { ref: { section: document.sections.length - 1 }, fraction: 1 } : undefined;
+    return last >= 0 ? { ref: { section: last }, fraction: 1 } : undefined;
   }
   const section = document.sections[index]!,
     step = tightestStep(section, line);
   const through = (lines: WebExplanationLines) =>
     Math.min(1, Math.max(0, (exact - lines.start) / (lines.end - lines.start + 1)));
   if (step !== undefined)
-    return { ref: { section: index, step }, fraction: through(anchorSpan(document, { section: index, step })) };
+    return {
+      ref: { section: index, step },
+      fraction: through(anchorSpan(document, { section: index, step })),
+    };
   // A body line no step quotes keeps in view, read to its end, the step that quoted a line most recently before it.
   let before: { step: number; end: number } | undefined;
   section.steps.forEach((item, stepIndex) => {
@@ -118,7 +212,10 @@ export function proseAt(
     if (end && (!before || end >= before.end)) before = { step: stepIndex, end };
   });
   if (before && !within([section.signature], line)) return { ref: { section: index, step: before.step }, fraction: 1 };
-  return { ref: { section: index }, fraction: through(anchorSpan(document, { section: index })) };
+  return {
+    ref: { section: index },
+    fraction: through(anchorSpan(document, { section: index })),
+  };
 }
 
 /** A Lean line's margin mark: its step (numbered on the first line of a run), the statement, or a proof line no step quotes. */
@@ -161,7 +258,10 @@ export function explanationEstimate(
   };
 }
 /** Prose split at code, bold, delimited mathematics and unambiguous mathematical expressions in older records. */
-export type ProseSegment = { kind: 'text' | 'code' | 'strong' | 'math' | 'display'; text: string };
+export type ProseSegment = {
+  kind: 'text' | 'code' | 'strong' | 'math' | 'display';
+  text: string;
+};
 const delimiters = [
   ['$$', '$$', 'display'],
   ['\\[', '\\]', 'display'],
@@ -203,9 +303,19 @@ export function proseMathEnvironment(
     } else if (stack.at(-1) === match[2]) stack.pop();
     else valid = false;
     if (!stack.length)
-      return { end: markers.lastIndex, text: text.slice(start, markers.lastIndex), complete: valid, supported };
+      return {
+        end: markers.lastIndex,
+        text: text.slice(start, markers.lastIndex),
+        complete: valid,
+        supported,
+      };
   }
-  return { end: text.length, text: text.slice(start), complete: false, supported };
+  return {
+    end: text.length,
+    text: text.slice(start),
+    complete: false,
+    supported,
+  };
 }
 // Bare expressions have no Markdown boundaries. Limit words to mathematical functions and the named Greek variables
 // used in the saved research records, so a following English sentence cannot become part of the formula.
@@ -422,7 +532,12 @@ function bareMath(text: string, start: number): { end: number; math: boolean } |
   };
 }
 /** A piece of prose as written, `[start, end)` in the raw text: one character of text, or a whole code, bold or formula. */
-type ProseAtom = { kind: ProseSegment['kind']; start: number; end: number; text: string };
+type ProseAtom = {
+  kind: ProseSegment['kind'];
+  start: number;
+  end: number;
+  text: string;
+};
 function proseAtoms(text: string): ProseAtom[] {
   const atoms: ProseAtom[] = [];
   const fence = /`+/y;
@@ -441,7 +556,12 @@ function proseAtoms(text: string): ProseAtom[] {
       index = end > 0 ? end + ticks.length : index + ticks.length;
       atoms.push(
         end > 0
-          ? { kind: 'code', start, end: index, text: text.slice(start + ticks.length, end).trim() }
+          ? {
+              kind: 'code',
+              start,
+              end: index,
+              text: text.slice(start + ticks.length, end).trim(),
+            }
           : { kind: 'text', start, end: index, text: ticks },
       );
       continue;
@@ -459,7 +579,12 @@ function proseAtoms(text: string): ProseAtom[] {
     if (text.startsWith('**', index)) {
       const end = text.indexOf('**', index + 2);
       if (end > index + 2) {
-        atoms.push({ kind: 'strong', start, end: (index = end + 2), text: text.slice(start + 2, end) });
+        atoms.push({
+          kind: 'strong',
+          start,
+          end: (index = end + 2),
+          text: text.slice(start + 2, end),
+        });
         continue;
       }
     }
@@ -468,7 +593,12 @@ function proseAtoms(text: string): ProseAtom[] {
       const [open, close, kind] = delimiter,
         end = closing(text, close, index + open.length);
       if (end > index + open.length) {
-        atoms.push({ kind, start, end: (index = end + close.length), text: text.slice(start + open.length, end) });
+        atoms.push({
+          kind,
+          start,
+          end: (index = end + close.length),
+          text: text.slice(start + open.length, end),
+        });
         continue;
       }
       // An unfinished explicit formula remains source text, including any commands/scripts it contains.
@@ -477,10 +607,21 @@ function proseAtoms(text: string): ProseAtom[] {
     const bare = !unclosedMath && bareMath(text, index);
     if (bare) {
       if (bare.math) {
-        atoms.push({ kind: 'math', start, end: (index = bare.end), text: text.slice(start, bare.end) });
+        atoms.push({
+          kind: 'math',
+          start,
+          end: (index = bare.end),
+          text: text.slice(start, bare.end),
+        });
         continue;
       }
-      while (index < bare.end) atoms.push({ kind: 'text', start: index, end: ++index, text: text[index - 1]! });
+      while (index < bare.end)
+        atoms.push({
+          kind: 'text',
+          start: index,
+          end: ++index,
+          text: text[index - 1]!,
+        });
       continue;
     }
     atoms.push({ kind: 'text', start, end: ++index, text: text[start]! });
@@ -526,7 +667,11 @@ export function proseOffset(span: ProseAtom, offset: number, edge: 'start' | 'en
  * Prose segments grouped by the linked phrase they belong to (`link` indexes the links given), unlinked runs between;
  * `marked` when the run lies in a marked range.
  */
-export type ProseRun = { segments: ProseSegment[]; link?: number; marked?: true };
+export type ProseRun = {
+  segments: ProseSegment[];
+  link?: number;
+  marked?: true;
+};
 /**
  * Splits prose at linked phrases (UTF-16 offsets into the raw text, end exclusive). A phrase that cuts into a formula,
  * inline code or bold text takes all of it, so a formula is never drawn in pieces; a phrase overlapping an earlier
@@ -593,7 +738,13 @@ export function wholeQuotes(whole: string, quotes: readonly (string | null)[]): 
  * same text and the shorter quotes there whose counterpart was not found, which one click on the run finds together, and
  * `wider` the other quotes around that text, each list one text, shortest first, which further clicks step out to.
  */
-export type QuotePiece = { start: number; end: number; quote: number; quotes: number[]; wider: number[][] };
+export type QuotePiece = {
+  start: number;
+  end: number;
+  quote: number;
+  quotes: number[];
+  wider: number[][];
+};
 // Latin and CJK sentence punctuation, written as escapes so the source holds no interface text.
 const EDGE = /[\s.,;:!?\u3002\uff0c\uff1b\uff1a\uff01\uff1f\u3001]/u;
 /** Ranges of `text` moved onto whole formulas, inline code and bold text, less spaces and sentence punctuation at their ends. */
@@ -635,12 +786,23 @@ const tiny = (words: string) =>
   ) <= 2;
 export function quotePieces(
   text: string,
-  quotes: readonly ({ start: number; end: number; placed: boolean; hidden?: boolean } | null)[],
+  quotes: readonly ({
+    start: number;
+    end: number;
+    placed: boolean;
+    hidden?: boolean;
+  } | null)[],
 ): QuotePiece[] {
   const atoms = proseAtoms(text),
     { trim, snap } = snapper(text);
   // Quotes of one text (as snapped) are one group, drawn when one of them is and placed when a drawn one is.
-  type Group = { start: number; end: number; members: number[]; shown: boolean; placed: boolean };
+  type Group = {
+    start: number;
+    end: number;
+    members: number[];
+    shown: boolean;
+    placed: boolean;
+  };
   const groups: Group[] = [];
   quotes.forEach((quote, index) => {
     const range = quote && snap(quote.start, quote.end);
@@ -664,7 +826,12 @@ export function quotePieces(
   };
   // Runs of atoms with the same owner, the shortest drawn group around them that is placed (else the shortest drawn),
   // each with the shorter unplaced groups inside it, which add pairs to a click but no Lean.
-  const runs: { start: number; end: number; owner: Group; merged: Set<Group> }[] = [];
+  const runs: {
+    start: number;
+    end: number;
+    owner: Group;
+    merged: Set<Group>;
+  }[] = [];
   for (const atom of atoms) {
     const around = groups.filter(group => group.shown && group.start <= atom.start && atom.end <= group.end);
     const owner = around.find(group => group.placed) ?? around[0];
@@ -674,7 +841,13 @@ export function quotePieces(
     if (last && last.end === atom.start && last.owner === owner) {
       last.end = atom.end;
       for (const group of merged) last.merged.add(group);
-    } else runs.push({ start: atom.start, end: atom.end, owner, merged: new Set(merged) });
+    } else
+      runs.push({
+        start: atom.start,
+        end: atom.end,
+        owner,
+        merged: new Set(merged),
+      });
   }
   return runs.flatMap(run => {
     const merged = groups.filter(group => run.merged.has(group)),
@@ -693,6 +866,13 @@ export function quotePieces(
     const wider = groups
       .filter(group => !own.has(group) && group.start <= piece.start && piece.end <= group.end)
       .map(group => group.members);
-    return [{ ...piece, quote: lead(run.owner), quotes: [run.owner, ...merged].flatMap(listed), wider }];
+    return [
+      {
+        ...piece,
+        quote: lead(run.owner),
+        quotes: [run.owner, ...merged].flatMap(listed),
+        wider,
+      },
+    ];
   });
 }

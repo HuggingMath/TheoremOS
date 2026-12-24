@@ -324,6 +324,8 @@ export function ChatMathematicalAnswer({
     waiting_review: t('等待原题含义审核'),
     preparing: t('正在准备讲解'),
     extracting: t('正在提取证明结构'),
+    planning: locale === 'zh' ? '正在梳理证明思路' : 'Planning the proof exposition',
+    reading: locale === 'zh' ? '正在独立复核正文推理' : 'Reviewing the argument from the prose alone',
     writing: t('正在撰写详细解答'),
     auditing: t('正在核对讲解与证明'),
     revising: t('正在修订讲解'),

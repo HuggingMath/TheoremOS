@@ -33,6 +33,13 @@ axiom trustMe : False
 `;
 
 describe('Lean declaration outline', () => {
+  it('can select a theorem beyond the default navigation limit in an uploaded proof', () => {
+    const helpers = Array.from({ length: 400 }, (_, i) => 'def x' + i + ' := 1');
+    const file = [...helpers, 'namespace Tail', 'lemma last : True := by trivial', 'end Tail'].join('\n');
+    expect(leanOutline(file)).toHaveLength(400);
+    expect(leanOutline(file, Infinity).at(-1)).toMatchObject({ qualifiedName: 'Tail.last', line: 402, sorry: false });
+  });
+
   it('lists named declarations with their line, kind and namespace, skipping comments and unnamed instances', () => {
     const outline = leanOutline(source);
     expect(

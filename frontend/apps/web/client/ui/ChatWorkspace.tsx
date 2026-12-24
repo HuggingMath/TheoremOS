@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import { ProofReader } from '../ProofReader';
 import { ReadingRoom, WorkModes, type ReadingAccess } from '../ReadingRoom';
 import { NotebookEntry } from '../NotebookEntry';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -940,6 +941,7 @@ function GuidanceReceipt({
 function ChatThread(props: ChatThreadProps & { readingArea: HTMLElement }) {
   const { conversation, loading, error } = props;
   const mode = new URLSearchParams(location.search).get('mode');
+  if (props.reading && mode === 'proof') return <ProofReader key={props.reading.owner} access={props.reading} />;
   if (props.reading && (mode === 'read' || mode === 'discuss'))
     return <ReadingRoom key={mode + props.reading.owner} mode={mode} access={props.reading} />;
   const errorNotice = error && (

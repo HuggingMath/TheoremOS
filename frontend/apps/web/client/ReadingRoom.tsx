@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { locale } from '../i18n';
-import type { WebExplainAnswer } from '../shared';
+import type { WebExplainAnswer, WebSession } from '../shared';
 import type { ChatProvider } from './ui/ChatWorkspace';
 import { Icon } from './ui/Icon';
 import { Rich } from './richText';
@@ -18,6 +18,7 @@ export type ReadingAccess = {
   csrf: string;
   account?: boolean;
   providers: ChatProvider[];
+  proofReading?: WebSession['proofReading'];
   providerId: string;
   model: string;
   hasKey: boolean;
@@ -26,6 +27,7 @@ export type ReadingAccess = {
 };
 const modes = [
   ['solve', 'square-pen', tx('解题', 'Solve')],
+  ['proof', 'file-code-2', tx('读证明', 'Read proofs')],
   ['read', 'book-open', tx('读论文', 'Read papers')],
   ['discuss', 'message-square', tx('讨论', 'Discuss')],
 ] as const;
