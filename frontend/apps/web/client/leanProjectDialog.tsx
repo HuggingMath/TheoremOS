@@ -2,7 +2,7 @@ import { render } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import type { WebPrecheck } from '../shared';
-import { githubLeanProject, localLeanProject, type LeanProject } from './leanProject';
+import { githubLeanProject, localLeanProject, projectSuggestions, type LeanProject } from './leanProject';
 import { tx } from './researchShared';
 import { diagnosticText } from './sourceCheck';
 import { Icon, Spinner } from './ui/Icon';
@@ -64,16 +64,6 @@ function Result({ target, result }: { target: string; result: WebPrecheck }) {
   );
 }
 
-function suggestions(paths: string[], query: string) {
-  const matches: string[] = [];
-  const search = query.toLowerCase();
-  for (const path of paths) {
-    if (path.toLowerCase().includes(search)) matches.push(path);
-    if (matches.length === 40) break;
-  }
-  return matches;
-}
-
 function ProjectDialog({ dialog, api }: { dialog: HTMLDialogElement; api: Api }) {
   const [github, setGithub] = useState(false);
   const [url, setUrl] = useState('');
@@ -84,7 +74,7 @@ function ProjectDialog({ dialog, api }: { dialog: HTMLDialogElement; api: Api })
   const folder = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController>();
   const paths = local?.project.targets ?? [];
-  const options = suggestions(paths, target);
+  const options = projectSuggestions(paths, target);
   const busy = state?.phase === 'preparing' || state?.phase === 'checking';
   const ready = github ? Boolean(url.trim()) : paths.includes(target);
 

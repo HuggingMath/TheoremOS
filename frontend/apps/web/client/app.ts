@@ -7870,6 +7870,7 @@ function endFileDrag() {
 }
 // Another dialog (the source editor with its own edits, a confirmation) keeps the draft as it is.
 const fileDropBlocked = () =>
+  !!document.querySelector('.proof-reader') ||
   !state.session ||
   state.submitting ||
   [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].some(dialog => dialog.id !== 'run-settings');

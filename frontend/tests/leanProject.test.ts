@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { githubLeanProject, localLeanProject } from '../apps/web/client/leanProject';
+import { indexProof } from '../apps/web/client/proofImport';
+import {
+  positionFiles,
+  projectPageSize,
+  projectPosition,
+  projectResults,
+  scanProject,
+} from '../apps/web/client/proofProjectSearch';
+import { assembleProof, draftImports, draftProject, MissingProofModules } from '../apps/web/client/proofProject';
 import { projectLimits } from '../apps/web/shared';
 
 function folder(entries: Record<string, string>) {
@@ -342,5 +351,264 @@ describe('Lean project import', () => {
     } finally {
       request.mockRestore();
     }
+  });
+});
+
+describe('proof reader GitHub imports', () => {
+  const revision = 'b'.repeat(40);
+  const base = 'https://github.com/org/repo/blob/' + revision + '/';
+  const raw = 'https://raw.githubusercontent.com/org/repo/' + revision + '/';
+  const signal = new AbortController().signal;
+
+  it('preserves line ranges and uses an immutable revision for the entire dependency graph', async () => {
+    const files: Record<string, string> = {
+      'Demo/Main.lean':
+        '\uFEFFimport Demo.Base\nnamespace T\ntheorem goal : True := by\n  exact Base.fact\ntheorem other : True := trivial',
+      'Demo/Base.lean': '\uFEFFimport Std\nnamespace Base\nlemma fact : True := trivial\nend Base',
+    };
+    const link = base + 'Demo/Main.lean#L3-L4';
+    const project = githubLeanProject(link, { forReading: true });
+    expect(project.range).toEqual({ start: 3, end: 4 });
+    expect(githubLeanProject(raw + 'Demo/Main.lean#L4').range).toEqual({ start: 4, end: 4 });
+    const mock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      expect(init).toMatchObject({ credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
+      expect(String(url).startsWith(raw)).toBe(true);
+      const path = String(url).slice(raw.length);
+      return new Response(files[path] ?? null, { status: path in files ? 200 : 404 });
+    });
+    try {
+      const { proof, source, files } = assembleProof(await project.prepare('Demo/Main.lean', signal));
+      expect(files).toEqual(['Demo/Base.lean', 'Demo/Main.lean']);
+      const original = indexProof(source, project.range);
+      expect(original.linked).toBe('T.goal');
+      expect(indexProof(proof).targets.find(t => t.qualifiedName === original.linked)?.line).toBeGreaterThan(4);
+      expect(mock.mock.calls.some(([url]) => String(url).endsWith('/Std.lean'))).toBe(false);
+      await expect(githubLeanProject(link).prepare('Demo/Main.lean', signal)).rejects.toThrow('lean-toolchain');
+      mock.mockClear();
+      await expect(project.prepare('Demo/Main.lean', AbortSignal.abort())).rejects.toMatchObject({
+        name: 'AbortError',
+      });
+      expect(mock).not.toHaveBeenCalled();
+    } finally {
+      mock.mockRestore();
+    }
+  });
+
+  it('rejects invalid paths and line ranges before reading a source', () => {
+    for (const suffix of [
+      '../Main.lean',
+      '%2e%2e/Main.lean',
+      '%xy.lean',
+      'Main.lean#L0',
+      'Main.lean#L7-L2',
+      'Main.lean#L9007199254740992',
+      'Main.lean#L2-also',
+    ])
+      expect(() => githubLeanProject(base + suffix, { forReading: true })).toThrow();
+    expect(() => githubLeanProject('https://raw.githubusercontent.com/org/repo/main/Foo.lean')).toThrow();
+  });
+});
+
+describe('proof reader project import', () => {
+  async function combine(entries: Record<string, string>) {
+    const { project, reads } = folder(entries);
+    const input = await project.prepare('Main.lean', new AbortController().signal);
+    return { ...assembleProof(input), reads };
+  }
+
+  it('collects the entry closure in dependency order and preserves the theorem namespace', async () => {
+    const { proof, files, reads } = await combine({
+      'Main.lean': 'import A\r\nimport B\r\nnamespace Result\r\ntheorem finalStep : True := B.b\r\nend Result',
+      'A.lean': 'import Shared\nnamespace A\ntheorem a : True := Base.ok\nend A',
+      'B.lean': 'import Shared\nimport Std\nnamespace B\ntheorem b : True := Base.ok',
+      'Shared.lean': '/- import Fake -/\nimport Std\nnamespace Base\ntheorem ok : True := trivial\nend Base',
+      'Other.lean': 'theorem unrelated : False := by sorry',
+    });
+    expect(files).toEqual(['Shared.lean', 'A.lean', 'B.lean', 'Main.lean']);
+    expect(reads).not.toContain('Other.lean');
+    expect(proof.match(/^import .+$/gmu)).toEqual(['import Std']);
+    expect(proof).toContain('/- import Fake -/');
+    expect(indexProof(proof).targets.map(t => t.qualifiedName)).toEqual(['Base.ok', 'A.a', 'B.b', 'Result.finalStep']);
+  });
+
+  it('resolves same-named modules and a shared transitive import at their Lake paths', async () => {
+    const entry = 'demo/src/Main.lean';
+    const left = 'demo/src/Left/Base.lean';
+    const right = 'demo/src/Right/Base.lean';
+    const shared = 'demo/src/Common/Shared.lean';
+    const { project } = folder({
+      'demo/lakefile.toml': 'srcDir = "src"',
+      [entry]: 'import Left.Base\nimport Right.Base\ntheorem chosen : True := leftFact',
+      'demo/src/Extra.lean': 'theorem unrelated : True := trivial',
+    });
+    const signal = new AbortController().signal;
+    async function merge(current: typeof project) {
+      return assembleProof(await current.prepare(entry, signal));
+    }
+    const initial = [
+      { path: left, importers: [entry] },
+      { path: right, importers: [entry] },
+    ];
+    await expect(merge(project)).rejects.toMatchObject({ modules: initial });
+    expect(() => project.withDependency(left, new File([''], 'Other.lean'))).toThrow(left);
+    const one = project.withDependency(
+      left,
+      new File(['import Common.Shared\ntheorem leftFact : True := ok'], 'Base.lean'),
+    );
+    await expect(merge(one)).rejects.toMatchObject({ modules: [{ path: shared, importers: [left] }, initial[1]] });
+    const both = one.withDependency(
+      right,
+      new File(['import Common.Shared\ntheorem rightFact : True := ok'], 'Base.lean'),
+    );
+    await expect(merge(both)).rejects.toMatchObject({ modules: [{ path: shared, importers: [left, right] }] });
+    const cycle = both.withDependency(shared, new File(['import Left.Base'], 'Shared.lean'));
+    await expect(merge(cycle)).rejects.toThrow(left);
+    const resolved = both.withDependency(shared, new File(['import Std\ntheorem ok : True := trivial'], 'Shared.lean'));
+    const { files, proof } = await merge(resolved);
+    expect(files).toEqual([shared, left, right, entry]);
+    expect(indexProof(proof).targets.map(t => t.qualifiedName)).toEqual(['ok', 'leftFact', 'rightFact', 'chosen']);
+    expect(resolved.targets).toEqual(['demo/src/Extra.lean', entry]);
+    await expect(merge(project)).rejects.toMatchObject({ modules: initial });
+  });
+
+  it('resolves pasted drafts without confusing a synthetic name with an imported file', async () => {
+    const text =
+      'import Mathlib\nimport Std\nimport Proof\nimport Proof\n-- import Missing\ntheorem selected : True := fact';
+    const imports = draftImports(text);
+    expect(imports).toEqual(['Proof.lean']);
+    expect(draftImports('/- unfinished')).toEqual([]);
+    const draft = draftProject(text, '', imports);
+    const entry = draft.targets[0]!;
+    const signal = new AbortController().signal;
+    const input = await draft.prepare(entry, signal);
+    expect(() => assembleProof(input)).toThrow(MissingProofModules);
+    const ready = draft.withDependency(
+      'Proof.lean',
+      new File(['\uFEFFimport Std\ntheorem fact : True := trivial'], 'Proof.lean'),
+    );
+    const { proof, source } = assembleProof(await ready.prepare(entry, signal));
+    expect(source).toBe(text);
+    expect(proof.match(/^import .+$/gmu)).toEqual(['import Mathlib', 'import Std']);
+    expect(proof).not.toContain('\uFEFF');
+  });
+
+  it('keeps an independent entry byte-for-byte and ignores unused files', async () => {
+    const text = 'import Mathlib\r\ntheorem done : True := by trivial\r\n';
+    const { proof } = await combine({ 'Main.lean': text, 'Other.lean': 'import Missing' });
+    expect(proof).toBe(text);
+  });
+
+  it('refuses a partial merge, a cycle, unsupported imports and oversized combinations', async () => {
+    await expect(combine({ 'Main.lean': 'import Demo.Missing' })).rejects.toThrow('Demo/Missing.lean');
+    await expect(combine({ 'Main.lean': 'import A', 'A.lean': 'import Main' })).rejects.toThrow('Main.lean');
+    await expect(combine({ 'Main.lean': 'module\npublic import A', 'A.lean': 'def x := 1' })).rejects.toThrow(
+      'Main.lean',
+    );
+    await expect(combine({ 'Main.lean': 'import A', 'A.lean': 'invalid\0' })).rejects.toThrow('A.lean');
+    await expect(
+      combine({ 'Main.lean': 'import A\ntheorem ok : True := trivial', 'A.lean': '--' + 'α'.repeat(1024 * 1024) }),
+    ).rejects.toThrow('2 MiB');
+  });
+
+  it('imports a flat file selection and resolves a UTF-8 BOM before finding imports', async () => {
+    const entries = [
+      ['Main.lean', '\uFEFFimport Shared\ntheorem done : True := base'],
+      ['Shared.lean', 'theorem base : True := trivial'],
+    ];
+    const files = entries.map(([name, text]) => ({
+      name,
+      size: text.length,
+      webkitRelativePath: '',
+      arrayBuffer: async () => new TextEncoder().encode(text).buffer,
+    }));
+    const project = localLeanProject(files as unknown as FileList, { stripBOM: true });
+    const result = assembleProof(await project.prepare('Main.lean', new AbortController().signal));
+    expect(result.files).toEqual(['Shared.lean', 'Main.lean']);
+  });
+});
+
+describe('local theorem search before project import', () => {
+  it('follows a Lean diagnostic in a nested source to the correct theorem before merging', async () => {
+    const { project, reads } = folder({
+      'Proofs/Main.lean':
+        'import Shared\r\nnamespace Result\r\ntheorem chosen : True := by\r\n  exact base\r\ntheorem tail : True := trivial',
+      'Other/Main.lean': 'theorem chosen : True := trivial',
+      'Main.lean': 'theorem wrong : True := trivial',
+      'Shared.lean': 'theorem base : True := trivial',
+    });
+    const position = projectPosition('error: C:\\Lean Project\\Proofs\\Main.lean:4:2: unexpected term')!;
+    expect(position.column).toBe(2);
+    expect(positionFiles(project.targets, position)).toEqual(['Proofs/Main.lean']);
+    expect(reads).toEqual([]);
+    const input = await project.prepare('Proofs/Main.lean', new AbortController().signal);
+    const { linked } = indexProof(input.source, position.range);
+    expect(linked).toBe('Result.chosen');
+    expect(assembleProof(input).files).toEqual(['Shared.lean', 'Proofs/Main.lean']);
+    expect(positionFiles(project.targets, projectPosition('Main.lean:4:0')!)).toHaveLength(3);
+    expect(positionFiles(project.targets, projectPosition('./Main.lean:4')!)).toEqual(['Main.lean']);
+    expect(positionFiles(project.targets, projectPosition('Missing/Main.lean:4')!)).toEqual([]);
+  });
+
+  it('accepts Unicode paths, line ranges and column zero, leaving unrelated queries to normal search', () => {
+    const paths = ['My Project/结果.lean', 'Not结果.lean'];
+    const position = projectPosition('warning: /tmp/repo/My Project/结果.lean:12:0: unused variable\n  details')!;
+    expect(positionFiles(paths, position)).toEqual([paths[0]]);
+    expect(position.column).toBe(0);
+    const range = projectPosition('My Project/结果.lean#L10-L12')!;
+    expect(range.range).toEqual({ start: 10, end: 12 });
+    expect(positionFiles(paths, range)).toEqual([paths[0]]);
+    for (const invalid of [
+      'Main.lean:0:3',
+      'Main.lean:2:-1',
+      'Main.lean#L12-L3',
+      'Main.lean:9999999999999999999999',
+      'L42',
+      'Main.lean L12 chosen',
+      'theorem foo : True',
+    ])
+      expect(projectPosition(invalid)).toBeUndefined();
+  });
+
+  it('keeps same-named theorems distinct and indexes files without resolving their imports', async () => {
+    const { project, reads } = folder({
+      'A.lean': 'import Missing\nnamespace A\nlemma chosenExtra : True := trivial\nlemma chosen : True := by sorry',
+      'Demo/B.lean':
+        '\uFEFFnamespace Demo.B\r\n-- theorem hidden : True := trivial\r\ntheorem chosen : True := trivial',
+      'Bad.lean': 'broken\0file',
+      'Big.lean': 'α'.repeat(120),
+      '.lake/cache/Ignored.lean': 'theorem skipped : True := trivial',
+      'lakefile.toml': 'name = "demo"',
+    });
+    const sources = project.targetFiles();
+    expect(reads).toEqual([]);
+    const finish = vi.fn();
+    await scanProject(sources, 200, finish);
+    expect(reads).toEqual(['A.lean', 'Bad.lean', 'Demo/B.lean']);
+    const [scanned, skipped, targets] = finish.mock.calls.at(-1)!;
+    expect(scanned).toBe(4);
+    expect(skipped).toEqual(['Bad.lean', 'Big.lean']);
+    expect(projectResults(targets, { term: 'Chosen', page: 0 }).results.map(t => t.qualifiedName)).toEqual([
+      'A.chosen',
+      'Demo.B.chosen',
+      'A.chosenExtra',
+    ]);
+    expect(projectResults(targets, { term: 'demo/ L3 chosen', page: 0 }).results).toEqual([
+      { path: 'Demo/B.lean', qualifiedName: 'Demo.B.chosen', sorry: false, line: 3 },
+    ]);
+    expect(projectResults(targets, { term: 'A.chosen L4', page: 0 }).results[0]?.sorry).toBe(true);
+    expect(projectResults(targets, { term: 'hidden', page: 0 }).count).toBe(0);
+  });
+
+  it('can reach later declarations in a long file without transferring the full index', () => {
+    const targets = Array.from({ length: 20001 }, (_, i) => ({
+      qualifiedName: 'Long.fact_' + i,
+      line: i + 1,
+      path: 'Long.lean',
+      sorry: false,
+    }));
+    const lastPage = projectResults(targets, { term: 'Long.fact', page: Math.floor(20000 / projectPageSize) });
+    expect(lastPage.count).toBe(20001);
+    expect(lastPage.results.length).toBeLessThanOrEqual(projectPageSize);
+    expect(lastPage.results.at(-1)?.qualifiedName).toBe('Long.fact_20000');
   });
 });

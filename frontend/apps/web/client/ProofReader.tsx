@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { locale } from '../i18n';
 import { proofReadingMaxBytes, type WebExplanation, type WebProofReadingSummary, type WebEnvironment } from '../shared';
-import { leanOutline } from './leanOutline';
+import { droppedFolders, readDroppedProject } from './leanDrop';
+import { githubLeanProject, localLeanProject, type GitHubLeanProject, type LocalLeanProject } from './leanProject';
+import { draftImports, draftProject } from './proofProject';
+import { ProofProjectDialog } from './ProofProjectDialog';
+import { pastedLeanSource, selectedTarget } from './proofImport';
+import { ProofTargetPicker } from './ProofTargetPicker';
+import { readLeanFile } from './sourceFile';
+import { useProofIndex } from './useProofIndex';
 import { WorkModes, type ReadingAccess } from './ReadingRoom';
 import { Icon } from './ui/Icon';
 
@@ -35,8 +42,43 @@ const labels: Record<WebExplanation['status'], string> = {
 };
 const failure = (e: unknown) => (e instanceof Error ? e.message : tx('操作失败，请重试。', 'Try again.'));
 
+type ProofDraft = { proof: string; filename: string; target: string; environment: WebEnvironment };
+
+function sourceProblem(source: string) {
+  if (source.length > proofReadingMaxBytes || new TextEncoder().encode(source).length > proofReadingMaxBytes)
+    return tx('源码超过 2 MiB 上限。', 'Lean source exceeds 2 MiB.');
+  if (source.includes('\0')) return tx('源码中包含无效字符。', 'Lean source contains invalid characters.');
+  return '';
+}
+
 export function ProofReader({ access }: { access: ReadingAccess }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const importJob = useRef<AbortController>();
+  const [importProgress, setImportProgress] = useState('');
+  useEffect(() => () => importJob.current?.abort(), []);
+  const folderInput = useRef<HTMLInputElement>(null);
+  const [project, setProject] = useState<LocalLeanProject | GitHubLeanProject>();
+  const [draftTarget, setDraftTarget] = useState('');
+  function closeProject() {
+    setProject(undefined);
+    setDraftTarget('');
+  }
+  const [githubUrl, setGithubUrl] = useState<string>();
+  const [linkError, setLinkError] = useState('');
+  const linkInput = useRef<HTMLInputElement>(null);
+  function previewLink(url: string) {
+    setGithubUrl(url);
+    setLinkError('');
+    setProblem('');
+    try {
+      setProject(githubLeanProject(url, { forReading: true }));
+    } catch (error) {
+      setLinkError(failure(error));
+      linkInput.current?.focus();
+    }
+  }
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const [previous, setPrevious] = useState<ProofDraft>();
   const [proof, setProof] = useState('');
   const [filename, setFilename] = useState('');
   const [target, setTarget] = useState('');
@@ -48,22 +90,28 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
   const historyVersion = useRef(0);
   const [history, setHistory] = useState<WebProofReadingSummary[]>([]);
   const [drag, setDrag] = useState(false);
-  const bytes = useMemo(() => new TextEncoder().encode(proof).length, [proof]);
-  const large = bytes > proofReadingMaxBytes;
-  const targets = useMemo(
-    () => (large ? [] : leanOutline(proof, Infinity).filter(item => item.kind === 'theorem')),
-    [proof, large],
-  );
-  const selected = targets.find(item => item.qualifiedName === target) ?? targets.at(-1);
+  const invalid = useMemo(() => sourceProblem(proof), [proof]);
+  const { targets, lines, pending, owners } = useProofIndex(invalid ? '' : proof);
+  const imports = useMemo(() => (proof && !invalid && !pending ? draftImports(proof) : []), [proof, invalid, pending]);
+  const selected = useMemo(() => selectedTarget(targets, target), [targets, target]);
   const provider = access.providers.find(item => item.id === access.proofReading?.providerId);
   const needsKey = provider?.key === 'required';
-  const warning = large
-    ? tx('文件超过 2 MiB。', 'The file exceeds 2 MiB.')
-    : proof.trim() && !selected
-      ? tx('请提供含有具名 theorem 或 lemma 的 Lean 文件。', 'Add a named theorem or lemma.')
-      : selected?.sorry
-        ? tx('目标中还有 sorry 或 admit，请先补全证明。', 'Complete the proof by replacing sorry or admit.')
-        : '';
+  function warningForProof() {
+    if (invalid) return invalid;
+    if (pending || !proof) return '';
+    if (!targets.length) return tx('请提供含有具名 theorem 或 lemma 的 Lean 文件。', 'Add a named theorem or lemma.');
+    if (!selected)
+      return tx('原目标已改名或删除，请重新选择定理。', 'The selected theorem was renamed or removed. Choose another.');
+    if (selected.qualifiedName.length > 512)
+      return tx(
+        '目标全名超过 512 个字符，请选择其他定理。',
+        'Choose a theorem with a full name of at most 512 characters.',
+      );
+    if (selected.sorry)
+      return tx('目标中还有 sorry 或 admit，请先补全证明。', 'Complete the proof by replacing sorry or admit.');
+    return '';
+  }
+  const warning = warningForProof();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -96,30 +144,85 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
       clearTimeout(timer);
     };
   }, [access.owner]);
-  function replace(text: string, name = '') {
+  function replace(text: string, name = '', initialTarget = '') {
+    if (proof) setPrevious({ proof, filename, target, environment });
     setProof(text);
     setFilename(name);
-    setTarget('');
+    setTarget(initialTarget);
+    setProblem('');
+    editor.current?.scrollTo(0, 0);
+  }
+  function undo() {
+    if (!previous) return;
+    setProof(previous.proof);
+    setFilename(previous.filename);
+    setTarget(previous.target);
+    setEnvironment(previous.environment);
+    setPrevious(undefined);
     setProblem('');
   }
-  async function load(file?: File) {
-    if (!file || busy) return;
-    if (!/\.lean$/iu.test(file.name) || file.size > proofReadingMaxBytes) {
-      setProblem(tx('请选择不超过 2 MiB 的 .lean 文件。', 'Choose a .lean file up to 2 MiB.'));
-      return;
-    }
+  async function load(files: FileList | null, folder = false, items?: DataTransferItemList) {
+    if (!files || (!files.length && !items?.length) || busy || importJob.current) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    importJob.current = controller;
+    setProblem('');
     setBusy(true);
     try {
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-      replace(text, file.name);
-    } catch {
-      setProblem(tx('文件读取失败，请使用 UTF-8 编码。', 'Use a UTF-8 encoded Lean file.'));
+      const roots = items && droppedFolders(items);
+      const zipped =
+        !folder &&
+        (roots
+          ? roots.some(entry => entry.isFile && /\.zip$/iu.test(entry.name))
+          : Array.from(files).some(file => /\.zip$/iu.test(file.name)));
+      if (zipped && (roots || files.length > 1))
+        throw new Error(tx('请单独选择一个 ZIP 项目包。', 'Choose one ZIP archive at a time.'));
+      if (roots) {
+        const status = tx('正在扫描项目', 'Scanning project');
+        setImportProgress(status + '…');
+        const project = await readDroppedProject(roots, signal, count => {
+          setImportProgress(status + ' · ' + tx(count + ' 个文件', count + ' files'));
+        });
+        if (!signal.aborted) setProject(project);
+      } else if (zipped) {
+        const file = files[0]!;
+        setImportProgress(tx('正在读取 ZIP…', 'Reading ZIP…'));
+        const { readLeanArchive } = await import('./leanArchive');
+        const project = await readLeanArchive(file, signal, (done, total) => {
+          setImportProgress(tx('正在解压', 'Extracting') + ' · ' + done + ' / ' + total);
+        });
+        if (!signal.aborted) setProject(project);
+      } else if (folder || files.length > 1) {
+        setProject(localLeanProject(files, { stripBOM: true }));
+      } else if (files[0]) {
+        const file = files[0];
+        const text = await readLeanFile(file, proofReadingMaxBytes);
+        if (!signal.aborted) replace(text, file.name);
+      } else {
+        throw new Error(tx('请点击“导入项目”选择文件夹。', 'Use Import project to choose a folder.'));
+      }
+    } catch (error) {
+      if (!signal.aborted) setProblem(failure(error));
     } finally {
+      importJob.current = undefined;
+      setImportProgress('');
       setBusy(false);
     }
   }
+  function locate(line: number) {
+    const input = editor.current;
+    if (!input) return;
+    const value = input.value;
+    let start = 0;
+    for (let i = 1; i < line; i++) start = value.indexOf('\n', start) + 1;
+    const end = value.indexOf('\n', start);
+    input.focus();
+    input.setSelectionRange(start, end < 0 ? value.length : end);
+    input.scrollLeft = 0;
+    input.scrollTop = (line - 1) * parseFloat(getComputedStyle(input).lineHeight) - input.clientHeight / 3;
+  }
   async function submit() {
-    if (!selected || busy || warning) return;
+    if (!selected || busy || warning || !provider) return;
     setBusy(true);
     setProblem('');
     try {
@@ -173,14 +276,21 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
         <div
           class={'proof-input' + (drag ? ' is-dragging' : '')}
           onDragOver={e => {
+            if (!e.dataTransfer?.types.includes('Files')) return;
             e.preventDefault();
-            setDrag(true);
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = busy ? 'none' : 'copy';
+            setDrag(!busy);
           }}
-          onDragLeave={() => setDrag(false)}
+          onDragLeave={e => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false);
+          }}
           onDrop={e => {
+            if (!e.dataTransfer?.types.includes('Files')) return;
             e.preventDefault();
+            e.stopPropagation();
             setDrag(false);
-            void load(e.dataTransfer?.files[0]);
+            void load(e.dataTransfer.files, false, e.dataTransfer.items);
           }}
         >
           <div class="proof-input-head">
@@ -191,10 +301,21 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
             <input
               hidden
               type="file"
-              accept=".lean"
+              accept=".lean,.zip"
+              multiple
               ref={fileInput}
               onChange={e => {
-                void load(e.currentTarget.files?.[0]);
+                void load(e.currentTarget.files);
+                e.currentTarget.value = '';
+              }}
+            />
+            <input
+              hidden
+              type="file"
+              ref={folderInput}
+              {...{ webkitdirectory: true }}
+              onChange={e => {
+                void load(e.currentTarget.files, true);
                 e.currentTarget.value = '';
               }}
             />
@@ -210,30 +331,159 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
                 {tx('载入示例', 'Load example')}
               </button>
             )}
+            <button
+              type="button"
+              disabled={busy}
+              aria-expanded={githubUrl !== undefined}
+              onClick={() => {
+                setLinkError('');
+                setGithubUrl(githubUrl === undefined ? '' : undefined);
+              }}
+            >
+              <Icon name="git-branch" />
+              GitHub
+            </button>
+            <button type="button" disabled={busy} onClick={() => folderInput.current?.click()}>
+              <Icon name="folder-open" />
+              {tx('导入项目', 'Import project')}
+            </button>
             <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>
               <Icon name="file-plus" />
               {tx('上传文件', 'Upload file')}
             </button>
           </div>
+          {githubUrl !== undefined && (
+            <div class="proof-github">
+              <label for="proof-github-url">{tx('GitHub 永久链接', 'GitHub permalink')}</label>
+              <div>
+                <input
+                  id="proof-github-url"
+                  ref={linkInput}
+                  type="text"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellcheck={false}
+                  disabled={busy}
+                  autoFocus
+                  aria-describedby="proof-github-help"
+                  value={githubUrl}
+                  placeholder="https://github.com/…/blob/…/Main.lean#L42"
+                  onInput={e => {
+                    setGithubUrl(e.currentTarget.value);
+                    setLinkError('');
+                  }}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' && !e.isComposing) {
+                      e.preventDefault();
+                      if (githubUrl.trim()) previewLink(githubUrl.trim());
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={busy || !githubUrl.trim()}
+                  onClick={() => previewLink(githubUrl.trim())}
+                >
+                  {tx('预览', 'Preview')}
+                  <Icon name="arrow-right" />
+                </button>
+              </div>
+              <small id="proof-github-help">
+                {tx(
+                  '打开公开的 .lean 文件，按 Y 后复制地址。可先点行号指定定理。',
+                  'Open a public .lean file, optionally select lines, then press Y and copy the URL.',
+                )}
+              </small>
+              {linkError && <p role="alert">{linkError}</p>}
+            </div>
+          )}
           <textarea
             id="proof-source"
+            ref={editor}
+            wrap="off"
             value={proof}
             spellcheck={false}
             autoCapitalize="off"
             autoComplete="off"
             readOnly={busy}
+            onPaste={event => {
+              if (busy || !event.clipboardData) return;
+              const input = event.currentTarget;
+              if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) return;
+              event.preventDefault();
+              const clipboard = event.clipboardData.getData('text/plain');
+              const url = clipboard.trim();
+              if (
+                /^https:\/\/(?:github\.com\/[^/\s]+\/[^/\s]+\/blob|raw\.githubusercontent\.com)\/\S+\.lean(?:[?#]\S*)?$/iu.test(
+                  url,
+                )
+              ) {
+                previewLink(url);
+                return;
+              }
+              const text = pastedLeanSource(clipboard);
+              const error = sourceProblem(text);
+              if (error || !text.trim()) {
+                setProblem(error || tx('剪贴板中的源码为空。', 'The clipboard contains no source code.'));
+                return;
+              }
+              replace(text);
+            }}
             onInput={e => {
-              setProof(e.currentTarget.value);
+              const value = e.currentTarget.value;
+              if (!value) {
+                replace('');
+                return;
+              }
+              setProof(value);
+              setPrevious(undefined);
               setProblem('');
             }}
-            placeholder={tx('在此粘贴 Lean 4 代码，或拖入 .lean 文件', 'Paste Lean 4 code or drop a .lean file here')}
+            placeholder={tx(
+              '粘贴 Lean 4 代码或 GitHub 永久链接，也可拖入 .lean 文件、项目文件夹或 ZIP',
+              'Paste Lean 4 code or a GitHub permalink, or drop Lean files, a project folder or a ZIP here',
+            )}
           />
           <footer>
-            <small>
-              {proof
-                ? tx('识别到 ' + targets.length + ' 条定理或引理', targets.length + ' theorems or lemmas')
-                : tx('单个 .lean 文件，最大 2 MiB', 'One .lean file, up to 2 MiB')}
+            <small role="status">
+              {importProgress ||
+                (pending
+                  ? tx('正在识别定理…', 'Indexing theorems…')
+                  : lines
+                    ? tx(
+                        lines + ' 行 · ' + targets.length + ' 条定理或引理',
+                        lines + ' lines · ' + targets.length + ' theorems or lemmas',
+                      )
+                    : tx(
+                        '支持 .lean、ZIP 和项目文件夹，合并源码上限 2 MiB',
+                        'Lean files, ZIP or folders, up to 2 MiB of combined source',
+                      ))}
             </small>
+            {importProgress && (
+              <button type="button" onClick={() => importJob.current?.abort()}>
+                {tx('取消导入', 'Cancel import')}
+              </button>
+            )}
+            {!!imports.length && (
+              <button
+                type="button"
+                class="proof-resolve"
+                disabled={busy}
+                onClick={() => {
+                  setProject(draftProject(proof, filename, imports));
+                  setDraftTarget(selected?.qualifiedName ?? target);
+                }}
+              >
+                <Icon name="file-plus" />
+                {tx('补选依赖', 'Add dependencies')} · {imports.length}
+              </button>
+            )}
+            {previous && (
+              <button type="button" disabled={busy} onClick={undo}>
+                <Icon name="rotate-ccw" />
+                {tx('撤销', 'Undo')}
+              </button>
+            )}
             {proof && (
               <button type="button" disabled={busy} onClick={() => replace('')}>
                 {tx('清空', 'Clear')}
@@ -242,24 +492,18 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
           </footer>
         </div>
         <div class="proof-fields">
-          <label>
-            {tx('目标定理', 'Theorem')}
-            <select
-              value={selected?.qualifiedName ?? ''}
-              onChange={e => {
-                setTarget(e.currentTarget.value);
-                setProblem('');
-              }}
-              disabled={busy || !targets.length}
-            >
-              {!targets.length && <option value="">{tx('等待输入代码', 'Enter Lean code')}</option>}
-              {targets.map(item => (
-                <option value={item.qualifiedName} key={item.qualifiedName}>
-                  {item.qualifiedName} · L{item.line}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ProofTargetPicker
+            targets={targets}
+            owners={owners}
+            selected={selected}
+            pending={pending}
+            disabled={busy}
+            choose={name => {
+              setTarget(name);
+              setProblem('');
+            }}
+            locate={locate}
+          />
           <label>
             {tx('依赖环境', 'Environment')}
             <select
@@ -310,11 +554,23 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
               : tx('当前工作台未启用证明讲解。', 'Proof explanations are unavailable in this workbench.')}
           </small>
           <button class="reader-primary" disabled={busy || !provider || !selected || !!warning} type="submit">
-            {busy ? tx('处理中…', 'Working…') : tx('生成讲解', 'Explain proof')}
+            {busy && !importProgress ? tx('处理中…', 'Working…') : tx('生成讲解', 'Explain proof')}
             <Icon name="arrow-right" />
           </button>
         </div>
       </form>
+      {project && (
+        <ProofProjectDialog
+          project={project}
+          initialTarget={draftTarget}
+          onClose={closeProject}
+          onImport={(text, path, target) => {
+            replace(text, path, target);
+            setGithubUrl(undefined);
+            closeProject();
+          }}
+        />
+      )}
       {!!history.length && (
         <section class="proof-history">
           <h2>{tx('我的证明', 'My proofs')}</h2>
