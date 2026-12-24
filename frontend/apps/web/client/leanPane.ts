@@ -1,5 +1,5 @@
 import type { WebExplanationSpan } from '../shared';
-import { leanLines } from './explainText';
+import { leanLines, type LeanSegment } from './explainText';
 
 /**
  * The Lean pane shared by the explanation and formalization pages: one row per line (number, margin mark, highlighted
@@ -7,7 +7,12 @@ import { leanLines } from './explainText';
  * 8 spaces) as `--indent`, so a line wrapped on a phone hangs under its own text.
  */
 export function buildLeanRows(source: string): HTMLElement[] {
-  return leanLines(source).map((segments, index) => {
+  return buildLeanWindow(leanLines(source), 0);
+}
+
+export function buildLeanWindow(lines: LeanSegment[][], offset: number): HTMLElement[] {
+  return lines.map((segments, localIndex) => {
+    const index = localIndex + offset;
     const row = document.createElement('div'),
       number = document.createElement('span'),
       gutter = document.createElement('span'),
@@ -73,7 +78,7 @@ export function spanScrollLeft(
   span: WebExplanationSpan | undefined,
 ): number {
   const range = span && spanRange(rows, span),
-    gutter = rows[0]?.children[1];
+    gutter = span && rows[span.line - 1]?.children[1];
   if (!range || !gutter) return 0;
   const box = range.getBoundingClientRect(),
     pane = scroll.getBoundingClientRect(),

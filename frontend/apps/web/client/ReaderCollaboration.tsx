@@ -29,7 +29,7 @@ import {
   labelFor,
   isStep,
   routes,
-} from './ResearchRoadmap';
+} from './ReaderResearchRoadmap';
 import {
   pendingComment,
   PostBody,

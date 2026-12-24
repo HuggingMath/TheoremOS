@@ -216,11 +216,12 @@ export function explanationSolutionRoute(
       ? [
           {
             title:
+              step.title ??
               members
                 .slice(0, 3)
                 .map(index => document.sections[index]!.name)
                 .join(', ') + (members.length > 3 ? ' …' : ''),
-            summary: step.claim,
+            summary: step.reason ? step.claim + ' ' + step.reason : step.claim,
             nodeIds: members.map(declaration),
           },
         ]
