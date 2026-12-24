@@ -705,6 +705,7 @@ type Entry = {
   step?: number;
   unfold?: boolean;
   sourceLine?: number;
+  mainlineStage?: string;
 };
 // How many jumps the current entry is from the reader's first; the head offers the way back while it is above zero.
 let depth = 0,
@@ -773,6 +774,7 @@ function jump(action: HTMLElement, keyboard: boolean) {
         explain: 'jump',
         ...at,
         depth: depth + 1,
+        ...(kind === 'mainline-jump' ? { mainlineStage: action.dataset.stage } : {}),
         ...(sourceLine ? { sourceLine } : { section, step: targetStep, unfold }),
       } satisfies Entry,
       '',
@@ -1024,7 +1026,7 @@ document.addEventListener('click', event => {
     // Opening a disclosure does not choose Lean lines; its explicit links can still do so.
     if (
       target.closest(
-        '.explain-lemma, .explain-lemma-sites, .explain-step-details, .explain-teaching, .explain-expanded-note, .explain-ask',
+        '.explain-lemma, .explain-lemma-sites, .explain-step-details, .explain-teaching, .explain-expanded-note, .explain-ask, [data-definition-exercise]',
       )
     )
       return;
@@ -1069,6 +1071,28 @@ document.addEventListener('click', event => {
       document.getElementById('explain-section-' + action.dataset.target);
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'center', behavior: smooth() });
+  } else if (name === 'definition-return') {
+    const stage = action.dataset.stage!;
+    const entry = entryOf(history.state);
+    if (entry?.mainlineStage === stage && entry.target === state.target && entry.language === state.language && depth) {
+      returning = true;
+      history.back();
+      return;
+    }
+    // A deep link can land directly at the application, with no jump to undo.
+    const reference = proseScroll.querySelector<HTMLElement>(
+      '[data-action="mainline-jump"][data-stage="' + stage + '"]',
+    );
+    if (reference) {
+      restore({
+        prose: proseScroll.scrollTop,
+        lean: leanScroll.scrollTop,
+        pane: 'prose',
+        opened: [...state.opened],
+        mainline: { stage, section: Number(reference.dataset.target), offset: proseScroll.clientHeight / 2 },
+      });
+      writeLink();
+    }
   } else if (name === 'return') {
     returning = true;
     history.back();
