@@ -435,7 +435,7 @@ export function ReaderLemmas({
           {tr('可认领的引理', 'Open lemmas')} · {available.length}
         </h2>
         <button type="button" aria-expanded={proposing} onClick={propose}>
-          {proposing ? tr('收起提议', 'Cancel proposal') : tr('＋ 提出引理', '＋ Propose a lemma')}
+          {proposing ? tr('收起提议', 'Cancel proposal') : tr('＋ 提出引理', '+ Propose a lemma')}
         </button>
         {entries.length > 0 && (
           <button type="button" disabled={busy} onClick={() => void update()}>

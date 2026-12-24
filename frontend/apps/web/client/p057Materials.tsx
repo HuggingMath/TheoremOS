@@ -266,9 +266,7 @@ export function VertexStart({ vertex, discuss }: { vertex: number; discuss: (tex
     <>
       <div class="vertex-start">
         <strong>
-          {tr('试算 ', 'Try vertex ')}
-          {vertex}
-          {tr(' 号点', '')}
+          {tr('试算 ' + vertex + ' 号点', 'Try vertex ' + vertex)}
         </strong>
         <p>
           {tr(

@@ -12,6 +12,7 @@ import { ReadingGuide } from './ReaderGuide';
 import { readingOutline } from './readingGuide';
 
 const en = locale === 'en';
+const languageNames = { zh: '中文', en: 'English' };
 const tr = (zh: string, english: string) => (en ? english : zh);
 const lineHash = /^#L([1-9]\d*)$/;
 
@@ -201,7 +202,7 @@ export function TheoremReader({
               event.currentTarget.hash = location.hash;
             }}
           >
-            {tr('English', '中文')}
+            {languageNames[en ? 'zh' : 'en']}
           </a>
           <a href={workspace}>{tr('协作空间', 'Workspace')} ↗</a>
         </div>

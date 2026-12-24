@@ -345,7 +345,7 @@ export function ReaderCollaboration({
               setSplitFrom(splitFrom ? undefined : 'discussion');
             }}
           >
-            {splitFrom ? tr('取消拆分', 'Cancel split') : tr('＋ 拆分子问题', '＋ Add subproblem')}
+            {splitFrom ? tr('取消拆分', 'Cancel split') : tr('＋ 拆分子问题', '+ Add subproblem')}
           </button>
         )}
         <button type="button" disabled={sync === 'busy'} onClick={() => void update()}>

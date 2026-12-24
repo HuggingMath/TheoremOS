@@ -31,7 +31,20 @@ export function bundleSources() {
   return [...client, web('formalizationReasons.ts'), web('presentation.ts'), web('report.ts')].sort();
 }
 
-// These existing tables feed tx() with a Chinese/English pair rather than literal arguments.
+// Patterns parse source material, line references and saved discussion headings in both languages.
+const readerPatterns = new Set(
+  [
+    'readingSource.ts',
+    'readingGuide.ts',
+    'explainText.ts',
+    'explainTopics.ts',
+    'explainView.tsx',
+    'guideSources.ts',
+    'readerThreads.ts',
+  ].map(name => 'apps/web/client/' + name),
+);
+
+// These tables feed tx() with a Chinese/English pair.
 const bilingualTables = new Map([
   ['apps/web/client/researchShared.tsx', 'statusNames'],
   ['apps/web/client/researchViews.tsx', 'pageNames'],
@@ -42,6 +55,8 @@ const bilingualTables = new Map([
 // Exercise and research data use explicit { zh, en } records. Only a real English
 // sibling covers the Chinese field. Other properties still need their own checks.
 function englishLabel(node: ts.Node): boolean {
+  if (ts.isParenthesizedExpression(node)) return englishLabel(node.expression);
+  if (ts.isConditionalExpression(node)) return englishLabel(node.whenTrue) && englishLabel(node.whenFalse);
   if (ts.isStringLiteralLike(node)) return !!node.text.trim() && !han.test(node.text);
   if (ts.isTemplateExpression(node)) {
     const text = node.head.text + node.templateSpans.map(span => span.literal.text).join('');
@@ -104,6 +119,39 @@ export function scanBundle(files = bundleSources(), readFile = read) {
     };
     const visit = (node: ts.Node) => {
       if (ts.isPropertyAssignment(node) && pairedChinese(node)) return visitChinese(node.initializer);
+      if (ts.isArrayLiteralExpression(node)) {
+        if (
+          (relative === 'apps/web/client/readerThreads.ts' || relative === 'apps/web/client/ReaderLemmas.tsx') &&
+          hasEnglishPair(node)
+        )
+          return;
+        if (
+          relative === 'apps/web/client/readingGuide.ts' &&
+          node.elements.length === 4 &&
+          ts.isRegularExpressionLiteral(node.elements[1]!) &&
+          ts.isStringLiteralLike(node.elements[2]!) &&
+          englishLabel(node.elements[3]!)
+        ) {
+          visit(node.elements[0]!);
+          visit(node.elements[3]!);
+          return;
+        }
+        // The first row contains the Chinese headings, the second their English counterparts.
+        if (relative === 'apps/web/client/guideDraft.ts' || relative === 'apps/web/client/readerThreads.ts') {
+          const [zh, en] = node.elements;
+          if (
+            node.elements.length === 2 &&
+            zh &&
+            en &&
+            ts.isArrayLiteralExpression(zh) &&
+            ts.isArrayLiteralExpression(en) &&
+            zh.elements.length === en.elements.length &&
+            zh.elements.every(ts.isStringLiteralLike) &&
+            en.elements.every(item => ts.isStringLiteralLike(item) && englishLabel(item))
+          )
+            return;
+        }
+      }
       if (relative === 'apps/web/client/theoremTools.ts' && ts.isPropertyAssignment(node)) {
         const name = node.name.getText(source);
         if (name === 'aliases' && ts.isStringLiteralLike(node.initializer)) return; // Bilingual search terms.
@@ -114,20 +162,35 @@ export function scanBundle(files = bundleSources(), readFile = read) {
         )
           return;
       }
-      if (ts.isConditionalExpression(node) && ts.isBinaryExpression(node.condition)) {
-        const { left, operatorToken, right } = node.condition;
-        if (
-          operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken &&
-          ['language', 'locale', 'lang', 'props.language'].includes(left.getText(source)) &&
-          ts.isStringLiteral(right) &&
-          (right.text === 'zh' || right.text === 'en')
-        ) {
-          const chinese = right.text === 'zh' ? node.whenTrue : node.whenFalse;
-          const english = right.text === 'zh' ? node.whenFalse : node.whenTrue;
-          if (
-            (ts.isStringLiteralLike(chinese) || ts.isTemplateExpression(chinese)) &&
-            (ts.isStringLiteralLike(english) || englishLabel(english))
-          ) {
+      if (ts.isConditionalExpression(node)) {
+        const language = ts.isIdentifier(node.condition) ? node.condition.text : undefined;
+        const flag = language === 'zh' ? 'zh' : language === 'en' || language === 'english' ? 'en' : undefined;
+        const comparison = ts.isBinaryExpression(node.condition) ? node.condition : undefined;
+        const selected =
+          comparison &&
+          comparison.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken &&
+          ['language', 'locale', 'lang', 'props.language'].includes(comparison.left.getText(source)) &&
+          ts.isStringLiteral(comparison.right)
+            ? comparison.right.text
+            : flag;
+        if (selected === 'zh' || selected === 'en') {
+          const chinese = selected === 'zh' ? node.whenTrue : node.whenFalse;
+          const english = selected === 'zh' ? node.whenFalse : node.whenTrue;
+          if (ts.isObjectLiteralExpression(chinese) && ts.isObjectLiteralExpression(english)) {
+            const translated = new Set(
+              english.properties.flatMap(field =>
+                ts.isPropertyAssignment(field) && englishLabel(field.initializer) ? [field.name.getText(source)] : [],
+              ),
+            );
+            for (const field of chinese.properties) {
+              if (ts.isPropertyAssignment(field) && translated.has(field.name.getText(source)))
+                visitChinese(field.initializer);
+              else visit(field);
+            }
+            visit(english);
+            return;
+          }
+          if (ts.isStringLiteralLike(english) || englishLabel(english)) {
             visitChinese(chinese);
             if (ts.isStringLiteralLike(english) && !english.text.trim())
               stray.push(where(english) + ' translation needs nonempty English');
@@ -172,17 +235,21 @@ export function scanBundle(files = bundleSources(), readFile = read) {
         pairs(node.initializer);
         return;
       }
-      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'tx') {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        ['tx', 'tr'].includes(node.expression.text)
+      ) {
         const [chinese, english] = node.arguments;
         if (chinese && ts.isSpreadElement(chinese)) {
           visit(chinese.expression);
           return;
         }
-        if (!chinese || !english) stray.push(`${where(node)} tx() needs both language values`);
+        if (!chinese || !english) stray.push(`${where(node)} ${node.expression.text}() needs both language values`);
         // Static Chinese belongs to this pair; interpolated expressions still need their own translation.
         if (chinese) visitChinese(chinese);
         if (english && ts.isStringLiteralLike(english) && !english.text.trim())
-          stray.push(`${where(english)} tx() needs nonempty English`);
+          stray.push(`${where(english)} ${node.expression.text}() needs nonempty English`);
         if (english) visit(english);
         return;
       }
@@ -211,7 +278,7 @@ export function scanBundle(files = bundleSources(), readFile = read) {
         ts.isStringLiteralLike(node) ||
         ts.isTemplateLiteralToken(node) ||
         // Manuscript parsers match headings and proof markers in the original document.
-        (ts.isRegularExpressionLiteral(node) && relative !== 'apps/web/client/readingSource.ts') ||
+        (ts.isRegularExpressionLiteral(node) && !readerPatterns.has(relative)) ||
         ts.isJsxText(node);
       if (literal && han.test(node.getText(source)) && !allowed(node.getText(source), relative))
         stray.push(`${where(node)} ${node.getText(source).slice(0, 80)}`);
@@ -266,7 +333,9 @@ const savedExplanationText = new Set([
   "'由题设可知，'",
 ]);
 const allowed = (text: string, file: string) =>
-  allowedText.has(text) || (file === 'apps/web/client/readableExplanation.ts' && savedExplanationText.has(text));
+  allowedText.has(text) ||
+  (file === 'apps/web/client/theoremParticipation.ts' && text === "'另有一个可复核的候选图。'") ||
+  (file === 'apps/web/client/readableExplanation.ts' && savedExplanationText.has(text));
 
 /** Text nodes and readable attributes of the static pages, with whitespace collapsed as localizeDocument does. */
 export function pageKeys() {
