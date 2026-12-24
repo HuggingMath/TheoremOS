@@ -84,7 +84,7 @@ const bundle = (entries: string[], directory: string, englishOnDemand = false) =
 for (const entry of ['app', 'login', 'share', 'guide', 'legal', 'formalize', 'research', 'practice', 'community'])
   await bundle([entry], output, true);
 // Theme runs before CSS. Theme, explain and math are also inlined in standalone reports.
-await bundle(['theme', 'explain', 'math'], output);
+await bundle(['theme', 'explain', 'math', 'proofImportWorker'], output);
 // Keep authenticated discussion tools in an on-demand chunk.
 await bundle(['publicTheorem'], output, true);
 await bundle(['formalization'], reports);

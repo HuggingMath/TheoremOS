@@ -1712,6 +1712,21 @@ body:has(> .notebook-host) > :not(.notebook-host) {
 .proof-reader .proof-input-head button {
   font-size: 13px;
 }
+.proof-github {
+  display: grid;
+  gap: 6px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--read-rule);
+  font-size: 14px;
+}
+.proof-github > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.proof-reader .proof-github button {
+  color: var(--read-red);
+}
 .proof-reader textarea#proof-source {
   display: block;
   min-height: 190px;
@@ -1727,12 +1742,18 @@ body:has(> .notebook-host) > :not(.notebook-host) {
   tab-size: 2;
 }
 .proof-input footer {
+  flex-wrap: wrap;
   padding: 2px 12px 5px 18px;
   min-height: 38px;
 }
 .proof-input footer button {
+  flex: none;
   font-size: 13px;
   color: var(--muted);
+}
+.proof-input footer .proof-resolve,
+.proof-missing button {
+  color: var(--read-red);
 }
 .proof-fields {
   display: grid;
@@ -1740,6 +1761,7 @@ body:has(> .notebook-host) > :not(.notebook-host) {
   gap: 14px;
 }
 .proof-fields label,
+.proof-project label,
 .proof-key {
   display: grid;
   min-width: 0;
@@ -1748,6 +1770,249 @@ body:has(> .notebook-host) > :not(.notebook-host) {
 }
 .proof-fields select {
   text-overflow: ellipsis;
+}
+.proof-input footer small {
+  margin-right: auto;
+}
+.proof-target {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.proof-target-head,
+.proof-picker header,
+.proof-picker footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.proof-target-head button {
+  min-height: 0;
+  padding: 2px 0;
+  color: var(--read-red);
+  font-size: 13px;
+}
+.proof-target .proof-target-open {
+  padding: 10px 12px;
+  border: 1px solid var(--read-rule);
+  border-radius: 9px;
+  background: var(--card);
+  font: 400 14px/1.6 var(--sans);
+}
+.proof-target-open span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  white-space: nowrap;
+}
+.proof-picker {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 16px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--read-rule);
+  border-radius: 14px;
+}
+.proof-picker[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.proof-picker::backdrop {
+  background: rgb(0 0 0 / 32%);
+}
+.proof-picker input {
+  flex: none;
+}
+.proof-matches {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.proof-matches button {
+  width: 100%;
+  padding: 9px;
+  text-align: left;
+}
+.proof-matches button[aria-current] {
+  color: var(--read-red);
+  background: var(--read-tint);
+}
+.proof-matches span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 14px/1.6 var(--mono);
+}
+.proof-matches small {
+  flex: none;
+}
+.proof-picker footer {
+  border-top: 1px solid var(--read-rule);
+  padding-top: 10px;
+  flex-wrap: wrap;
+}
+.proof-picker footer small {
+  margin-right: auto;
+}
+.proof-search-modes {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--read-rule);
+  padding-bottom: 10px;
+}
+.proof-search-modes button[aria-pressed='true'] {
+  color: var(--read-red);
+  background: var(--read-tint);
+}
+.proof-missing span {
+  color: var(--ink);
+}
+.proof-added small {
+  min-width: 0;
+}
+.proof-missing span small,
+.proof-project-results span small {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--sans);
+}
+.proof-skipped {
+  font-size: 13px;
+  overflow: auto;
+  max-height: 20dvh;
+}
+.proof-skipped summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.proof-picker.proof-project {
+  width: min(690px, calc(100vw - 24px));
+}
+.proof-project .proof-target select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.proof-source-preview {
+  flex: none;
+  min-width: 0;
+}
+.proof-preview-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.proof-preview-nav small {
+  margin-right: auto;
+}
+.proof-reader .proof-preview-nav button {
+  padding: 4px 7px;
+  min-height: 28px;
+  font-size: 13px;
+}
+.proof-jump,
+.proof-jump-result {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.proof-reader .proof-jump input {
+  width: 13ch;
+  min-width: 0;
+  padding: 5px 8px;
+  font: 13px/1.4 var(--mono);
+}
+.proof-jump-result {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-block: 6px;
+}
+.proof-reader .proof-jump-result button {
+  color: var(--read-red);
+  font-size: 13px;
+  padding: 4px 8px;
+}
+.proof-preview-code {
+  max-height: min(29dvh, 240px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--read-soft);
+  border-radius: 8px;
+  padding-block: 6px;
+  font: 13px/1.65 var(--mono);
+  tab-size: 2;
+}
+.proof-preview-line {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 12px 0 4px;
+}
+.proof-reader .proof-preview-line > button {
+  justify-content: flex-end;
+  align-self: start;
+  min-height: 0;
+  padding: 0 2px;
+  font: inherit;
+  text-align: right;
+  user-select: none;
+  color: var(--muted);
+}
+.proof-project .proof-preview-line code {
+  font: inherit;
+  white-space: pre-wrap;
+}
+.proof-preview-line[data-linked],
+.proof-preview-line[data-declaration] {
+  background: var(--read-tint);
+}
+.proof-preview-line mark {
+  background: var(--read-red);
+  color: var(--card);
+  border-radius: 2px;
+}
+.proof-preview-line[data-declaration] {
+  box-shadow: inset 3px 0 var(--read-red);
+}
+.proof-merge-order summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+.proof-merge-order[open] ol {
+  margin-top: 6px;
+  max-height: 16dvh;
+}
+.proof-project-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.proof-project code {
+  font: 14px/1.6 var(--mono);
+  overflow-wrap: anywhere;
+}
+.proof-project-entry button {
+  color: var(--read-red);
+  flex: none;
+}
+.proof-project ol {
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 10px 12px 10px 42px;
+  border-radius: 8px;
+  background: var(--read-soft);
+}
+.proof-project li::marker {
+  color: var(--muted);
 }
 .proof-reader .proof-submit .reader-primary {
   padding: 11px 20px;
@@ -1793,7 +2058,7 @@ body:has(> .notebook-host) > :not(.notebook-host) {
   .proof-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .proof-fields label:first-child {
+  .proof-fields > .proof-target {
     grid-column: 1/-1;
   }
   .proof-reader > header {

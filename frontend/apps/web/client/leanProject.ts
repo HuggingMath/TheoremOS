@@ -124,7 +124,8 @@ async function prepare(read: Read, path: string, signal: AbortSignal, requireToo
         if (file === target) return { file, text: await read(path, projectLimits.moduleBytes, signal) };
         const original = root + roots.forImport(file) + file;
         const text = await read(original, projectLimits.moduleBytes, signal);
-        if (text !== undefined) paths.set(file, original);
+        // Keep the expected path even for unresolved modules, including Lake srcDir.
+        paths.set(file, original);
         return { file, text };
       }),
     );
@@ -169,50 +170,124 @@ function ancestors(path: string) {
   return [...roots, ''];
 }
 
-export function localLeanProject(files: FileList): LeanProject {
-  const index = new Map<string, File>();
-  const targets: string[] = [];
-  for (const file of files) {
-    const [, ...parts] = file.webkitRelativePath.split('/');
-    if (parts.some(part => !part || part.startsWith('.') || part === 'node_modules' || part === 'build')) continue;
-    const path = parts.join('/');
-    if (projectTargetPath(path)) targets.push(path);
-    else if (!projectSourcePath(path) && !metadata.includes(file.name)) continue;
-    if (index.has(path)) throw new Error(`${tx('重复路径', 'Duplicate path')}: ${path}`);
-    index.set(path, file);
+export function projectSuggestions(paths: string[], query: string) {
+  const matches: string[] = [];
+  const search = query.toLowerCase();
+  for (const path of paths) {
+    if (path.toLowerCase().includes(search)) matches.push(path);
+    if (matches.length === 40) break;
   }
-  if (!targets.length) throw new Error(tx('目录中未找到 Lean 源码', 'No Lean sources in the folder'));
-  const read: Read = async (path, limit, signal) => {
-    signal.throwIfAborted();
-    const file = index.get(path);
-    if (!file) return undefined;
-    if (file.name === 'lakefile.lean') return '';
-    if (file.size > limit) throw oversized(path);
-    return decoder.decode(await file.arrayBuffer());
-  };
-  return {
-    targets: targets.sort(),
-    prepare(path, signal) {
-      if (!targets.includes(path)) throw new Error(tx('请选择目标文件', 'Choose a target file'));
-      return prepare(read, path, signal, false);
-    },
-  };
+  return matches;
 }
 
-export function githubLeanProject(url: string): LeanProject {
-  const match = /^https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/blob\/([0-9a-f]{40})\/([^?#]+)(?:#L\d+(?:-L\d+)?)?$/iu.exec(
-    url,
-  );
-  const path = match && decodeURIComponent(match[3]);
-  if (!match || !path || !projectTargetPath(path) || match[1].split('/')[1].startsWith('.'))
+export type LocalLeanProject = LeanProject & {
+  targetFiles(): { path: string; file: File }[];
+  withDependency(path: string, file: File): LocalLeanProject;
+};
+
+export function localLeanProject(files: FileList, options: { stripBOM?: boolean } = {}): LocalLeanProject {
+  const entries = Array.from(files, file => ({
+    path: file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(1).join('/') : file.name,
+    file,
+  }));
+  return projectFromFiles(entries, options);
+}
+
+export function isProjectPathPart(name: string) {
+  return !!name && !name.startsWith('.') && name !== 'node_modules' && name !== 'build' && name !== '__MACOSX';
+}
+
+export function isLeanProjectFile(path: string) {
+  const parts = path.split('/');
+  if (!parts.every(isProjectPathPart)) return false;
+  return projectSourcePath(path) || metadata.includes(parts.at(-1)!);
+}
+
+export function projectFromFiles(
+  entries: Iterable<{ path: string; file: File }>,
+  options: { stripBOM?: boolean },
+): LocalLeanProject {
+  const index = new Map<string, File>();
+  const targets: string[] = [];
+  for (const { path, file } of entries) {
+    if (!isLeanProjectFile(path)) continue;
+    if (index.has(path)) throw new Error(tx('重复路径', 'Duplicate path') + ' · ' + path);
+    index.set(path, file);
+    if (projectTargetPath(path)) targets.push(path);
+  }
+  if (!targets.length) throw new Error(tx('目录中未找到 Lean 源码', 'No Lean sources in the folder'));
+  targets.sort();
+  // Resolve supplemental files without rebuilding or expanding the project's search index.
+  function local(added: ReadonlyMap<string, File>): LocalLeanProject {
+    const read: Read = async (path, limit, signal) => {
+      signal.throwIfAborted();
+      const file = index.get(path) ?? added.get(path);
+      if (!file) return undefined;
+      if (file.name === 'lakefile.lean') return '';
+      if (file.size > limit) throw oversized(path);
+      const buffer = await file.arrayBuffer();
+      if (buffer.byteLength > limit) throw oversized(path);
+      try {
+        const source = decoder.decode(buffer);
+        return options.stripBOM ? source.replace(/^\uFEFF/u, '') : source;
+      } catch {
+        throw new Error(tx('请使用 UTF-8 编码', 'Use UTF-8 encoding') + ' · ' + path);
+      }
+    };
+    return {
+      targets,
+      targetFiles: () => targets.map(path => ({ path, file: index.get(path)! })),
+      withDependency(path, file) {
+        if (file.name !== path.split('/').at(-1)) throw new Error(tx('请选择文件', 'Choose the file') + ' · ' + path);
+        if (index.has(path) || added.has(path) || !projectSourcePath(path))
+          throw new Error(tx('无法添加依赖', 'Cannot add dependency') + ' · ' + path);
+        return local(new Map(added).set(path, file));
+      },
+      prepare(path, signal) {
+        if (!targets.includes(path)) throw new Error(tx('请选择目标文件', 'Choose a target file'));
+        return prepare(read, path, signal, false);
+      },
+    };
+  }
+  return local(new Map());
+}
+
+export type GitHubLeanProject = LeanProject & {
+  repository: string;
+  revision: string;
+  range?: { start: number; end: number };
+};
+
+const githubBlob =
+  /^https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/blob\/([0-9a-f]{40})\/([^?#]+)(?:#L(\d+)(?:-L(\d+))?)?$/iu;
+const githubRaw =
+  /^https:\/\/raw\.githubusercontent\.com\/([\w-]+\/[\w.-]+)\/([0-9a-f]{40})\/([^?#]+)(?:#L(\d+)(?:-L(\d+))?)?$/iu;
+
+export function githubLeanProject(url: string, options: { forReading?: boolean } = {}): GitHubLeanProject {
+  const match = githubBlob.exec(url.trim()) ?? githubRaw.exec(url.trim());
+  let path = '';
+  try {
+    if (match) path = decodeURIComponent(match[3]!);
+  } catch {
+    // Invalid URL escapes use the same guidance as other malformed file links.
+  }
+  if (!match || !projectTargetPath(path) || match[1]!.split('/')[1]!.startsWith('.'))
     throw new Error(
       tx(
         '请使用包含 40 位提交哈希的 GitHub .lean 文件链接',
         'Use a GitHub .lean file URL with a full 40-character commit SHA',
       ),
     );
-  const base = `https://raw.githubusercontent.com/${match[1]}/${match[2]}/`;
+  const repository = match[1]!;
+  const revision = match[2]!;
+  const range = match[4] ? { start: Number(match[4]), end: Number(match[5] ?? match[4]) } : undefined;
+  if (range && (range.start < 1 || range.start > range.end || !Number.isSafeInteger(range.end)))
+    throw new Error(tx('行号从 1 开始，结束行须大于或等于起始行。', 'Use positive line numbers in ascending order.'));
+  const base = 'https://raw.githubusercontent.com/' + repository + '/' + revision + '/';
   return {
+    repository,
+    revision,
+    range,
     targets: [path],
     async prepare(target, signal) {
       if (target !== path) throw new Error(tx('目标文件不匹配', 'Target file mismatch'));
@@ -246,11 +321,17 @@ export function githubLeanProject(url: string): LeanProject {
           }
           chunks.push(value);
         }
-        return decoder.decode(await new Blob(chunks).arrayBuffer());
+        const bytes = await new Blob(chunks).arrayBuffer();
+        try {
+          const source = decoder.decode(bytes);
+          return options.forReading ? source.replace(/^\uFEFF/u, '') : source;
+        } catch {
+          throw new Error(tx('请使用 UTF-8 编码', 'Use UTF-8 encoding') + ' · ' + file);
+        }
       };
       const downloads = new AbortController();
       try {
-        return await prepare(read, path, AbortSignal.any([signal, downloads.signal]), true);
+        return await prepare(read, path, AbortSignal.any([signal, downloads.signal]), !options.forReading);
       } finally {
         downloads.abort();
       }
