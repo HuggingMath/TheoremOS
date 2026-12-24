@@ -549,17 +549,30 @@ function DocumentView({
     return sections.length && stage.claim.trim() ? [{ ...stage, sections }] : [];
   });
   const overview = document.overview.trim();
-  const showOverview = document.readerReviewed || headings.size > 0 || !mainline.length;
+  const showOverview =
+    document.readerReviewed ||
+    headings.size > 0 ||
+    !mainline.length ||
+    !!document.definitionLesson ||
+    !!document.definitionSites?.length;
   const targetIndex = document.sections.findIndex(section => section.target);
   const target = document.sections[targetIndex];
   const motivation = document.motivationParagraphs;
   const guide = document.articleGuide;
+  const lesson = document.definitionLesson;
+  const matched =
+    lesson &&
+    document.definitionSites?.find(
+      site =>
+        site.paragraph === lesson.paragraph &&
+        document.sections[owned.get(site.declaration) ?? -1]?.title === lesson.name,
+    );
   const Mainline = !brief && document.paragraphDependencies ? 'details' : 'section';
   const references = guide
     ? [
         ...guide.definitions.map(declaration => ({
           declaration,
-          paragraph: undefined,
+          paragraph: document.definitionSites?.find(site => site.declaration === declaration)?.paragraph,
           application: undefined,
         })),
         ...guide.lemmas,
@@ -638,10 +651,30 @@ function DocumentView({
               ))}
             </ul>
           )}
-          {target && !brief && references.length > 0 && (
+          {target && !brief && (lesson || references.length > 0) && (
             <details class="explain-overview-detail explain-disclosure">
               <summary>{locale === 'zh' ? '记号与关键引理' : 'Notation and key lemmas'}</summary>
               <ul class="explain-mainline">
+                {lesson && !matched && (
+                  <li>
+                    <p class="explain-rich">
+                      <Rich text={lesson.sentences[1]!} />
+                    </p>
+                    <button
+                      type="button"
+                      class="text-button"
+                      data-action="mainline-jump"
+                      data-stage="definition-lesson"
+                      data-target={targetIndex}
+                      data-paragraph={lesson.paragraph}
+                    >
+                      {locale === 'zh'
+                        ? '查看第 ' + lesson.paragraph + ' 段的应用'
+                        : 'See application in paragraph ' + lesson.paragraph}
+                      <Icon name="arrow-down" />
+                    </button>
+                  </li>
+                )}
                 {references.map(({ declaration, paragraph, application }) => {
                   const index = owned.get(declaration);
                   if (index === undefined) return null;
@@ -888,6 +921,9 @@ function DocumentView({
             total={document.sections.length}
             next={document.sections[index + 1]}
             lemmas={lemmas}
+            lesson={section.target ? lesson : undefined}
+            linkedDefinition={section.target ? matched?.declaration : undefined}
+            definitionSites={section.target ? document.definitionSites : undefined}
             headings={section.target ? headings : undefined}
             prerequisites={section.target ? document.paragraphDependencies : undefined}
             results={section.target ? document.paragraphResults : undefined}
@@ -915,6 +951,9 @@ type SectionProps = {
   lemmas: LemmaIndex;
   active?: StepRef;
   gap?: number;
+  linkedDefinition?: string;
+  lesson?: WebExplanationDocument['definitionLesson'];
+  definitionSites?: WebExplanationDocument['definitionSites'];
   headings?: ReadonlyMap<number, string>;
   prerequisites?: number[][];
   results?: WebExplanationDocument['paragraphResults'];
@@ -1193,6 +1232,15 @@ function SectionView(props: SectionProps) {
                   <Rich text={props.headings.get(stepIndex)!} />
                 </h3>
               )}
+              {props.lesson?.paragraph === stepIndex + 1 && (
+                <div class="explain-rich" data-definition-introduction>
+                  {props.lesson.sentences.map((text, i) => (
+                    <p key={i}>
+                      <Rich text={text} />
+                    </p>
+                  ))}
+                </div>
+              )}
               <ProofParagraph
                 section={index}
                 step={stepIndex}
@@ -1203,6 +1251,48 @@ function SectionView(props: SectionProps) {
                 results={props.results}
                 links={richLinks(step.links, { 'data-section': index, 'data-step': stepIndex })}
               />
+              {props.lesson?.paragraph === stepIndex + 1 && (
+                <>
+                  {props.lesson.exercise && (
+                    <details class="explain-disclosure" data-definition-exercise>
+                      <summary>
+                        <Rich text={props.lesson.exercise.question} />
+                      </summary>
+                      <p class="explain-rich">
+                        <Rich text={props.lesson.exercise.answer} />
+                      </p>
+                    </details>
+                  )}
+                  {!props.linkedDefinition && (
+                    <button
+                      type="button"
+                      class="text-button"
+                      data-action="definition-return"
+                      data-stage="definition-lesson"
+                    >
+                      {locale === 'zh' ? '返回定义' : 'Back to definition'}
+                    </button>
+                  )}
+                </>
+              )}
+              {props.definitionSites
+                ?.filter(site => site.paragraph === stepIndex + 1)
+                .map(site => {
+                  const key = props.lemmas.owned.get(site.declaration);
+                  if (key === undefined) return null;
+                  return (
+                    <button
+                      type="button"
+                      key={site.declaration}
+                      class="text-button"
+                      data-action="definition-return"
+                      data-stage={'application-' + key}
+                    >
+                      {locale === 'zh' ? '返回定义 · ' : 'Back to definition · '}
+                      <Rich text={props.lemmas.sections[key]!.title || site.declaration} />
+                    </button>
+                  );
+                })}
               <AskStep section={index} step={stepIndex} />
               <div class="explain-step-meta">
                 {(step.lines.length ? step.lines : [undefined]).map((range, excerpt) => (
