@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { matchingPassages, proofPassages } from '../apps/web/explanationPassages';
+import { topicIndex, topicReading } from '../apps/web/client/explainTopics';
 import {
   anchorSpan,
+  defaultReadingDetail,
   coversAll,
   explanationEstimate,
   explanationStages,
   hasMainReading,
+  hasProofBrief,
   lemmaIndex,
   sectionFolded,
   leanGutter,
@@ -17,6 +21,7 @@ import {
   quoteRange,
   refLines,
   stepAtLine,
+  teachingSentences,
   wholeQuotes,
 } from '../apps/web/client/explainText';
 import type { WebExplanationDocument, WebExplanationSection } from '../apps/web/shared';
@@ -27,7 +32,11 @@ const section = (
   start: number,
   end: number,
   steps: Omit<WebExplanationSection['steps'][number], 'reviews'>[],
-  extra: { target?: boolean; signatureEnd?: number; unexplained?: number[] } = {},
+  extra: {
+    target?: boolean;
+    signatureEnd?: number;
+    unexplained?: number[];
+  } = {},
 ): WebExplanationSection => ({
   name,
   kind: extra.target ? 'theorem' : 'definition',
@@ -58,7 +67,11 @@ const DOCUMENT: WebExplanationDocument = {
       14,
       [
         { text: 'outer', uses: [], lines: [{ start: 7, end: 12 }] },
-        { text: 'inner', uses: [use('double')], lines: [{ start: 9, end: 10 }] },
+        {
+          text: 'inner',
+          uses: [use('double')],
+          lines: [{ start: 9, end: 10 }],
+        },
         { text: 'none', uses: [], lines: [] },
         // Quoted lines arrive sorted and merged (apps/web/explanation.ts placedLines).
         {
@@ -90,13 +103,23 @@ const DOCUMENT: WebExplanationDocument = {
 };
 
 describe('local lemma reading', () => {
-  const step = (...names: string[]) => ({ text: 'Apply a result.', uses: names.map(use), lines: [] });
+  const step = (...names: string[]) => ({
+    text: 'Apply a result.',
+    uses: names.map(use),
+    lines: [],
+  });
   const target = section('main', 10, 20, [step('def', 'A', 'A', 'external', 'B'), step('A')], { target: true });
-  const a = { ...section('A', 3, 5, [step('B', 'A', 'main')]), kind: 'theorem' as const };
+  const a = {
+    ...section('A', 3, 5, [step('B', 'A', 'main')]),
+    kind: 'theorem' as const,
+  };
   const b = { ...section('B', 6, 9, [step('A')]), kind: 'theorem' as const };
   const def = section('def', 1, 2, []);
   it('matches proof dependencies at the original citation indices and deduplicates each site', () => {
-    const document = { ...DOCUMENT, sections: [{ ...target, lemmaDependencies: ['A'] }, def, a, b] };
+    const document = {
+      ...DOCUMENT,
+      sections: [{ ...target, lemmaDependencies: ['A'] }, def, a, b],
+    };
     const index = lemmaIndex(document);
     expect([...index.references[0]![0]!]).toEqual([[2, 1]]);
     expect(index.sites[2]).toEqual([
@@ -109,10 +132,39 @@ describe('local lemma reading', () => {
     expect(index.sites[1]).toEqual([]);
     expect(hasMainReading(document)).toBe(true);
   });
+  it('attaches a specialization only to the paragraph that applies a direct proof dependency', () => {
+    const application = {
+      conditions: 'The input is positive.',
+      result: 'Its square is positive.',
+    };
+    const document = {
+      ...DOCUMENT,
+      sections: [{ ...target, lemmaDependencies: ['A'] }, def, a, b],
+      articleGuide: {
+        definitions: [],
+        lemmas: [
+          { declaration: 'A', paragraph: 2, application },
+          { declaration: 'B', paragraph: 1 },
+          { declaration: 'A', paragraph: 3 },
+        ],
+      },
+    };
+    expect(lemmaIndex(document).applications).toEqual([{ declaration: 'A', paragraph: 2, index: 2, application }]);
+  });
   it('reads legacy citations in file order, excluding explicit empty dependencies', () => {
     const document = {
       ...DOCUMENT,
-      sections: [a, b, target, { ...def, kind: 'theorem' as const, lemmaDependencies: [], steps: a.steps }],
+      sections: [
+        a,
+        b,
+        target,
+        {
+          ...def,
+          kind: 'theorem' as const,
+          lemmaDependencies: [],
+          steps: a.steps,
+        },
+      ],
     };
     expect(hasMainReading(document)).toBe(false);
     const index = lemmaIndex(document);
@@ -122,6 +174,115 @@ describe('local lemma reading', () => {
       [1, 4],
     ]);
     expect(index.references[3]![0]!.size).toBe(0);
+  });
+  it('answers from recorded premises, applications and precise detail ranges even with a non-first target', () => {
+    const document = {
+      ...DOCUMENT,
+      sections: [
+        { ...a, statement: 'Bound', lemmaDependencies: [] },
+        { ...b, statement: 'Unrelated theorem' },
+        {
+          ...target,
+          lemmaDependencies: ['A'],
+          steps: [
+            { ...step(), text: 'Initial result' },
+            {
+              ...step('A', 'B', 'A', 'def'),
+              details: [{ kind: 'why' as const, text: '非零整数的绝对值至少为一', lines: { start: 13, end: 14 } }],
+            },
+            { ...step(), text: 'Adjacent only' },
+            { ...step(), text: 'Conclude' },
+          ],
+        },
+        { ...def, statement: 'Definition' },
+      ],
+      paragraphDependencies: [[], [1, 1], [], [2]],
+    };
+    const passages = proofPassages(document, 2, 1);
+    expect(matchingPassages(passages, '为什么这里需要整系数条件？')[0]).toMatchObject({
+      kind: 'why',
+      lines: [{ start: 13, end: 14 }],
+    });
+    expect(matchingPassages(passages, '为什么要用整系数条件？')[0]?.kind).toBe('why');
+    expect(matchingPassages(passages, '整数').map(item => item.kind)).toEqual(['why']);
+    expect(matchingPassages(passages, '用了哪些条件？').map(item => item.text)).toEqual([
+      'Initial result',
+      'Bound',
+      'Definition',
+    ]);
+    expect(matchingPassages(passages, 'Where is it used?')).toMatchObject([{ section: 2, step: 3, kind: 'later' }]);
+    expect(matchingPassages(proofPassages(document, 0, 0), '后面哪里用到？')).toMatchObject([
+      { section: 1, step: 0, kind: 'application' },
+      { section: 2, step: 1, kind: 'application' },
+    ]);
+    expect(matchingPassages(passages, 'unrelated')).toEqual([]);
+    expect(
+      matchingPassages(proofPassages({ ...document, paragraphDependencies: undefined }, 2, 1), '后面哪里用到？'),
+    ).toEqual([]);
+    expect(proofPassages(document, 2, 5)).toEqual([]);
+  });
+  it('tracks the shortest cited route through cyclic lemmas and restores premises outside that route', () => {
+    const document = {
+      ...DOCUMENT,
+      sections: [
+        { ...a, lemmaDependencies: ['B'] },
+        { ...b, lemmaDependencies: ['A'] },
+        { ...target, lemmaDependencies: ['A'], steps: [step(), step('A', 'A', 'B'), step(), step()] },
+      ],
+      paragraphDependencies: [[], [1], [2], [3, 1, 2, 2]],
+    };
+    const index = lemmaIndex(document);
+    const { topics, callers } = topicIndex(document, index);
+    expect(topics.lemma.map(topic => topic.section)).toEqual([0, 1]);
+    const reading = topicReading(document, index, callers, topics.lemma[1]!);
+    expect(reading.prerequisites).toEqual([]);
+    expect(reading.uses).toEqual([
+      { section: 0, step: 0 },
+      { section: 2, step: 1 },
+      { section: 2, step: 3 },
+    ]);
+    expect(reading.context.get(1)).toEqual([0]);
+    expect(reading.context.get(3)).toEqual([0, 2]);
+    const disconnected = topicReading({ ...document, paragraphDependencies: [] }, index, callers, topics.lemma[1]!);
+    expect(disconnected.uses).toEqual([
+      { section: 0, step: 0 },
+      { section: 2, step: 1 },
+    ]);
+  });
+  it('keeps topic cues in their stage and excludes citations that occur only in a signature', () => {
+    const document = {
+      ...DOCUMENT,
+      sections: [
+        {
+          ...target,
+          lemmaDependencies: ['A'],
+          steps: [
+            step('B'),
+            { ...step('A', 'A'), text: 'Construct an upper bound.' },
+            { ...step(), text: '归纳完成证明。' },
+          ],
+        },
+        a,
+        b,
+      ],
+      route: ['Start', 'Estimate', 'Finish'].map((title, i) => ({
+        title,
+        claim: title,
+        startParagraph: i + 1,
+        declarations: ['main'],
+      })),
+      paragraphDependencies: [[], [1], [2]],
+    };
+    const index = lemmaIndex(document);
+    const { topics, callers } = topicIndex(document, index);
+    expect(topics.lemma.map(item => item.title)).toEqual(['A']);
+    expect(topics.construction).toEqual(topics.estimate);
+    expect(topics.induction.map(item => item.first)).toEqual([2]);
+    expect(topicReading(document, index, callers, topics.estimate[0]!)).toMatchObject({
+      earlier: [0],
+      prerequisites: [1],
+      uses: [{ section: 0, step: 2 }],
+    });
   });
   it('keeps the main proof visible and opens requested lemmas independently', () => {
     expect(sectionFolded('main', true, false)).toBe(false);
@@ -134,7 +295,11 @@ describe('local lemma reading', () => {
 
 describe('proof stages', () => {
   it('groups consecutive target paragraphs independently of section order and Lean line order', () => {
-    const route = [1, 2, 4].map(startParagraph => ({ claim: 'Result', startParagraph, declarations: ['main'] }));
+    const route = [1, 2, 4].map(startParagraph => ({
+      claim: 'Result',
+      startParagraph,
+      declarations: ['main'],
+    }));
     for (const sections of [DOCUMENT.sections, DOCUMENT.sections.slice().reverse()]) {
       const stages = explanationStages({ ...DOCUMENT, sections, route });
       expect(stages.map(stage => stage.paragraphs)).toEqual([
@@ -143,6 +308,37 @@ describe('proof stages', () => {
         { first: 4, last: 4 },
       ]);
     }
+  });
+  it('opens a brief only for stages covering the full proof with reasons', () => {
+    const stage = {
+      startParagraph: 1,
+      declarations: ['main'],
+      title: 'Bound the terms',
+      claim: 'The sum is positive.',
+      reason: 'Each term is positive.',
+    };
+    const document = {
+      ...DOCUMENT,
+      overview: 'Use positivity.',
+      route: [stage],
+    };
+    expect(hasProofBrief(document)).toBe(true);
+    const guide = {
+      obstacle: 'The sum has many terms.',
+      idea: 'Use positivity.',
+    };
+    const route = [stage, { ...stage, startParagraph: 2 }];
+    expect(defaultReadingDetail({ ...document, guide, route })).toBe('outline');
+    expect(defaultReadingDetail({ ...document, route })).toBe('main');
+    expect(defaultReadingDetail({ ...document, guide })).toBe('main');
+    expect(defaultReadingDetail({ ...document, guide, route: [stage, stage] })).toBe('main');
+    for (const route of [
+      [{ ...stage, startParagraph: 2 }],
+      [stage, stage],
+      [{ ...stage, reason: '' }],
+      [{ ...stage, declarations: ['double'] }],
+    ])
+      expect(hasProofBrief({ ...document, route })).toBe(false);
   });
   it('retains declaration links for legacy stages', () => {
     const route = [{ claim: 'Lemma', declarations: ['double'] }];
@@ -181,10 +377,17 @@ describe('Lean lines', () => {
 
 describe('line and step mapping', () => {
   it('keeps Lean order for gaps around a main theorem that is presented first', () => {
-    const article = { ...DOCUMENT, readerReviewed: true as const, sections: [...DOCUMENT.sections].reverse() };
+    const article = {
+      ...DOCUMENT,
+      readerReviewed: true as const,
+      sections: [...DOCUMENT.sections].reverse(),
+    };
     expect(proseAt(article, 0)).toEqual({ ref: { section: 1 }, fraction: 0 });
     expect(proseAt(article, 4.5)).toEqual({ ref: { section: 0 }, fraction: 0 });
-    expect(proseAt(article, 9.5)).toEqual({ ref: { section: 0, step: 1 }, fraction: 0.25 });
+    expect(proseAt(article, 9.5)).toEqual({
+      ref: { section: 0, step: 1 },
+      fraction: 0.25,
+    });
     expect(proseAt(article, 30)).toEqual({ ref: { section: 0 }, fraction: 1 });
   });
 
@@ -208,18 +411,39 @@ describe('line and step mapping', () => {
   });
 
   it('spans a step from its first quoted line to its last and a heading over the signature, before the first quoted step', () => {
-    expect(anchorSpan(DOCUMENT, { section: 1, step: 3 })).toEqual({ start: 6, end: 13 });
-    expect(anchorSpan(DOCUMENT, { section: 1, step: 2 })).toEqual({ start: 5, end: 14 });
+    expect(anchorSpan(DOCUMENT, { section: 1, step: 3 })).toEqual({
+      start: 6,
+      end: 13,
+    });
+    expect(anchorSpan(DOCUMENT, { section: 1, step: 2 })).toEqual({
+      start: 5,
+      end: 14,
+    });
     expect(anchorSpan(DOCUMENT, { section: 1 })).toEqual({ start: 5, end: 5 });
     expect(anchorSpan(DOCUMENT, { section: 0 })).toEqual({ start: 1, end: 3 });
   });
 
   it('follows a Lean line with the step quoting it, the step before an unquoted proof line, or the next declaration', () => {
-    expect(proseAt(DOCUMENT, 9.5)).toEqual({ ref: { section: 1, step: 1 }, fraction: 0.25 });
-    expect(proseAt(DOCUMENT, 14.2)).toEqual({ ref: { section: 1, step: 3 }, fraction: 1 });
-    expect(proseAt(DOCUMENT, 5.5)).toEqual({ ref: { section: 1 }, fraction: 0.5 });
-    expect(proseAt(DOCUMENT, 2)).toEqual({ ref: { section: 0 }, fraction: 1 / 3 });
-    expect(proseAt(DOCUMENT, 4.5)).toEqual({ ref: { section: 1 }, fraction: 0 });
+    expect(proseAt(DOCUMENT, 9.5)).toEqual({
+      ref: { section: 1, step: 1 },
+      fraction: 0.25,
+    });
+    expect(proseAt(DOCUMENT, 14.2)).toEqual({
+      ref: { section: 1, step: 3 },
+      fraction: 1,
+    });
+    expect(proseAt(DOCUMENT, 5.5)).toEqual({
+      ref: { section: 1 },
+      fraction: 0.5,
+    });
+    expect(proseAt(DOCUMENT, 2)).toEqual({
+      ref: { section: 0 },
+      fraction: 1 / 3,
+    });
+    expect(proseAt(DOCUMENT, 4.5)).toEqual({
+      ref: { section: 1 },
+      fraction: 0,
+    });
     expect(proseAt(DOCUMENT, 30)).toEqual({ ref: { section: 1 }, fraction: 1 });
   });
 
@@ -248,22 +472,67 @@ describe('line and step mapping', () => {
 describe('generation estimate', () => {
   const reference = { declarations: 14, seconds: 16_200, tokens: 10_750_000 };
   it('scales by declarations and stops at the limits', () => {
-    expect(explanationEstimate(7, reference, { maxRunSeconds: 28_800, maxTotalTokens: 40_000_000 })).toEqual({
+    expect(
+      explanationEstimate(7, reference, {
+        maxRunSeconds: 28_800,
+        maxTotalTokens: 40_000_000,
+      }),
+    ).toEqual({
       seconds: 8100,
       tokens: 5_375_000,
     });
-    expect(explanationEstimate(0, reference, { maxRunSeconds: 28_800, maxTotalTokens: 40_000_000 })).toEqual({
+    expect(
+      explanationEstimate(0, reference, {
+        maxRunSeconds: 28_800,
+        maxTotalTokens: 40_000_000,
+      }),
+    ).toEqual({
       seconds: 1157,
       tokens: 767_857,
     });
-    expect(explanationEstimate(100, reference, { maxRunSeconds: 28_800, maxTotalTokens: 40_000_000 })).toEqual({
+    expect(
+      explanationEstimate(100, reference, {
+        maxRunSeconds: 28_800,
+        maxTotalTokens: 40_000_000,
+      }),
+    ).toEqual({
       seconds: 28_800,
       tokens: 40_000_000,
     });
-    expect(explanationEstimate(28, reference, { maxRunSeconds: 0, maxTotalTokens: 0 })).toEqual({
+    expect(
+      explanationEstimate(28, reference, {
+        maxRunSeconds: 0,
+        maxTotalTokens: 0,
+      }),
+    ).toEqual({
       seconds: 32_400,
       tokens: 21_500_000,
     });
+  });
+});
+
+describe('guided proof reading', () => {
+  it('keeps the entire source and localizes links without changing their Lean targets', () => {
+    const first = '设 $x=1.25$。';
+    const pair = '考虑 **条件。结论** 与 `A。B`。所以 $x>0$。';
+    const text = first + pair + '最后代入。';
+    const links = [
+      { start: first.indexOf('$'), end: first.lastIndexOf('$') + 1, target: 5 },
+      { start: first.length + pair.indexOf('与'), end: first.length + pair.indexOf('所以') + 2, target: 7 },
+      { start: first.length + pair.length, end: text.length - 1, target: 9 },
+    ];
+    const parts = teachingSentences(text, links);
+    expect(parts.map(part => part.text)).toEqual([first, pair, '最后代入。']);
+    expect(parts.flatMap(part => part.links.map(link => [link.target, part.text.slice(link.start, link.end)]))).toEqual(
+      links.map(link => [link.target, text.slice(link.start, link.end)]),
+    );
+  });
+  it('keeps punctuation in inline and display math, code and English abbreviations together', () => {
+    const first = 'Use e.g. $a=1.5$ and `x. val` here. ';
+    const second = 'Then $$f(x)=\\text{A. B.}$$ holds. ';
+    const final = 'This suffices.';
+    expect(teachingSentences(first + second + final, []).map(part => part.text)).toEqual([first, second, final]);
+    expect(teachingSentences('只有一个结论', [])).toEqual([{ text: '只有一个结论', links: [] }]);
   });
 });
 
@@ -461,7 +730,12 @@ describe('prose segments', () => {
     '\\begin{aligned}\\begin{matrix}a_i\\end{aligned}\\end{matrix}',
   ])('preserves an unfinished or mismatched environment, including later apparent formulas: %s', environment => {
     const text = environment + ' $x^2$';
-    expect(proseMathEnvironment(text)).toEqual({ end: text.length, text, complete: false, supported: true });
+    expect(proseMathEnvironment(text)).toEqual({
+      end: text.length,
+      text,
+      complete: false,
+      supported: true,
+    });
     expect(proseSegments(text)).toEqual([{ kind: 'text', text }]);
   });
 
@@ -538,7 +812,10 @@ describe('linked prose', () => {
       .reduce<ReturnType<typeof proseSegments>>((all, segment) => {
         const last = all.at(-1);
         if (last?.kind === 'text' && segment.kind === 'text')
-          all[all.length - 1] = { kind: 'text', text: last.text + segment.text };
+          all[all.length - 1] = {
+            kind: 'text',
+            text: last.text + segment.text,
+          };
         else all.push(segment);
         return all;
       }, []);
@@ -616,12 +893,18 @@ describe('linked prose', () => {
       { segments: [{ kind: 'math', text: recurrence }], link: 1 },
     ]);
     expect(flatten(runs)).toEqual(proseSegments(text));
-    expect(quoteRange(text, inside, inside + 1)).toEqual({ start: 5, end: 5 + integral.length });
+    expect(quoteRange(text, inside, inside + 1)).toEqual({
+      start: 5,
+      end: 5 + integral.length,
+    });
   });
 
   it.each([
     { kind: 'math', text: 'A_Eʲ⁺¹x̃ₛ=P_E(Aʲ⁺¹xₛ)' },
-    { kind: 'display', text: '\\begin{aligned}a_i&=b_i\\\\&=c_i\\end{aligned}' },
+    {
+      kind: 'display',
+      text: '\\begin{aligned}a_i&=b_i\\\\&=c_i\\end{aligned}',
+    },
   ])('keeps $kind expressions whole for linked references and marks after non-BMP prose', formula => {
     const prefix = '👩‍🔬 由 ',
       text = prefix + formula.text + ' 得到结论。';

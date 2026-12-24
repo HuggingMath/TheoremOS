@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { locale } from '../i18n';
-import { webLimits, type WebExplanation, type WebProofReadingSummary, type WebEnvironment } from '../shared';
+import { proofReadingMaxBytes, type WebExplanation, type WebProofReadingSummary, type WebEnvironment } from '../shared';
 import { leanOutline } from './leanOutline';
 import { WorkModes, type ReadingAccess } from './ReadingRoom';
 import { Icon } from './ui/Icon';
@@ -48,7 +48,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
   const [history, setHistory] = useState<WebProofReadingSummary[]>([]);
   const [drag, setDrag] = useState(false);
   const bytes = useMemo(() => new TextEncoder().encode(proof).length, [proof]);
-  const large = bytes > webLimits.maxSourceBytes;
+  const large = bytes > proofReadingMaxBytes;
   const targets = useMemo(
     () => (large ? [] : leanOutline(proof, Infinity).filter(item => item.kind === 'theorem')),
     [proof, large],
@@ -57,7 +57,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
   const provider = access.providers.find(item => item.id === access.proofReading?.providerId);
   const needsKey = provider?.key === 'required';
   const warning = large
-    ? tx('文件超过 128 KiB。', 'The file exceeds 128 KiB.')
+    ? tx('文件超过 2 MiB。', 'The file exceeds 2 MiB.')
     : proof.trim() && !selected
       ? tx('请提供含有具名 theorem 或 lemma 的 Lean 文件。', 'Add a named theorem or lemma.')
       : selected?.sorry
@@ -103,8 +103,8 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
   }
   async function load(file?: File) {
     if (!file || busy) return;
-    if (!/\.lean$/iu.test(file.name) || file.size > webLimits.maxSourceBytes) {
-      setProblem(tx('请选择不超过 128 KiB 的 .lean 文件。', 'Choose a .lean file up to 128 KiB.'));
+    if (!/\.lean$/iu.test(file.name) || file.size > proofReadingMaxBytes) {
+      setProblem(tx('请选择不超过 2 MiB 的 .lean 文件。', 'Choose a .lean file up to 2 MiB.'));
       return;
     }
     setBusy(true);
@@ -231,7 +231,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
             <small>
               {proof
                 ? tx('识别到 ' + targets.length + ' 条定理或引理', targets.length + ' theorems or lemmas')
-                : tx('单个 .lean 文件，最大 128 KiB', 'One .lean file, up to 128 KiB')}
+                : tx('单个 .lean 文件，最大 2 MiB', 'One .lean file, up to 2 MiB')}
             </small>
             {proof && (
               <button type="button" disabled={busy} onClick={() => replace('')}>

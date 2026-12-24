@@ -60,6 +60,10 @@ const gradeFields = axes
   .join('');
 const articles = packet.items
   .map((item, index) => {
+    const brief = item.readingLayer === 'brief';
+    const prompt = brief
+      ? '请用自己的话复述主要思路，说明各阶段怎样衔接。只评估速览是否准确、连贯，详细计算可省略。'
+      : '读完后可收起证明。请用自己的话复述，遇到无法推出的步骤，请说明原因。';
     const steps = item.paragraphs
       .map(
         (paragraph, i) => '<div class="step"><small>第 ' + (i + 1) + ' 段</small><p>' + rich(paragraph) + '</p></div>',
@@ -81,14 +85,18 @@ const articles = packet.items
       '</h1><p class="statement">' +
       rich(item.statement) +
       '</p>' +
-      '<details open><summary>证明讲解</summary>' +
+      '<details open><summary>' +
+      (brief ? '证明速览' : '证明讲解') +
+      '</summary>' +
       (item.overview ? '<p class="idea">' + rich(item.overview) + '</p>' : '') +
       (item.route.length
         ? '<h2>主线</h2><ol>' + item.route.map(claim => '<li>' + rich(claim) + '</li>').join('') + '</ol>'
         : '') +
       steps +
       '</details></article>' +
-      '<form autocomplete="off"><h2>读者评审</h2><p class="help">读完后可收起证明。请用自己的话复述，遇到无法推出的步骤，请说明原因。</p>' +
+      '<form autocomplete="off"><h2>读者评审</h2><p class="help">' +
+      prompt +
+      '</p>' +
       '<label>要解决的难点<textarea name="obstacle" rows="2" maxlength="2000" required></textarea></label>' +
       '<label>关键想法<textarea name="idea" rows="2" maxlength="2000" required></textarea></label>' +
       '<label>怎样推出结论？<textarea name="argument" rows="3" maxlength="2000" required></textarea></label>' +
@@ -96,7 +104,7 @@ const articles = packet.items
       '<div class="issues" hidden><template><div class="issue"><label>问题位置<select name="paragraph">' +
       gaps +
       '</select></label><label>问题说明<textarea name="reason" maxlength="2000" required></textarea></label><button type="button" data-remove>移除</button></div></template><button type="button" data-add>＋ 添加问题</button></div>' +
-      gradeFields +
+      (brief ? gradeFields.replace('推理完整性', '主线完整性') : gradeFields) +
       '<button class="primary" type="submit">' +
       (index === packet.items.length - 1 ? '完成评审' : '完成并继续') +
       '</button><p class="status" role="status"></p></form></section>'
