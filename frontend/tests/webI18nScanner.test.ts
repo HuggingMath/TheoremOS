@@ -17,6 +17,18 @@ function scan(source: string) {
 }
 
 describe('inline research translations', () => {
+  it('checks both reader translation helpers, including interpolated calls and blank translations', () => {
+    expect(scan("tr('第' + n + '段', 'Paragraph ' + n); en ? 'Read' : '阅读';").stray).toEqual([]);
+    expect(scan("tr('段落', ''); tr('遗漏'); tr('第' + label('未译'), 'Paragraph ' + n);").stray).toHaveLength(3);
+  });
+
+  it('matches reader labels by key and checks both branches of a conditional translation', () => {
+    expect(scan("zh ? { why: '原因', next: '后续' } : { next: 'Next', why: 'Why' };").stray).toEqual([]);
+    expect(scan("zh ? { why: '原因' } : { other: 'Other' }; zh ? '继续' : (more ? 'More' : '');").stray).toHaveLength(
+      2,
+    );
+  });
+
   it('requires English text for research labels and localized alternatives', () => {
     expect(scan("const title = {zh: '归档', en: 'Archive'}; locale === 'en' ? 'Open' : '打开';").stray).toEqual([]);
     expect(scan("const title = {zh: '归档', en: ' '}; language === 'zh' ? '打开' : '未翻译';").stray).toHaveLength(2);

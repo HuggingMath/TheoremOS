@@ -6,6 +6,7 @@ import { WorkModes, type ReadingAccess } from './ReadingRoom';
 import { Icon } from './ui/Icon';
 
 const tx = (zh: string, en: string) => (locale === 'zh' ? zh : en);
+const languageNames = { zh: '中文', en: 'English' };
 const sample = [
   'namespace Counting',
   '',
@@ -277,8 +278,8 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
               value={language}
               onChange={event => setLanguage(event.currentTarget.value as 'zh' | 'en')}
             >
-              <option value="zh">中文</option>
-              <option value="en">English</option>
+              <option value="zh">{languageNames.zh}</option>
+              <option value="en">{languageNames.en}</option>
             </select>
           </label>
         </div>
@@ -326,7 +327,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
                       <Icon name="book-open" />
                       <span>{e.target}</span>
                       <small>
-                        {e.language === 'zh' ? '中文' : 'English'} · {labels[e.status]}
+                        {languageNames[e.language]} · {labels[e.status]}
                       </small>
                     </a>
                   ))

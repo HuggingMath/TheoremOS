@@ -157,7 +157,7 @@ export function GuideNotes({
           >
             {editing && editing !== 'guide'
               ? tr('收起编辑', 'Close editor')
-              : tr('＋ 补充讲解', '＋ Add an explanation')}
+              : tr('＋ 补充讲解', '+ Add an explanation')}
           </button>
         </div>
       </div>
