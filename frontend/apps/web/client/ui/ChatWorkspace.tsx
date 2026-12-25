@@ -2305,6 +2305,10 @@ function ChatComposer(props: ChatComposerProps) {
               )}
             </div>
           </details>
+          <a class="chat-check-draft" href="formalize.html?mode=review">
+            {t('复核 Lean 草稿')}
+            <Icon name="arrow-up-right" />
+          </a>
           {props.home?.overview && (
             <details
               class="chat-saved-research"

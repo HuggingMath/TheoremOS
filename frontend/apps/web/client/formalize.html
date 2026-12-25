@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f4ee"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex, nofollow">
-  <title>自然语言 → Lean · TheoremOS</title>
+  <title>原题与 Lean 陈述 · TheoremOS</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><script src="theme.js"></script>
   <link rel="stylesheet" href="app.css"><link rel="stylesheet" href="formalize.css">
 </head>
@@ -11,7 +11,15 @@
   <a class="skip-link" href="#main">跳到主要内容</a>
   <header class="topbar"><a class="brand" href="./" aria-label="TheoremOS 工作台"><img src="assets/mark.svg" alt="" width="26" height="26"><span>Theorem<span class="brand-os">OS</span></span></a><div class="topbar-actions"><button id="locale-switch" type="button" class="text-button locale-switch" hidden></button><a class="button" href="./">返回工作台</a></div></header>
   <main id="main" class="formalize-shell">
-    <header class="formalize-intro"><p class="formalize-eyebrow">准备研究原题</p><h1>自然语言 → Lean</h1><p>输入完整原题，直接生成并编译 Lean 陈述，用于证明研究。</p></header>
+    <header class="formalize-intro">
+      <h1>原题与 Lean 陈述</h1>
+      <fieldset class="formalize-mode" id="formalize-mode">
+        <legend class="sr-only">选择操作</legend>
+        <label><input type="radio" name="formalize-mode" id="formalize-generate-mode" checked>生成 Lean 陈述</label>
+        <label><input type="radio" name="formalize-mode" id="formalize-draft-mode">复核 Lean 草稿</label>
+      </fieldset>
+      <p id="formalize-intent">输入完整原题，直接生成并编译 Lean 陈述，用于证明研究。</p>
+    </header>
     <p id="formalize-error" class="formalize-error" role="alert" hidden></p>
     <div class="formalize-workspace">
       <section class="formalize-compose" aria-labelledby="formalize-compose-heading"><h2 id="formalize-compose-heading">原题全文</h2>
@@ -20,6 +28,11 @@
           <label class="sr-only" for="formalize-original">自然语言或 TeX 原题</label>
           <textarea id="formalize-original" rows="9" required spellcheck="false" placeholder="粘贴完整的数学题目，包括假设、定义与需要证明的结论。支持 TeX。" aria-describedby="formalize-original-note"></textarea>
           <p id="formalize-original-note" class="field-note">全文按输入保存，空格与换行不会被改写。请勿在这里填研究指令。</p>
+          <div id="formalize-draft-field" hidden>
+            <label for="formalize-draft">已有 Lean 草稿</label>
+            <textarea id="formalize-draft" rows="9" spellcheck="false" translate="no" aria-describedby="formalize-draft-note"></textarea>
+            <p id="formalize-draft-note" class="field-note">粘贴含导入、定义和具名定理的 Lean 源码。证明可用 by sorry 占位。</p>
+          </div>
           <details id="formalize-settings" open><summary>模型设置</summary><div class="formalize-settings-fields">
           <div class="formalize-options"><label for="formalize-environment">证明环境<select id="formalize-environment"><option value="mathlib">TheoremOS 数学环境</option><option value="standard" hidden>Lean 标准库</option></select></label><label for="formalize-effort">推理强度<select id="formalize-effort"><option value="max">最高</option><option value="high" selected>高</option><option value="low">低</option></select></label></div>
           <label for="formalize-key">API Key<span id="formalize-key-note" class="field-note"></span></label><input id="formalize-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="formalize-key-note" placeholder="仅本次使用，不在浏览器保存">
@@ -41,6 +54,8 @@
       <p id="formalize-result" hidden><a id="formalize-result-link" class="button button-primary">查看解题结果</a><span class="field-note">研究进展与最终 Lean 验证结果会在研究页面展示。</span></p>
       <details id="formalize-failure" hidden><summary>故障详情</summary><code id="formalize-failure-code" translate="no"></code></details>
       <details id="formalize-source"><summary>查看保存的原题全文</summary><pre id="formalize-source-text" translate="no"></pre></details>
+      <details id="formalize-saved-draft" hidden><summary>查看提交的 Lean 草稿</summary><pre id="formalize-draft-text" translate="no"></pre></details>
+      <div id="formalize-draft-result"></div>
       <div id="formalize-review" hidden>
         <p class="formalize-review-note">Lean 编译通过。证明仍需独立验收。</p>
         <div id="formalize-report-toolbar" class="explain-toolbar"></div>

@@ -55,13 +55,46 @@ const languageNote = (language?: 'en' | 'zh') =>
     </span>
   );
 
+type Review = NonNullable<BackgroundReviewState['result']>['review'];
+
+const reviewLanguage = (result?: Review) =>
+  foreignLanguage(
+    [result?.summary, ...(result?.issues ?? []).map(issue => issue.explanation)].filter(Boolean).join(' '),
+  );
+
+export function DraftReview({ result }: { result: NonNullable<WebFormalization['draftReview']> }) {
+  const language = reviewLanguage(result);
+  const labels = { approved: t('题意一致'), changes_requested: t('发现差异'), unknown: t('待确认') };
+  return (
+    <section class="explain-section" data-draft-verdict={result.verdict}>
+      <header class="explain-section-head">
+        <h3 class={`badge ${tone(result.verdict)}`}>{labels[result.verdict]}</h3>
+        {languageNote(language)}
+        <p class="formal-lead">{t('独立审核仅比较原题和 Lean 陈述。证明步骤仍需另行验证。')}</p>
+      </header>
+      <p class="explain-rich" translate={false} lang={language}>
+        {result.summary}
+      </p>
+      {reviewFindings(result, language, true)}
+      {result.questions.length > 0 && (
+        <section class="formal-item">
+          <h4>{t('需要作者确认的问题')}</h4>
+          <ol translate={false} lang={language}>
+            {result.questions.map((question, index) => (
+              <li key={index}>{question}</li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </section>
+  );
+}
+
 /** One independent review of the frozen statement; it never replaces compiler evidence. */
 export function BackgroundReview({ review, compact = false }: { review?: BackgroundReviewState; compact?: boolean }) {
   if (!review) return null;
   const result = review.result?.review;
-  const language = foreignLanguage(
-    [result?.summary, ...(result?.issues ?? []).map(issue => issue.explanation)].filter(Boolean).join(' '),
-  );
+  const language = reviewLanguage(result);
   const status = (
     <p role="status" aria-live="polite" aria-atomic="true" class="background-review-status">
       <strong class={`badge ${tone(review.status)}`}>{backgroundReviewLabel(review)}</strong>
@@ -94,32 +127,45 @@ export function BackgroundReview({ review, compact = false }: { review?: Backgro
         </p>
       )}
       {review.reason && <p class="formal-note">{reasonText(review.reason)}</p>}
-      {result && (
-        <>
-          <ul class="formal-checks">
-            {Object.entries(result.checks).map(([aspect, value]) => (
-              <li key={aspect}>
-                <span>{aspectLabels[aspect] ?? aspect}</span>
-                <span class={`badge ${value ? 'passed' : 'failed'}`}>{value ? t('通过') : t('未通过')}</span>
-              </li>
-            ))}
-          </ul>
-          {result.issues.map((issue, index) => (
-            <article class="formal-item" key={index} data-background-review-issue={issue.aspect}>
-              <h4>{aspectLabels[issue.aspect] ?? issue.aspect}</h4>
-              <p class="formal-label">{t('原题片段')}</p>
-              <blockquote translate={false}>{issue.originalFragment}</blockquote>
-              <p class="formal-label">{t('Lean 片段')}</p>
-              <pre tabIndex={0} translate={false}>
-                <code>{issue.leanFragment}</code>
-              </pre>
-              <p class="explain-rich" translate={false} lang={language}>
-                {issue.explanation}
-              </p>
-            </article>
-          ))}
-        </>
-      )}
+      {result && reviewFindings(result, language)}
     </section>
+  );
+}
+
+function reviewFindings(result: Review, language?: string, fixed = false) {
+  const label = (aspect: string) =>
+    fixed && aspect === 'definitions' ? t('定义与参数顺序') : (aspectLabels[aspect] ?? aspect);
+  return (
+    <>
+      <ul class="formal-checks">
+        {Object.entries(result.checks).map(([aspect, value]) => (
+          <li key={aspect}>
+            <span>{label(aspect)}</span>
+            {value ? (
+              <span class="badge passed">{t('通过')}</span>
+            ) : result.verdict === 'unknown' ? (
+              <span class="badge warning">{t('待确认')}</span>
+            ) : (
+              <span class="badge failed">{t('未通过')}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {result.issues.map((issue, index) => (
+        <article class="formal-item" key={index} data-background-review-issue={issue.aspect}>
+          <h4>{label(issue.aspect)}</h4>
+          <p class="formal-label">{t('原题片段')}</p>
+          <blockquote translate={false}>{issue.originalFragment}</blockquote>
+          <p class="formal-label">{t('Lean 片段')}</p>
+          <pre tabIndex={0} translate={false}>
+            <code>{issue.leanFragment}</code>
+          </pre>
+          {fixed && <p class="formal-label">{t('数学影响')}</p>}
+          <p class="explain-rich" translate={false} lang={language}>
+            {issue.explanation}
+          </p>
+        </article>
+      ))}
+    </>
   );
 }
