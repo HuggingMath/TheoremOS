@@ -1,5 +1,5 @@
 import { h, render } from 'preact';
-import type { WebSession, WebFormalizationReport } from '../shared';
+import { webLimits, type WebSession, type WebFormalizationReport } from '../shared';
 import { Rich } from './richText';
 import type { WebFormalization, WebFormalizationCapabilities, WebFormalizationRequest } from '../formalizationTypes';
 import type { WebConversation } from '../conversationTypes';
@@ -11,7 +11,7 @@ import { renderFormalization } from './formalizationView';
 import { formalizationReasonText, formalizationNextStep } from '../formalizationReasons';
 import { correspondenceSpans, fragmentLadder } from './correspondence';
 import { buildLeanRows, highlightSpans } from './leanPane';
-import { backgroundReviewPending } from './backgroundReview';
+import { backgroundReviewPending, DraftReview } from './backgroundReview';
 import { SubmissionIdentity } from './submissionIdentity';
 import { automaticExplanationSettings } from './automaticExplanation';
 import { webDraftOwner } from './ownedDrafts';
@@ -38,6 +38,23 @@ const original = $<HTMLTextAreaElement>('#formalize-original'),
   key = $<HTMLInputElement>('#formalize-key');
 const environment = $<HTMLSelectElement>('#formalize-environment'),
   effort = $<HTMLSelectElement>('#formalize-effort');
+const draftMode = $<HTMLInputElement>('#formalize-draft-mode');
+const draft = $<HTMLTextAreaElement>('#formalize-draft');
+const requestedReview = !embedded && new URLSearchParams(location.search).get('mode') === 'review';
+const reviewingDraft = () => !embedded && draftMode.checked;
+function setMode(review: boolean) {
+  if (embedded) return;
+  draftMode.checked = review;
+  $<HTMLInputElement>('#formalize-generate-mode').checked = !review;
+  draft.required = review;
+  $('#formalize-draft-field').hidden = !review;
+  $('.formalize-examples').hidden = review;
+  $('#formalize-start').textContent = review ? t('开始复核') : t('生成 Lean 陈述');
+  $('#formalize-intent').textContent = review
+    ? t('原题和草稿按提交内容保存。系统在副本中移除证明和注释，编译陈述后独立比较两份题意。')
+    : t('输入完整原题，直接生成并编译 Lean 陈述，用于证明研究。');
+}
+setMode(requestedReview);
 let researchEffort: WebFormalizationRequest['effort'] = 'high';
 let autoExplain: WebFormalizationRequest['autoExplain'] = true;
 let explanationLanguage: WebFormalizationRequest['explanationLanguage'] = locale;
@@ -52,11 +69,15 @@ let draftStorageKey = '',
 function saveDraft() {
   draftEdited = true;
   if (!draftStorageKey) return;
+  // Keep edited inputs on reload. Explicit record links still load the submitted pair.
+  if (!embedded && state.item && (reviewingDraft() || state.item.fixedDraft !== undefined) && !matchesInput(state.item))
+    history.replaceState(null, '', reviewingDraft() ? 'formalize.html?mode=review' : 'formalize.html');
   try {
     sessionStorage.setItem(
       draftStorageKey,
       JSON.stringify({
         original: original.value,
+        ...(!embedded && (reviewingDraft() || draft.value) ? { draft: draft.value, review: reviewingDraft() } : {}),
         environment: environment.value,
         autoExplain,
         explanationLanguage,
@@ -83,8 +104,13 @@ function restoreDraft(session: WebSession) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(draftStorageKey) ?? 'null') as Record<string, unknown> | null;
     if (!saved || typeof saved.original !== 'string') return;
+    if (requestedReview && !saved.review) return;
     draftEdited = true;
     original.value = saved.original;
+    if (!embedded) {
+      draft.value = typeof saved.draft === 'string' ? saved.draft : '';
+      setMode(saved.review === true);
+    }
     const explanation = automaticExplanationSettings(
       {
         autoExplain: typeof saved.autoExplain === 'boolean' ? saved.autoExplain : undefined,
@@ -172,6 +198,7 @@ const statusNames: Record<WebFormalization['status'], string> = {
   queued: t('等待执行'),
   running: t('生成中'),
   review: t('待你确认'),
+  audited: t('复核完成'),
   confirmed: t('已确认陈述'),
   exhausted: t('未在预算内完成'),
   cancelled: t('已取消'),
@@ -188,6 +215,11 @@ const phaseNames: Record<string, string> = {
   finishing: t('整理形式化结果'),
 };
 function statusName(item: WebFormalization) {
+  if (item.fixedDraft !== undefined) {
+    if (item.status === 'running') return t('复核中');
+    if (item.status === 'error') return t('复核未完成');
+    return t('草稿复核 · {0}', statusNames[item.status]);
+  }
   if (item.compiled && ['queued', 'running'].includes(item.status))
     return item.runId ? t('证明与后台审核同时进行') : t('Lean 陈述已编译，原题含义审核中');
   if (['error', 'exhausted', 'cancelled'].includes(item.status)) return statusNames[item.status];
@@ -222,9 +254,15 @@ const failure = (cause: unknown) => error(cause instanceof Error ? cause.message
 const endpoint = (id: string) => `/api/formalizations/${encodeURIComponent(id)}`;
 const matchesInput = (item: WebFormalization) =>
   environment.value === item.environment &&
+  (reviewingDraft() ? draft.value : undefined) === item.fixedDraft &&
   (original.value === item.original || (embedded && !original.value && state.selected === item.id));
 function loadOriginal(item: WebFormalization) {
   original.value = item.original;
+  if (!embedded) {
+    setMode(item.fixedDraft !== undefined);
+    draft.value = item.fixedDraft ?? '';
+    drawCapabilities();
+  }
   environment.value = item.environment;
   effort.value = item.effort;
   researchEffort = item.researchEffort ?? item.effort;
@@ -236,11 +274,12 @@ function loadOriginal(item: WebFormalization) {
   controls();
 }
 function mayReplaceOriginal(item: WebFormalization) {
+  const unsavedDraft = !embedded && draft.value && draft.value !== state.item?.fixedDraft;
   return (
-    matchesInput(item) ||
-    (!original.value && !state.item) ||
-    (state.item && matchesInput(state.item)) ||
-    confirm(t('当前输入尚未生成匹配的陈述。用这份记录的原题与环境替换当前输入？'))
+    (matchesInput(item) && (!unsavedDraft || reviewingDraft())) ||
+    (!original.value && !unsavedDraft && !state.item) ||
+    (!unsavedDraft && state.item && matchesInput(state.item)) ||
+    confirm(t('用这份记录替换当前输入的原题、草稿和环境？'))
   );
 }
 function controls() {
@@ -253,6 +292,13 @@ function controls() {
   key.required = !embedded && !retry && caps?.key === 'required';
   const changed = Boolean(state.item && !matchesInput(state.item));
   $('#formalize-changed').hidden = embedded || !changed;
+  if (!embedded) {
+    $<HTMLFieldSetElement>('#formalize-mode').disabled = state.busy;
+    $('#formalize-changed').textContent =
+      state.item?.fixedDraft !== undefined
+        ? t('输入已修改。下方复核结果仅对应提交时的原题和草稿。')
+        : t('原题或证明环境已修改，下面的结果属于之前的输入。请重新生成 Lean 陈述，再核对并继续研究。');
+  }
   const checked = $<HTMLInputElement>('#formalize-checked');
   checked.disabled = changed || state.busy;
   if (changed) checked.checked = false;
@@ -273,6 +319,7 @@ function controls() {
     !caps ||
     (!available && !retry) ||
     !original.value.trim() ||
+    (reviewingDraft() && !draft.value.trim()) ||
     queueFull ||
     (!embedded && !retry && caps?.key === 'required' && !key.value.trim());
   const sendStatus = $('#formalize-send-status');
@@ -294,17 +341,16 @@ function drawCapabilities() {
   if (!caps) return;
   $('#formalize-key-note').textContent =
     caps.key === 'saved'
-      ? t('留空使用已保存的 Key；填写则仅用于这次生成。')
+      ? t('留空使用已保存的 Key，填写则仅用于本次任务。')
       : caps.key === 'server'
-        ? t('留空使用服务器 Key；填写则仅用于这次生成。')
-        : t('填写当前服务商的 Key，仅用于这次生成。');
+        ? t('留空使用服务器 Key，填写则仅用于本次任务。')
+        : t('填写当前服务商的 Key，仅用于本次任务。');
   const budget: { maxRunSeconds: number; maxTotalTokens: number } = caps.defaults ?? webFormalizationDefaults;
-  $('#formalize-budget').textContent = t(
-    '模型 {0} · 时间：{1} · Token：{2} · 直接形式化',
-    caps.model,
-    budget.maxRunSeconds ? t('{0} 分钟', Math.ceil(budget.maxRunSeconds / 60)) : t('不限'),
-    budget.maxTotalTokens ? budget.maxTotalTokens.toLocaleString(localeTag) : t('不限'),
-  );
+  const time = budget.maxRunSeconds ? t('{0} 分钟', Math.ceil(budget.maxRunSeconds / 60)) : t('不限');
+  const tokens = budget.maxTotalTokens ? budget.maxTotalTokens.toLocaleString(localeTag) : t('不限');
+  $('#formalize-budget').textContent = reviewingDraft()
+    ? t('模型 {0} · 时间：{1} · Token：{2} · 独立复核', caps.model, time, tokens)
+    : t('模型 {0} · 时间：{1} · Token：{2} · 直接形式化', caps.model, time, tokens);
   if (embedded) {
     const research: { maxRunSeconds: number; maxTurns: number; maxTotalTokens: number } =
       caps.defaults?.research ?? webFormalizationDefaults.research;
@@ -390,6 +436,22 @@ function drawReport() {
   );
   highlightSpans('explain-use', rows, spans);
 }
+function draftFailure(reason: string) {
+  if (reason === 'formalization_elaboration_failed')
+    return t('Lean 陈述编译失败。请检查导入、定义、参数类型和定理声明后再复核。');
+  if (
+    [
+      'formalization_targets_missing',
+      'formalization_unsupported_declaration',
+      'formalization_declarations_ambiguous',
+      'formalization_source_invalid',
+    ].includes(reason)
+  )
+    return t('无法提取 Lean 陈述。请保留必要的导入、定义和具名 theorem 或 lemma，移除额外命令。');
+  if (reason.includes('time_limit') || reason.includes('token_limit') || reason.includes('timeout'))
+    return t('复核已达到预算上限，题意仍待确认。');
+  return t('本次未能完成复核。已保存两份输入，可查看故障详情或重新提交。');
+}
 function drawCurrent() {
   const item = state.item;
   $('#formalize-current').hidden = !item;
@@ -406,6 +468,13 @@ function drawCurrent() {
     .filter(Boolean)
     .join(' · ');
   $('#formalize-source-text').textContent = item.original;
+  const fixed = item.fixedDraft !== undefined;
+  if (!embedded) {
+    $('#current-heading').textContent = fixed ? t('草稿复核') : t('当前形式化');
+    $('#formalize-saved-draft').hidden = !fixed;
+    $('#formalize-draft-text').textContent = item.fixedDraft ?? '';
+    render(item.draftReview ? h(DraftReview, { result: item.draftReview }) : null, $('#formalize-draft-result'));
+  }
   if (embedded) $<HTMLDetailsElement>('#formalize-source').open = true;
   const automatic = solving(item);
   const direct = item.reviewMode === 'direct';
@@ -451,7 +520,9 @@ function drawCurrent() {
   const reason = $('#formalize-reason');
   reason.hidden = !item.reason;
   reason.textContent = item.reason
-    ? sentences(formalizationReasonText(item.reason), formalizationNextStep(item.reason))
+    ? fixed
+      ? draftFailure(item.reason)
+      : sentences(formalizationReasonText(item.reason), formalizationNextStep(item.reason))
     : '';
   $('#formalize-failure').hidden = !item.reason;
   $('#formalize-failure-code').textContent = item.reason ?? '';
@@ -467,9 +538,13 @@ function drawCurrent() {
     actions.append(button);
   }
   if (item.status === 'queued' || item.status === 'running')
-    action(item.runId ? t('停止解题与审核') : t('取消生成'), 'cancel', () => void mutate('cancel'));
+    action(
+      fixed ? t('取消复核') : item.runId ? t('停止解题与审核') : t('取消生成'),
+      'cancel',
+      () => void mutate('cancel'),
+    );
   else
-    action(t('复制原题到输入框'), 'reuse', () => {
+    action(fixed ? t('载入原题和草稿') : t('复制原题到输入框'), 'reuse', () => {
       if (!mayReplaceOriginal(item)) return;
       loadOriginal(item);
       original.focus();
@@ -584,7 +659,7 @@ async function refresh() {
   const result = await call<{ formalizations: WebFormalization[]; generation: WebFormalizationCapabilities }>(
     '/api/formalizations',
   );
-  state.items = result.formalizations;
+  state.items = embedded ? result.formalizations.filter(item => item.fixedDraft === undefined) : result.formalizations;
   state.capabilities = result.generation;
   drawCapabilities();
   drawList();
@@ -691,6 +766,10 @@ $('#formalize-form').addEventListener('submit', async event => {
     error(t('原题超过 {0} 字节，请缩短后重试。', caps.limits.maxOriginalBytes));
     return;
   }
+  if (reviewingDraft() && new TextEncoder().encode(draft.value).length > webLimits.maxSourceBytes) {
+    error(t('Lean 草稿超过 {0} 字节，请缩短后重试。', webLimits.maxSourceBytes));
+    return;
+  }
   if (embedded) window.dispatchEvent(new CustomEvent('theoremos:begin-natural'));
   const generation = conversationGeneration;
   if (!(recoveringSubmission && submission?.unresolved)) environment.value = webTaskEnvironment;
@@ -699,6 +778,7 @@ $('#formalize-form').addEventListener('submit', async event => {
   error();
   const input: WebFormalizationRequest = {
     original: original.value,
+    ...(reviewingDraft() ? { fixedDraft: draft.value } : {}),
     environment: environment.value === 'mathlib' ? 'mathlib' : 'standard',
     autoExplain,
     explanationLanguage,
@@ -770,6 +850,20 @@ exampleSelect.addEventListener('change', () => {
   saveDraft();
   controls();
 });
+if (!embedded) {
+  $('#formalize-mode').addEventListener('change', () => {
+    submission?.clear();
+    setMode(draftMode.checked);
+    error();
+    saveDraft();
+    drawCapabilities();
+  });
+  draft.addEventListener('input', () => {
+    submission?.clear();
+    saveDraft();
+    controls();
+  });
+}
 original.addEventListener('input', () => {
   submission?.clear();
   autoOpen = '';
@@ -948,7 +1042,7 @@ async function start() {
     await refresh();
     if (!embedded && !draftEdited && !selectedExample) {
       if (state.item) loadOriginal(state.item);
-      else if (!state.selected && state.items.length) await select(state.items[0]!.id);
+      else if (!requestedReview && !state.selected && state.items.length) await select(state.items[0]!.id);
     }
     schedule();
   } catch (cause) {

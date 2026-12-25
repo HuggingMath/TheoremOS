@@ -2,6 +2,7 @@ import type { ComponentChildren, VNode } from 'preact';
 import { describe, expect, it } from 'vitest';
 import {
   BackgroundReview,
+  DraftReview,
   backgroundReviewLabel,
   backgroundReviewPending,
   type BackgroundReviewState,
@@ -82,6 +83,26 @@ function text(children: ComponentChildren): string {
   if (typeof children !== 'object') return String(children);
   return text((children as VNode<{ children?: ComponentChildren }>).props.children);
 }
+
+describe('fixed draft review UI', () => {
+  it('shows both excerpts, the impact and author questions without proof actions', () => {
+    const question = 'Should the field have characteristic zero?';
+    const review = { ...result.review, questions: [question] };
+    const rendered = DraftReview({ result: review });
+    const output = text(rendered);
+    expect(output).toContain('发现差异');
+    expect(output).toContain('定义与参数顺序');
+    expect(output).toContain(review.issues[0]!.originalFragment);
+    expect(output).toContain(review.issues[0]!.leanFragment);
+    expect(output).toContain('数学影响');
+    expect(output).toContain(review.issues[0]!.explanation);
+    expect(output).toContain(question);
+    expect(nodes(rendered).some(node => node.type === 'button' || node.type === 'a')).toBe(false);
+    const unknown = DraftReview({ result: { ...review, verdict: 'unknown', issues: [] } });
+    expect(text(unknown)).toContain('假设 待确认');
+    expect(text(unknown)).not.toContain('未通过');
+  });
+});
 
 describe('background formalization review UI', () => {
   it('keeps polling only queued or running reviews', () => {

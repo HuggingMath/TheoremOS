@@ -1055,6 +1055,7 @@ function solveState(item: WebFormalization | undefined, run: WebRun | undefined)
       return 'queued';
     case 'running':
       return 'formalizing';
+    case 'audited':
     case 'review':
       return 'review';
     // A solve request starts its run as the statement is confirmed; until the run is read, it is proving.
@@ -1075,6 +1076,7 @@ function stateLabel(state: SolveState, item: WebFormalization | undefined, run: 
     case 'formalizing':
       return t('正在形式化原题');
     case 'review':
+      if (item?.status === 'audited') return t('复核完成');
       return item?.status === 'confirmed' ? t('陈述已确认') : t('陈述待核对');
     case 'proving':
       return run && planGated(run)
