@@ -90,38 +90,6 @@ body[data-output-open='true'] #runs-panel {
     box-shadow: none;
   }
 }
-.research-conversation {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  min-width: 0;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 40px 24px 56px;
-  font-size: 15px;
-  line-height: 1.9;
-}
-.research-conversation-original {
-  align-self: flex-end;
-  max-width: 90%;
-  padding: 15px 20px;
-  border: 1px solid var(--gray-200);
-  border-left: 3px solid var(--blue-500);
-  border-radius: 4px 12px 12px 4px;
-  background: var(--card);
-  box-shadow: var(--shadow-sm);
-  min-width: 0;
-}
-.research-conversation-label {
-  margin: 0 0 10px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.research-conversation-problem {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .research-conversation-lean {
   margin: 0;
   max-height: 300px;
@@ -131,9 +99,6 @@ body[data-output-open='true'] #runs-panel {
   font-family: var(--mono);
   font-size: 13px;
   line-height: 1.85;
-}
-.research-conversation-response {
-  min-width: 0;
 }
 .research-conversation-byline {
   display: flex;
@@ -235,16 +200,6 @@ body[data-output-open='true'] #runs-panel {
   opacity: 0.5;
   cursor: default;
 }
-.research-conversation-guidance {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 24px;
-}
-.research-conversation-guidance svg {
-  width: 16px;
-  height: 16px;
-}
 @media (min-width: 1101px) {
   body[data-output-open='true'] #research-conversation-panel {
     flex: 0 0 42%;
@@ -290,14 +245,6 @@ body[data-output-open='true'] #runs-panel {
   }
 }
 @media (max-width: 480px) {
-  .research-conversation {
-    padding: 24px 16px 36px;
-    gap: 28px;
-  }
-  .research-conversation-original {
-    padding: 14px 16px;
-    max-width: 95%;
-  }
   body[data-view='run'] #natural-research {
     padding: 8px 12px 16px;
   }
@@ -3168,8 +3115,7 @@ body[data-chat-empty='false'] #research-conversation-panel:not(:has(.chat-connec
   background: var(--gray-50);
 }
 @media (max-height: 600px) {
-  .chat-messages,
-  .research-conversation {
+  .chat-messages {
     padding-bottom: 28px;
   }
   .chat-result-details {
@@ -3283,7 +3229,7 @@ body[data-chat-empty='false'] #research-conversation-panel:not(:has(.chat-connec
   body[data-chat-empty='true'] #research-conversation-panel {
     background-image: none;
   }
-  :is(.chat-message-user, .research-conversation-original, .formalize-embedded #formalize-source-text) {
+  :is(.chat-message-user, .formalize-embedded #formalize-source-text) {
     border: 1px solid CanvasText;
     box-shadow: none;
   }

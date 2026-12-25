@@ -129,7 +129,3 @@ export const termGroups: TermGroup[] = [
   { title: t('你的操作'), terms: ['guidance', 'receipt', 'recheck', 'observation', 'archive'] },
   { title: t('配置'), terms: ['modules', 'coordination', 'budget'] },
 ];
-
-/** A small "?" button after a term; markup for the string-rendered views, the Preact views use <TermHint>. */
-export const termHint = (id: TermId) =>
-  `<button type="button" class="term-hint" data-term="${id}" aria-label="${t('{0}是什么', terms[id].name)}" aria-expanded="false"><span aria-hidden="true">?</span></button>`;
