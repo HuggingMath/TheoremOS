@@ -40,7 +40,7 @@ TheoremOS pairs mathematicians with AI research agents for formal proof construc
 
 > [!IMPORTANT]
 > **Looking for the open-source code, Web Workbench, CLI, 1-min overview film, or IMO 2026 (`6/6`) results?**
-> This repository hosts the product website (`theoremos.top`) and 29 archived proof records.
+> This repository hosts the product website (`theoremos.huggingmath.com`) and 29 archived proof records.
 > 👉 **Visit and ⭐ Star our main open-source codebase (`AGPL-3.0-only`) at [`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)** — includes the full web workbench, prebuilt Linux Rust CLI (`rust-cli-v0.1.0`), 5-command zero-API-key local replay, swappable M1–M5 agent modules, and 1:07 1080p demo film.
 
 ### Why TheoremOS?
@@ -51,7 +51,7 @@ TheoremOS pairs mathematicians with AI research agents for formal proof construc
 
 | Repository | Scope | License |
 | --- | --- | --- |
-| [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) | Product site ([theoremos.top](https://theoremos.huggingmath.com/en/)), 29 archived proof records, Dimitrov proof kit &amp; docs | [Rights reserved](./LICENSE) |
+| [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) | Product site ([theoremos.huggingmath.com](https://theoremos.huggingmath.com/en/)), 29 archived proof records, Dimitrov proof kit &amp; docs | [Rights reserved](./LICENSE) |
 | [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) | Open-source web workbench, CLI runner (`bun run math`), and M1–M5 modules | [AGPL-3.0-only](https://github.com/HuggingMath/theorem-os-harness/blob/main/LICENSE) |
 
 ---

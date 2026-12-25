@@ -6,7 +6,7 @@ The public proof packages can be checked with Lean and the original benchmark to
 
 ## Quick check: the website replay example
 
-Install Git, Python 3, and [Elan / Lean](https://lean-lang.org/install/). The [short example](./examples/lean-check/Submission.lean) proves the two statements shown in the [website's preset replay](https://theoremos.top/en/#demo), `Tutorial.add_zero` and `Tutorial.zero_add`, using only Lean's standard library:
+Install Git, Python 3, and [Elan / Lean](https://lean-lang.org/install/). The [short example](./examples/lean-check/Submission.lean) proves the two statements shown in the [website's preset replay](https://theoremos.huggingmath.com/en/#demo), `Tutorial.add_zero` and `Tutorial.zero_add`, using only Lean's standard library:
 
 ```bash
 git clone https://github.com/HuggingMath/TheoremOS.git

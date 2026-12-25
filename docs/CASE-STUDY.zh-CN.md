@@ -4,7 +4,7 @@
 
 在现代数学研究中，将分析学或概率论中的连续极限、测度论细节与算子谱理论完全形式化，通常需要耗费大量精力处理繁琐的底层引理。TheoremOS 被设计为与数学家协作的 AI 数学研究系统：支持自然语言、$`\TeX`$ 与 Lean 4 输入，负责检索文献背景、将核心目标分解为可验证的中间引理、探索不同证明路径，并对提交的完整证明运行独立的 Lean 内核检查。
 
-本文通过公开档案中的平面随机薛定谔算子（二维 Anderson 模型）谱刻画问题，展示系统如何完成从算子构造、概率测度交换到近似特征向量估计的完整形式化证明。读者可直接核查全部源码与机器检查记录：[交互式证明档案](https://theoremos.top/archive.html#proof=openai_planar_anderson_spectrum)与[探索过程档案](https://theoremos.top/archive.html#proof=openai_planar_anderson_spectrum&tab=process)。
+本文通过公开档案中的平面随机薛定谔算子（二维 Anderson 模型）谱刻画问题，展示系统如何完成从算子构造、概率测度交换到近似特征向量估计的完整形式化证明。读者可直接核查全部源码与机器检查记录：[交互式证明档案](https://theoremos.huggingmath.com/archive.html#proof=openai_planar_anderson_spectrum)与[探索过程档案](https://theoremos.huggingmath.com/archive.html#proof=openai_planar_anderson_spectrum&tab=process)。
 
 ## 问题陈述与形式化目标
 
@@ -38,7 +38,7 @@ $$(H\psi)(x) = \psi(x+e_1) + \psi(x-e_1) + \psi(x+e_2) + \psi(x-e_2) + V(x)\psi(
 
 ## 研究过程记录与人机协作视角
 
-系统的[探索过程档案](https://theoremos.top/archive.html#proof=openai_planar_anderson_spectrum&tab=process)与 [`process.json`](../frontend/published/data/proofs/openai_planar_anderson_spectrum/process.json) 完整保留了任务分解图。除最终走通的有限方块与近似特征向量主线外，公开记录中也保留了 `constant_potential_spectrum`、`constant-box-bridge`、`weyl-fallback` 等未完成的替代路线（处于 `blocked` 或 `pending` 状态），研究者可将它们与最终采纳的证明路径对照阅读。
+系统的[探索过程档案](https://theoremos.huggingmath.com/archive.html#proof=openai_planar_anderson_spectrum&tab=process)与 [`process.json`](../frontend/published/data/proofs/openai_planar_anderson_spectrum/process.json) 完整保留了任务分解图。除最终走通的有限方块与近似特征向量主线外，公开记录中也保留了 `constant_potential_spectrum`、`constant-box-bridge`、`weyl-fallback` 等未完成的替代路线（处于 `blocked` 或 `pending` 状态），研究者可将它们与最终采纳的证明路径对照阅读。
 
 本案例归档记录含历史续跑（事件时间戳自 2026-10-28 起），当前接受运行未见外部数学编辑记录。如果在自己的日常研究中使用 TheoremOS，数学家可以在这一分解结构上直接介入：例如在系统展开证明前核对算子定义与测度假设，在多条探索分支出现时判断哪条分析路线更值得继续分配预算，或在某一中间引理受阻时直接提供关键不等式提示。
 
@@ -65,6 +65,6 @@ $$(H\psi)(x) = \psi(x+e_1) + \psi(x-e_1) + \psi(x+e_2) + \psi(x-e_2) + V(x)\psi(
 ## 相关资源与进一步探索
 
 * **原始档案文件**：[题面 Challenge.lean](../frontend/published/data/proofs/openai_planar_anderson_spectrum/Challenge.lean) · [完整证明 Submission.lean](../frontend/published/data/proofs/openai_planar_anderson_spectrum/Submission.lean) · [检查记录 verification.json](../frontend/published/data/proofs/openai_planar_anderson_spectrum/verification.json) · [过程档案 process.json](../frontend/published/data/proofs/openai_planar_anderson_spectrum/process.json)
-* **交互式浏览**：[中文证明档案](https://theoremos.top/archive.html#proof=openai_planar_anderson_spectrum) · [探索过程视图](https://theoremos.top/archive.html#proof=openai_planar_anderson_spectrum&tab=process)
+* **交互式浏览**：[中文证明档案](https://theoremos.huggingmath.com/archive.html#proof=openai_planar_anderson_spectrum) · [探索过程视图](https://theoremos.huggingmath.com/archive.html#proof=openai_planar_anderson_spectrum&tab=process)
 * **开始使用与复核**：阅读[首次使用图文教程](GETTING-STARTED.zh-CN.md)了解如何在云端工作台发起研究，或参考[证明复核指南](VERIFY.zh-CN.md)在本地重跑检查。
 * **研究合作**：关于内测权限说明请参阅 [`ACCESS.md`](ACCESS.md)，学术与研究合作请联系 `liuzhenhao@westlake.edu.cn`。

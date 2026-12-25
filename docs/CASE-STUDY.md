@@ -4,7 +4,7 @@
 
 In mathematical research, formalizing arguments that combine operator spectral theory, probability spaces, and lattice limits requires resolving numerous low-level technical lemmas. TheoremOS is an AI mathematical research system built to collaborate with mathematicians: it accepts natural language, $`\TeX`$, and Lean 4 inputs, decomposes theorems into verifiable subgoals, explores proof strategies, and checks complete submitted proofs with an independent Lean 4 kernel.
 
-This case study examines a complete formalization from our public archive: characterizing the almost-sure spectrum of the two-dimensional discrete Anderson Hamiltonian. Every definition, lemma, and kernel check discussed below can be inspected directly in the [interactive proof archive](https://theoremos.top/en/archive.html#proof=openai_planar_anderson_spectrum) and the [process archive](https://theoremos.top/en/archive.html#proof=openai_planar_anderson_spectrum&tab=process).
+This case study examines a complete formalization from our public archive: characterizing the almost-sure spectrum of the two-dimensional discrete Anderson Hamiltonian. Every definition, lemma, and kernel check discussed below can be inspected directly in the [interactive proof archive](https://theoremos.huggingmath.com/en/archive.html#proof=openai_planar_anderson_spectrum) and the [process archive](https://theoremos.huggingmath.com/en/archive.html#proof=openai_planar_anderson_spectrum&tab=process).
 
 ## Problem Formulation and Formal Target
 
@@ -38,7 +38,7 @@ A central technical hurdle appears in Stage 3 ([`ae_blocks_simultaneous`](../fro
 
 ## Process Archive and Collaborative Perspective
 
-The [process archive](https://theoremos.top/en/archive.html#proof=openai_planar_anderson_spectrum&tab=process) and [`process.json`](../frontend/published/data/proofs/openai_planar_anderson_spectrum/process.json) record the full task decomposition tree. Alongside the completed finite-box and approximate-eigenvector route, the public record also retains unfinished alternative branches—such as `constant_potential_spectrum`, `constant-box-bridge`, and `weyl-fallback` (marked `blocked` or `pending`)—which can be compared directly against the final proof.
+The [process archive](https://theoremos.huggingmath.com/en/archive.html#proof=openai_planar_anderson_spectrum&tab=process) and [`process.json`](../frontend/published/data/proofs/openai_planar_anderson_spectrum/process.json) record the full task decomposition tree. Alongside the completed finite-box and approximate-eigenvector route, the public record also retains unfinished alternative branches—such as `constant_potential_spectrum`, `constant-box-bridge`, and `weyl-fallback` (marked `blocked` or `pending`)—which can be compared directly against the final proof.
 
 The archived record includes historical continuations (with events recorded starting 2026-10-28). No external mathematical edits were found in the accepted run. When mathematicians use TheoremOS in their own research, this decomposition workflow serves as the point of collaboration: researchers can verify formal definitions before proof search begins, inspect competing branches to decide which analytical route merits further budget, or supply intermediate lemmas when a subgoal stalls.
 
@@ -65,6 +65,6 @@ As recorded in [`verification.json`](../frontend/published/data/proofs/openai_pl
 ## Further Resources
 
 * **Raw Proof Artifacts**: [Challenge.lean](../frontend/published/data/proofs/openai_planar_anderson_spectrum/Challenge.lean) · [Submission.lean](../frontend/published/data/proofs/openai_planar_anderson_spectrum/Submission.lean) · [verification.json](../frontend/published/data/proofs/openai_planar_anderson_spectrum/verification.json) · [process.json](../frontend/published/data/proofs/openai_planar_anderson_spectrum/process.json)
-* **Interactive Viewer**: [Proof Archive](https://theoremos.top/en/archive.html#proof=openai_planar_anderson_spectrum) · [Process View](https://theoremos.top/en/archive.html#proof=openai_planar_anderson_spectrum&tab=process)
+* **Interactive Viewer**: [Proof Archive](https://theoremos.huggingmath.com/en/archive.html#proof=openai_planar_anderson_spectrum) · [Process View](https://theoremos.huggingmath.com/en/archive.html#proof=openai_planar_anderson_spectrum&tab=process)
 * **Getting Started & Local Verification**: Follow the [Getting Started Guide](GETTING-STARTED.md) to run your first session on the cloud workbench, or see [`VERIFY.md`](VERIFY.md) to reproduce kernel checks locally.
 * **Research Collaboration**: See [`ACCESS.md`](ACCESS.md) for access details, or contact `liuzhenhao@westlake.edu.cn` for academic collaboration.
