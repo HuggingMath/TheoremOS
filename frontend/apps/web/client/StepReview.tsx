@@ -1,7 +1,16 @@
 import { useState } from 'preact/hooks';
 import { locale } from '../i18n';
-import { lineReviews, matchesReview, type LineReview, type Notebook, type ResponseNote } from './derivationNotebook';
-import { integerTrial, trialBound } from './integerTrial';
+import {
+  lineReviews,
+  linesOf,
+  matchesReview,
+  plainMath,
+  reviewIssues,
+  type LineReview,
+  type Notebook,
+  type ResponseNote,
+} from './derivationNotebook';
+import { stepTrial, trialBound, type Trial } from './integerTrial';
 import { stepName, verdicts } from './NotebookTimeline';
 import { ChatMessageContent } from './ui/ChatMessageContent';
 import { Rich } from './richText';
@@ -13,37 +22,78 @@ type ReviewActions = {
   disabled: boolean;
   focus: (index: number) => void;
   experiment: (index: number) => void;
+  replay: (start: number, end: number, trial: Trial) => void;
 };
+
+function witnessText({ x, lhs, rhs }: { x: bigint; lhs: bigint; rhs: bigint }) {
+  return 'x = ' + x + tx(' 时，左侧为 ', ' gives left side ') + lhs + tx('，右侧为 ', ', right side ') + rhs;
+}
+
+function references(indices: number[]) {
+  const list = indices.map(index => index + 1).join(tx('、', ', '));
+  return tx('第 ' + list + ' 行', (indices.length === 1 ? 'line ' : 'lines ') + list);
+}
 
 export function LocalReview({
   lines,
   start,
   end,
+  premiseCount,
+  setPremises,
   focus,
   experiment,
+  replay,
   disabled,
 }: ReviewActions & {
   lines: string[];
+  premiseCount: number;
+  setPremises: (count: number) => void;
   start: number;
   end: number;
 }) {
   const [limit, setLimit] = useState(6);
+  const whole = start === 0 && end === lines.length - 1;
   return (
     <div class="nb-checks">
+      {whole && (
+        <label class="nb-row nb-premises">
+          {tx('开头有几行是题设？', 'How many opening lines are givens?')}
+          <input
+            type="number"
+            min={0}
+            max={lines.length}
+            placeholder="0"
+            value={premiseCount || ''}
+            disabled={disabled}
+            onInput={event => {
+              const value = Number(event.currentTarget.value);
+              setPremises(Math.min(lines.length, Math.max(0, Math.trunc(value))));
+            }}
+          />
+        </label>
+      )}
       <small>
-        {tx(
-          '本机预检只比较相邻两行，未计入其他假设。',
-          'Local check of adjacent lines only, excluding other assumptions.',
-        )}{' '}
+        {whole
+          ? tx(
+              '本机按前面各行的算式试代整数。请另核题目栏中的条件。',
+              'Local integer check using all preceding lines. Check assumptions in the problem separately.',
+            )
+          : tx(
+              '本机预检只比较相邻两行，未计入其他假设。',
+              'Local check of adjacent lines only, excluding other assumptions.',
+            )}{' '}
         −{trialBound} ≤ x ≤ {trialBound}
       </small>
-      {lines.slice(start, Math.min(start + limit, end + 1)).map((line, offset) => {
+      {lines.slice(start, Math.min(start + limit, end + 1)).map((_, offset) => {
         const index = start + offset;
-        const result = index ? integerTrial(lines[index - 1]!, line) : undefined;
+        const result = stepTrial(lines, index, whole, premiseCount);
+        const given = whole && index < premiseCount;
         let message = tx('请核对题设与起点', 'Check the starting assumptions');
-        if (index) {
+        if (given) message = tx('作者标为题设', 'Marked as given');
+        else if (index) {
           if (!result) message = tx('需核对依据与适用条件', 'Check justification and conditions');
-          else if (result.witness) message = tx('发现反例', 'Counterexample') + ' x = ' + result.witness.x;
+          else if (result.witness)
+            message = tx('仅按前文代入 · ', 'Using preceding lines · ') + witnessText(result.witness);
           else
             message = result.tested
               ? tx('范围内未发现反例', 'No counterexample in range')
@@ -55,9 +105,15 @@ export function LocalReview({
               {stepName(index, index)}
             </button>
             <span>{message}</span>
-            <button disabled={disabled} onClick={() => experiment(index)}>
-              {tx('做实验', 'Test')}
-            </button>
+            {given ? null : result ? (
+              <button disabled={disabled} onClick={() => replay(result.start, index, result.trial)}>
+                {tx('复算', 'Replay')}
+              </button>
+            ) : (
+              <button disabled={disabled} onClick={() => experiment(index)}>
+                {tx('做实验', 'Test')}
+              </button>
+            )}
           </div>
         );
       })}
@@ -73,6 +129,7 @@ export function ReviewAnswer({
   response,
   focus,
   experiment,
+  replay,
   annotated,
   verify,
   disabled,
@@ -83,9 +140,19 @@ export function ReviewAnswer({
   verify: (row: LineReview) => void;
 }) {
   const rows = lineReviews(response);
+  const current = matchesReview(work, response);
+  const outdated = response.reviewPrefix && !current && (
+    <p class="nb-warning">
+      {tx(
+        '原稿、题设或引用已修改，以下为旧稿意见。',
+        'The argument, problem or sources changed. Earlier review shown.',
+      )}
+    </p>
+  );
   if (!rows)
     return (
       <>
+        {outdated}
         {response.reviewPrefix && (
           <small>
             {tx(
@@ -97,17 +164,70 @@ export function ReviewAnswer({
         <ChatMessageContent text={response.answer} />
       </>
     );
-  const current = matchesReview(work, response);
+  const original = linesOf(response.reviewPrefix!);
+  const { first, affected } = reviewIssues(rows);
+  const test = first && stepTrial(original, first.index, !!response.wholeReview, response.premiseCount);
   return (
     <div class="nb-review">
-      <small>{tx('AI 判断 · 尚未经形式化验证', 'AI assessment · no formal verification')}</small>
-      {!current && (
-        <p>
-          {tx(
-            '原推导或依据已改动，以下为当时的审查。',
-            'The argument or sources changed. This is the earlier assessment.',
+      <small>
+        {tx('AI 评估原推导 · 尚未经形式化验证', 'AI assessment of the submitted steps · no formal verification')}
+      </small>
+      {outdated}
+      {first ? (
+        <div class="nb-first-issue">
+          <div class="nb-row">
+            <strong>
+              {tx('首个待核查步骤 · ', 'First step to check · ')}
+              {stepName(first.index, first.index)} · {verdicts[first.verdict]}
+            </strong>
+            {current && (
+              <button disabled={disabled} onClick={() => focus(first.index)}>
+                {tx('回到原稿', 'Go to step')}
+              </button>
+            )}
+          </div>
+          <div>
+            <Rich text={plainMath(original[first.index]!)} />
+          </div>
+          <div>
+            <Rich text={first.basis} />
+          </div>
+          {test?.witness && (
+            <div class="nb-evidence">
+              <strong>
+                {tx('本机代入 · ', 'Local check · ')}
+                {stepName(test.start, first.index - 1)}
+              </strong>
+              <p>{witnessText(test.witness)}</p>
+              <small>
+                {tx('请核对该取值是否满足题目中的其他条件。', 'Check any other assumptions in the problem.')}
+              </small>
+              {current && (
+                <button disabled={disabled} onClick={() => replay(test.start, first.index, test.trial)}>
+                  {tx('复算这一步', 'Replay this check')}
+                </button>
+              )}
+            </div>
           )}
-        </p>
+          <div class="nb-repair">
+            <strong>{tx('适用条件', 'Conditions')}</strong>
+            <div>
+              <Rich text={first.conditions} />
+            </div>
+            <strong>{tx('建议核查或修正', 'Suggested check or repair')}</strong>
+            <div>
+              <Rich text={first.next} />
+            </div>
+          </div>
+          {affected.size > 0 && (
+            <p>
+              {tx('按 AI 标注的依赖，修改后还需复查', 'Dependencies identified by AI. Recheck ')}
+              {references([...affected])}
+            </p>
+          )}
+        </div>
+      ) : (
+        <p>{tx('AI 在所查步骤中未指出缺口。', 'AI flagged no gaps in the reviewed steps.')}</p>
       )}
       {rows.map(row => (
         <article key={row.index}>
@@ -115,7 +235,11 @@ export function ReviewAnswer({
             <button aria-label={locate(row.index)} disabled={disabled || !current} onClick={() => focus(row.index)}>
               {stepName(row.index, row.index)}
             </button>
-            <strong>{verdicts[row.verdict]}</strong>
+            <strong>
+              {affected.has(row.index) && row.verdict === 'sound'
+                ? tx('依赖待核查步骤', 'Depends on a disputed step')
+                : verdicts[row.verdict]}
+            </strong>
             {current && (
               <div class="nb-options">
                 {row.verdict !== 'sound' && !annotated.has(row.index) && (
@@ -123,13 +247,32 @@ export function ReviewAnswer({
                     {tx('标为待验证', 'Flag')}
                   </button>
                 )}
-                <button disabled={disabled} onClick={() => experiment(row.index)}>
-                  {tx('做实验', 'Test')}
-                </button>
+                {row.index >= (response.premiseCount ?? 0) && (
+                  <button
+                    disabled={disabled}
+                    onClick={() => {
+                      const check = stepTrial(original, row.index, !!response.wholeReview, response.premiseCount);
+                      if (check) replay(check.start, row.index, check.trial);
+                      else experiment(row.index);
+                    }}
+                  >
+                    {tx('做实验', 'Test')}
+                  </button>
+                )}
               </div>
             )}
           </div>
           <dl>
+            <dt>{tx('原稿', 'Draft')}</dt>
+            <dd>
+              <Rich text={plainMath(original[row.index]!)} />
+            </dd>
+            {response.wholeReview && row.uses?.length !== 0 && (
+              <>
+                <dt>{tx('依赖', 'Uses')}</dt>
+                <dd>{row.uses ? references(row.uses) : tx('待确认', 'Unclear')}</dd>
+              </>
+            )}
             <dt>{tx('依据', 'Basis')}</dt>
             <dd>
               <Rich text={row.basis} />

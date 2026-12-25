@@ -12,6 +12,7 @@ import {
   insertText,
   linesOf,
   lineReviews,
+  reviewIssues,
   matchesReview,
   noteHref,
   numberedLines,
@@ -19,7 +20,7 @@ import {
   withRevision,
   workRequest,
 } from '../apps/web/client/derivationNotebook';
-import { integerTrial, runTrial, type Trial } from '../apps/web/client/integerTrial';
+import { integerTrial, runTrial, stepTrial, type Trial } from '../apps/web/client/integerTrial';
 import { examplePaper } from '../apps/web/client/readingExample';
 import type { ResearchProblemDraft } from '../apps/web/client/researchProblemDraft';
 
@@ -99,6 +100,80 @@ describe('step reviews and integer experiments', () => {
         answer: response.answer + '\n@step(3,gap)\n@basis sign\n@conditions x≥0 missing\n@next x=-2',
       })?.[1]?.index,
     ).toBe(2);
+  });
+  it('keeps a true target separate from a flawed argument and follows only its reported dependencies', () => {
+    const note = {
+      ...draft(),
+      problem: 'For real x with x² = 4, prove x⁴ = 16.',
+      text: '  x² = 4\n\nx = 2\nx³ = 8\nx⁴ = 16\nx⁴ = 16',
+      gap: 'a previously suggested repair',
+      end: 4,
+    };
+    const request = workRequest(note, 'review', 'en', '');
+    expect(request.body).toMatchObject({ wholeReview: true, stepReview: true, history: [] });
+    expect(request.body.source).not.toContain(note.gap);
+    expect(request.reviewPrefix).toBe(note.text);
+    const withPremises = { ...note, premiseCount: 2 };
+    expect(workRequest(withPremises, 'review', 'en', '').body.question).toContain('lines 1–2 as premises');
+    const row = (n: number, verdict: string, uses: string) =>
+      [
+        '@step(' + n + ',' + verdict + ')',
+        '@basis reason',
+        '@conditions assumptions',
+        '@next check',
+        '@uses ' + uses,
+      ].join('\n');
+    const answer = [
+      row(1, 'sound', '-'),
+      row(2, 'incorrect', '1'),
+      row(3, 'sound', '2'),
+      row(4, 'sound', '1, 3'),
+      row(5, 'sound', '1'),
+    ].join('\n');
+    const response = {
+      kind: 'review' as const,
+      question: '',
+      time: 2,
+      model: 'fixture',
+      citations: [],
+      answer,
+      selected: request.selected,
+      reviewPrefix: request.reviewPrefix,
+      wholeReview: request.body.wholeReview,
+      problem: note.problem,
+    };
+    const rows = lineReviews(response)!;
+    const { first, affected } = reviewIssues(rows);
+    expect(first).toMatchObject({ index: 1, verdict: 'incorrect', uses: [0] });
+    expect([...affected]).toEqual([2, 3]);
+    expect(reviewIssues([rows[0]!]).first).toBeUndefined();
+    expect(matchesReview(note, response)).toBe(true);
+    expect(matchesReview(withPremises, response)).toBe(false);
+    expect(matchesReview(withPremises, { ...response, premiseCount: 2 })).toBe(true);
+    expect(withRevision(withPremises, note, 3).versions[0]?.premiseCount).toBe(2);
+    expect(matchesReview({ ...note, text: note.text + '\nx² = 4' }, response)).toBe(false);
+    expect(matchesReview({ ...note, text: note.text.trim() }, response)).toBe(false);
+    expect(matchesReview({ ...note, sources: [citation('bessel', examplePaper(), 1)] }, response)).toBe(false);
+    for (const invalid of ['4', '5', '0', '1,1', '1,wrong']) {
+      expect(lineReviews({ ...response, answer: answer.replace('1, 3', invalid) })).toBeUndefined();
+    }
+    const unknown = lineReviews({ ...response, answer: answer.replace('1, 3', '?') })!;
+    expect([...reviewIssues(unknown).affected]).toEqual([2]);
+    expect(lineReviews({ ...response, selected: numberedLines(note.text, 1) })).toBeUndefined();
+    expect(lineReviews({ ...response, answer: answer.slice(0, -3) })).toBeUndefined();
+  });
+  it('replays the exact preceding relations and never drops a sign restriction in full reviews', () => {
+    const lines = ['$x²=4$', '$|x|=2$', '$x=2$'];
+    const check = stepTrial(lines, 2, true)!;
+    expect(check.trial.assumption).toBe('x²=4, |x|=2');
+    expect(check.witness).toEqual({ x: -2n, lhs: -2n, rhs: 2n });
+    expect(runTrial(check.trial)?.summary.witness).toMatchObject({ x: -2, lhs: '-2', rhs: '2' });
+    const restricted = ['x≥0', ...lines];
+    expect(stepTrial(restricted, 1, true, 2)).toBeUndefined();
+    expect(stepTrial(restricted, 3, true, 2)).toMatchObject({ tested: 1, witness: undefined });
+    expect(stepTrial(restricted, 3, false)?.witness?.x).toBe(-2n);
+    expect(stepTrial(['x is nonnegative', ...lines], 3, true)).toBeUndefined();
+    expect(stepTrial(lines, 0, true)).toBeUndefined();
   });
   const trial: Trial = { assumption: 'x² = a²', conclusion: 'x = a', x: [-3, 3], a: [1, 3] };
   it('records all eligible cases and replays serialized parameter ranges with additional conditions', () => {

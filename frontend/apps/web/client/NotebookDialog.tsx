@@ -102,6 +102,9 @@ export function NotebookDialog({
   onDirty,
   disabled,
 }: DialogProps) {
+  const title = context.scope.startsWith('solve:')
+    ? tx('检查我的证明', 'Check my proof')
+    : tx('手写推导', 'Handwriting');
   const page = useRef<HTMLElement>(null);
   const [sync, setSync] = useState<SyncState>('local');
   const [more, setMore] = useState(false);
@@ -236,6 +239,7 @@ export function NotebookDialog({
     disabled: busy || !ready,
     focus: (index: number) => focusSteps(index, index),
     experiment: (index: number) => openLab(Math.max(0, index - 1), index),
+    replay: openLab,
   };
   const primary: Help[] = work.start === work.end ? ['hint', 'explain', 'review'] : ['review', 'hint'];
   if (!primary.includes(work.help)) primary.push(work.help);
@@ -260,7 +264,7 @@ export function NotebookDialog({
   useEffect(() => {
     page.current?.focus({ preventScroll: true });
     const previousTitle = document.title;
-    document.title = tx('手写推导', 'Handwriting') + ' · TheoremOS';
+    document.title = title + ' · TheoremOS';
     void notebookIndex(access)
       .then(({ rows }) => {
         if (!live.current) return;
@@ -442,7 +446,7 @@ export function NotebookDialog({
           !confirm(tx('用转写结果替换编辑区里的内容？', 'Replace the current text with this transcription?'))
         )
           return;
-        change({ text, transcription: text, confirmed: false, start: 0, end: 0, regions });
+        change({ text, transcription: text, confirmed: false, start: 0, end: 0, regions, premiseCount: undefined });
         setEditing(true);
       } else if (request) {
         const responseNote = {
@@ -454,9 +458,9 @@ export function NotebookDialog({
           problem: work.problem,
           depth: kind === 'hint' ? work.depth : undefined,
           selected: request.selected,
-          ...(kind === 'review' || kind === 'conditions' || kind === 'generalize'
-            ? { reviewPrefix: lines.slice(0, work.end + 1).join('\n') }
-            : {}),
+          reviewPrefix: request.reviewPrefix,
+          wholeReview: request.body.wholeReview,
+          premiseCount: request.body.wholeReview ? work.premiseCount : undefined,
           citations: work.sources,
         };
         change({ responses: [responseNote, ...work.responses] });
@@ -476,18 +480,26 @@ export function NotebookDialog({
       setPending('');
     }
   }
-  const replaceText = (text: string) => change({ text, confirmed: false, start: 0, end: 0 });
-  const confirmWork = () => {
+  const replaceText = (text: string) => {
+    const count = work.premiseCount;
+    const updated = linesOf(text);
+    const samePremises = count && lines.slice(0, count).every((line, i) => line === updated[i]);
+    change({ text, confirmed: false, start: 0, end: 0, premiseCount: samePremises ? count : undefined });
+  };
+  const confirmWork = (whole = false) => {
     if (!lines.length) return;
     setLab(undefined);
     setMore(false);
     change({
       confirmed: true,
-      start: Math.min(work.start, lines.length - 1),
-      end: Math.min(work.end, lines.length - 1),
+      start: whole ? 0 : Math.min(work.start, lines.length - 1),
+      end: whole ? lines.length - 1 : Math.min(work.end, lines.length - 1),
+      help: whole ? 'review' : work.help,
     });
     setEditing(false);
     setError('');
+    if (whole)
+      requestAnimationFrame(() => page.current?.querySelector('.nb-checks')?.scrollIntoView({ block: 'nearest' }));
   };
   const fileChanged = (input: HTMLInputElement) => {
     const image = input.files?.[0];
@@ -547,7 +559,7 @@ export function NotebookDialog({
       class="notebook"
       ref={page}
       tabIndex={-1}
-      aria-label={tx('手写推导', 'Handwriting')}
+      aria-label={title}
       onPaste={e => {
         if (!busy) {
           const image = pastedImage(e);
@@ -570,7 +582,7 @@ export function NotebookDialog({
         </button>
         <strong>
           <Icon name="file-pen" />
-          {tx('手写推导', 'Handwriting')}
+          {title}
         </strong>
         <select
           disabled={busy}
@@ -791,10 +803,17 @@ export function NotebookDialog({
                 {editing ? (
                   <small>{tx('每行一步', 'One step per line')}</small>
                 ) : (
-                  <button disabled={busy} onClick={() => setEditing(true)}>
-                    <Icon name="square-pen" />
-                    {tx('修改', 'Edit')}
-                  </button>
+                  <div class="nb-options">
+                    {(work.start > 0 || work.end < lines.length - 1 || work.help !== 'review' || lab) && (
+                      <button disabled={busy} onClick={() => confirmWork(true)}>
+                        {tx('检查整份证明', 'Check entire proof')}
+                      </button>
+                    )}
+                    <button disabled={busy} onClick={() => setEditing(true)}>
+                      <Icon name="square-pen" />
+                      {tx('修改', 'Edit')}
+                    </button>
+                  </div>
                 )}
               </div>
               {editing ? (
@@ -826,14 +845,19 @@ export function NotebookDialog({
                       ))}
                     </div>
                   )}
-                  <button
-                    class="nb-main"
-                    disabled={busy || !lines.length || work.text.includes('[?]')}
-                    onClick={confirmWork}
-                  >
-                    {tx('确认并选行', 'Confirm and select lines')}
-                    <Icon name="arrow-right" />
-                  </button>
+                  <div class="nb-options">
+                    <button
+                      class="nb-main"
+                      disabled={busy || !lines.length || work.text.includes('[?]')}
+                      onClick={() => confirmWork(true)}
+                    >
+                      {tx('检查整份证明', 'Check entire proof')}
+                      <Icon name="arrow-right" />
+                    </button>
+                    <button disabled={busy || !lines.length || work.text.includes('[?]')} onClick={() => confirmWork()}>
+                      {tx('确认并选行', 'Confirm and select lines')}
+                    </button>
+                  </div>
                 </>
               ) : (
                 <>
@@ -999,7 +1023,15 @@ export function NotebookDialog({
                   ) : (
                     <>
                       {work.help === 'review' && (
-                        <LocalReview key={target} lines={lines} start={work.start} end={work.end} {...reviewActions} />
+                        <LocalReview
+                          key={target}
+                          lines={lines}
+                          start={work.start}
+                          end={work.end}
+                          premiseCount={work.premiseCount ?? 0}
+                          setPremises={count => change({ premiseCount: count || undefined })}
+                          {...reviewActions}
+                        />
                       )}
                       {work.help === 'hint' && (
                         <label class="nb-depth">
@@ -1122,6 +1154,7 @@ export function NotebookDialog({
                     onClick={() => {
                       change({
                         text: v.text,
+                        premiseCount: v.premiseCount,
                         projectName: v.projectName,
                         proofRoute: v.proofRoute,
                         problem: v.problem,
@@ -1168,14 +1201,19 @@ export function NotebookDialog({
             {work.responses.map((r, i) => (
               <details key={r.time} open={i === 0}>
                 <summary>
-                  {actions[r.kind]}
+                  {r.wholeReview ? tx('整份证明检查', 'Full proof review') : actions[r.kind]}
                   {r.depth ? ' ' + r.depth + '/3' : ''} · {r.model} · {date(r.time)}
                 </summary>
                 <details>
                   <summary>{tx('查看当时的步骤与依据', 'Steps and sources')}</summary>
+                  {!!r.premiseCount && (
+                    <p>
+                      {stepName(0, r.premiseCount - 1)} · {tx('题设', 'Given')}
+                    </p>
+                  )}
                   <pre>
                     {r.problem && r.problem + '\n\n'}
-                    {r.selected}
+                    {r.wholeReview ? r.reviewPrefix : r.selected}
                     {'\n'}
                     {r.question}
                   </pre>

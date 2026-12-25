@@ -112,6 +112,23 @@ export function runTrial(trial: Trial) {
   return { summary, samples };
 }
 
+// Never silently drop an earlier restriction in a whole-draft check. The free-text problem
+// is not a premise here: it can contain the very conclusion being tested.
+export function stepTrial(lines: string[], index: number, whole: boolean, premiseCount = 0) {
+  const start = whole ? 0 : index - 1;
+  // Each nonempty line and separator use at least two of the 180 available characters.
+  if (index <= 0 || index >= lines.length || (whole && index < premiseCount) || index - start > 90) return;
+  const assumption = lines
+    .slice(start, index)
+    .map(line => line.replace(/^\$([^$]+)\$$/u, '$1'))
+    .join(', ');
+  const conclusion = lines[index]!;
+  const result = integerTrial(assumption, conclusion);
+  if (!result) return;
+  const trial: Trial = { assumption, conclusion, x: [-trialBound, trialBound] };
+  return { start, trial, ...result };
+}
+
 export function integerTrial(assumption: string, conclusion: string) {
   if (usesParameter(assumption, conclusion)) return;
   const evaluate = compileTrial(assumption, conclusion);

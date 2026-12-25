@@ -127,7 +127,13 @@ export function NotebookEntry(
     document.addEventListener('paste', paste);
     return () => document.removeEventListener('paste', paste);
   }, [props.input, props.otherInput, props.context, props.disabled, open]);
-  const label = locale === 'zh' ? '手写推导' : 'Handwriting';
+  const label = props.context.scope.startsWith('solve:')
+    ? locale === 'zh'
+      ? '检查证明'
+      : 'Check proof'
+    : locale === 'zh'
+      ? '手写推导'
+      : 'Handwriting';
   return (
     <>
       <button

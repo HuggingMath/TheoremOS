@@ -5,6 +5,7 @@ import {
   locateSteps,
   plainMath,
   lineReviews,
+  reviewIssues,
   type Experiment,
   type LineReview,
   type Annotation,
@@ -152,6 +153,7 @@ function moments(work: Notebook, labels: Record<Analysis, string>) {
       !previous ||
       version.text !== previous.text ||
       version.problem !== previous.problem ||
+      version.premiseCount !== previous.premiseCount ||
       version.confirmed !== previous.confirmed
     ) {
       const title = previous ? tx('更新推导', 'Revised argument') : tx('开始研究', 'Started research');
@@ -160,7 +162,13 @@ function moments(work: Notebook, labels: Record<Analysis, string>) {
         time,
         title,
         body: tx(steps.length + ' 行推导', steps.length + ' steps'),
-        details: [version.problem, steps.map(plainMath).join('\n')].filter(Boolean).join('\n\n'),
+        details: [
+          version.problem,
+          version.premiseCount && stepName(0, version.premiseCount - 1) + ' · ' + tx('题设', 'Given'),
+          steps.map(plainMath).join('\n'),
+        ]
+          .filter(Boolean)
+          .join('\n\n'),
       });
     }
     for (const key of ['gap', 'tried', 'next'] as const) {
@@ -197,15 +205,20 @@ function moments(work: Notebook, labels: Record<Analysis, string>) {
       continue;
     }
     const rows = lineReviews(response);
+    const issues = rows && reviewIssues(rows);
     items.push({
       time: response.time,
-      title: 'AI · ' + labels[response.kind],
+      title: 'AI · ' + (response.wholeReview ? tx('整份证明检查', 'Full proof review') : labels[response.kind]),
       body: response.question,
       details: rows
         ? rows
             .map(row =>
               [
-                stepName(row.index, row.index) + ' · ' + verdicts[row.verdict],
+                stepName(row.index, row.index) +
+                  ' · ' +
+                  (issues?.affected.has(row.index) && row.verdict === 'sound'
+                    ? tx('依赖待核查步骤', 'Depends on a disputed step')
+                    : verdicts[row.verdict]),
                 row.basis,
                 row.conditions,
                 row.next,
