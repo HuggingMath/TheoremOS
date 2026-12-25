@@ -37,7 +37,7 @@ function Welcome({ templates, sample, firstRun }: ConversationProps) {
           <Icon name="play" />
           <span>
             <strong>{t('先看一次完整运行')}</strong>
-            <span>{t('{0} · 无需 API Key', sample.title)}</span>
+            <span>{sample.title}</span>
           </span>
           <Icon name="arrow-right" />
         </button>

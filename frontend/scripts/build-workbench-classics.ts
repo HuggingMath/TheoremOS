@@ -129,9 +129,7 @@ if (themeToggle) {
       .replace(
         /<p class="page-description">[\s\S]*?<\/p>/u,
         `<p class="page-description">${
-          english
-            ? 'Read the original problems, proofs and solution steps without an API key.'
-            : '无需 API Key 即可查看原题、证明和解题过程。'
+          english ? 'Read the original problems, proofs and solution steps.' : '查看原题、证明和解题过程。'
         }</p>`,
       )
       .replace(/<link rel="alternate"[^>]+>/gu, '')

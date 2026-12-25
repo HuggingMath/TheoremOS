@@ -2297,7 +2297,6 @@ function ChatComposer(props: ChatComposerProps) {
                   type="button"
                   class="text-button chat-start-sample"
                   data-chat-sample
-                  title={t('无需 API Key')}
                   onClick={props.home.onSample}
                 >
                   {t('查看完整示例')}
