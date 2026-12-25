@@ -5,6 +5,8 @@ import { Rich } from '../richText';
 import { Icon, Spinner } from './Icon';
 import { fill } from './Section';
 import { locale, t } from '../../i18n';
+import type { StatementSanity } from '../../shared';
+import { StatementSanityPanel } from '../StatementSanity';
 import { ResearchBudgetAttempt, type ResearchBudgetAttemptProps } from '../researchBudgetAttempt';
 import {
   ResearchLibraryProposalAttempt,
@@ -39,6 +41,7 @@ export type RunHeaderProps = {
     cap?: string;
   };
   /** Minutes the solving stage has gone without a passing check, once that counts as stuck. */ stalled?: number;
+  sanity?: StatementSanity;
   /** The recorded version this run started from; `runId` is set while that run is still in the list. */
   continuation?: { label: string; runId?: string };
   formalizationId?: string;
@@ -524,6 +527,12 @@ function RunHeader(props: RunHeaderProps) {
       )}
       <StageTrack stages={props.stages} />
       {props.approval && <ApprovalBanner approval={props.approval} connected={props.connected} />}
+      {props.sanity &&
+        (props.sanity.phase === 'stalled' ||
+          props.sanity.search === 'refuted' ||
+          (props.active && props.sanity.risks.length > 0)) && (
+          <StatementSanityPanel key={props.id} sanity={props.sanity} compact />
+        )}
       {props.stalled !== undefined && (
         <div class="run-stall" role="status" data-run-stall>
           <Icon name="hourglass" />

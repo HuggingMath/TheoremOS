@@ -2,9 +2,11 @@ import { render } from 'preact';
 import type { WebEnvironment, WebPrecheck, WebPrecheckDiagnostic } from '../shared';
 import { Icon, Spinner } from './ui/Icon';
 import { clause, sentences, t } from '../i18n';
+import { StatementSanityPanel } from './StatementSanity';
 
 /** Structural findings carry a code; Lean's own diagnostics keep Lean's wording. */
 const codeMessages: Record<string, () => string> = {
+  lean_task_statement_refuted: () => t('Lean 已验证原题的反例，请修改陈述后重新提交。'),
   lean_task_input_invalid: () => t('这里有控制字符或无法编码的字符，提交时会被拒绝'),
   lean_task_declarations_limit: () => t('声明超过 1024 个，请拆分题目'),
   lean_task_declaration_names_ambiguous: () => t('与前面的声明完整名称相同（含命名空间）'),
@@ -44,7 +46,7 @@ const keyOf = (input: Input) =>
 
 /**
  * Compiles the statement shortly after it stops changing. Only a finished result for the exact current text can
- * block a submission, and the user can dismiss it; a check that is slow, busy or unavailable never blocks.
+ * block a submission. Compilation errors can be dismissed. Stale and unavailable results never block it.
  */
 export class SourceCheck {
   state: SourceCheckState = { phase: 'idle' };
@@ -136,10 +138,29 @@ export class SourceCheck {
     if (this.scheduled) return true;
     return this.state.phase !== 'idle' && this.state.key !== keyOf(this.options.input());
   }
+  /** Select the declaration name or operator at the source position supplied by the statement check. */
+  statementRange({ line, column }: { line: number; column: number }) {
+    const source = this.options.input().source;
+    const start = sourceOffset(source, line, column);
+    const text = source.slice(start, start + 512);
+    const prefix = /^(?:theorem|lemma)[ \t]+/u.exec(text)?.[0] ?? '';
+    const token = /^[\p{L}\p{M}\p{N}_.'?!]+|^[∫/]/u.exec(text.slice(prefix.length))?.[0] ?? '';
+    column += prefix.length;
+    return { line, column, endLine: line, endColumn: column + [...token].length };
+  }
   /** Errors in the current text that would stop a submission, unless the user chose to submit anyway. */
   blocking(): WebPrecheckDiagnostic | undefined {
-    if (this.state.phase !== 'done' || this.stale() || this.overridden === this.state.key) return;
+    if (this.state.phase !== 'done' || this.stale()) return;
     const { result } = this.state;
+    const refuted = result.sanity?.refutations[0];
+    if (refuted)
+      return {
+        severity: 'error',
+        code: 'lean_task_statement_refuted',
+        ...this.statementRange(refuted),
+        name: refuted.target,
+      };
+    if (this.overridden === this.state.key) return;
     // A structural failure is rejected by the server as well, so it cannot be dismissed.
     if (result.status === 'invalid') return result.diagnostics[0];
     if (result.status === 'errors') return result.diagnostics.find(item => item.severity === 'error');
@@ -184,6 +205,20 @@ function summary(check: SourceCheck): { tone: Tone; title: string; detail: strin
       chip: t('待检查'),
     };
   const { result } = state;
+  if (result.sanity?.search === 'refuted')
+    return {
+      tone: 'bad',
+      title: t('Lean 已验证 {0} 个目标的反例', result.sanity.refutations.length),
+      detail: '',
+      chip: t('已验证反例'),
+    };
+  if (result.sanity?.risks.length)
+    return {
+      tone: 'warn',
+      title: t('可编译，有假设待核查'),
+      detail: '',
+      chip: t('核查假设'),
+    };
   const errors = result.diagnostics.filter(item => item.severity === 'error').length;
   const warnings = result.diagnostics.filter(item => item.severity === 'warning').length;
   const extra = warnings ? t('另有 {0} 条警告。', warnings) : '';
@@ -235,6 +270,7 @@ function SourceCheckPanel({ check, onJump, onRecheck }: ViewProps) {
   const shown = summary(check);
   if (!shown) return null;
   const result = check.latest();
+  const sanity = check.current()?.sanity;
   const diagnostics = result?.diagnostics ?? [];
   return (
     <div class="source-check" data-tone={shown.tone} data-stale={String(check.stale())}>
@@ -263,6 +299,12 @@ function SourceCheckPanel({ check, onJump, onRecheck }: ViewProps) {
           <span>{t('重新检查')}</span>
         </button>
       </div>
+      {sanity && (
+        <StatementSanityPanel
+          sanity={sanity}
+          onJump={position => onJump({ severity: 'warning', ...check.statementRange(position) })}
+        />
+      )}
       {diagnostics.length > 0 && (
         <ol class="source-check-list" aria-label={t('检查结果')}>
           {diagnostics.map((diagnostic, index) => (
