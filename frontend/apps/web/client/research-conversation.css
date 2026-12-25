@@ -2374,7 +2374,8 @@ body[data-chat-empty='true'] .chat-settings-fields {
   color: var(--muted);
   text-align: center;
 }
-.chat-home-options > details > summary {
+.chat-home-options > details > summary,
+.chat-home-options > .chat-check-draft {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -2404,7 +2405,8 @@ body[data-chat-empty='true'] .chat-settings-fields {
 .chat-home-options > details > summary::-webkit-details-marker {
   display: none;
 }
-.chat-home-options > details > summary > svg {
+.chat-home-options > details > summary > svg,
+.chat-check-draft > svg {
   width: 13px;
   height: 13px;
   transition: transform 0.15s var(--ease-out);
@@ -2412,6 +2414,14 @@ body[data-chat-empty='true'] .chat-settings-fields {
 .chat-home-options > details[open] > summary > svg {
   transform: rotate(180deg);
 }
+.chat-check-draft {
+  font-size: 12px;
+  text-decoration: none;
+}
+.chat-home-options:has(.chat-saved-research[open]) > .chat-check-draft {
+  display: none;
+}
+.chat-check-draft:hover,
 .chat-home-options > details > summary:hover,
 .chat-home-options > details[open] > summary {
   color: var(--ink);
@@ -2419,7 +2429,8 @@ body[data-chat-empty='true'] .chat-settings-fields {
   border-color: var(--gray-200);
 }
 @media (max-width: 600px), (pointer: coarse) {
-  .chat-home-options > details > summary {
+  .chat-home-options > details > summary,
+  .chat-home-options > .chat-check-draft {
     min-height: 44px;
   }
 }
