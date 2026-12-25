@@ -20,9 +20,16 @@
     <main id="main" class="guide-content" tabindex="-1">
       <header class="share-card guide-heading">
         <h1>使用说明</h1>
-        <p>TheoremOS 把自然语言或 TeX 原题转成 Lean 陈述，经模型回译与审核后尝试构造证明，最后由隔离的 Lean 环境独立验收。你也可以从已有 Lean 文件开始。自然语言含义的审核与 Lean 证明验收分别展示。</p>
+        <p>选择你想做的事，直接进入工作台。</p>
+        <dl class="guide-terms guide-modes">
+          <div><dt><a href="./" data-guide-mode="solve">解题</a></dt><dd>有一道题想证明？写下条件和结论，让 TheoremOS 尝试证明并用 Lean 检查结果。</dd></div>
+          <div><dt><a href="./?mode=proof" data-guide-mode="proof">读证明</a></dt><dd>已有完整的 Lean 4 证明？导入代码，逐步对照讲解，理解每一步为什么成立。</dd></div>
+          <div><dt><a href="./?mode=read" data-guide-mode="read">读论文</a></dt><dd>上传论文、输入 arXiv 链接或粘贴原文。选中难懂的段落，点击「追问选段」。</dd></div>
+          <div><dt><a href="./?mode=discuss" data-guide-mode="discuss">讨论</a></dt><dd>写下你的思路和卡住的那一步，和模型一起推敲下一步。</dd></div>
+        </dl>
         <nav aria-label="本页目录"><ol class="guide-toc">
-          <li><a href="#start">五步开始</a></li>
+          <li><a href="#proof">讲解已有的 Lean 证明</a></li>
+          <li><a href="#start">提交一道数学题</a></li>
           <li><a href="#watch">运行时看什么</a></li>
           <li><a href="#language">Lean 与自然语言</a></li>
           <li><a href="#collaborate">指导与知识</a></li>
@@ -34,15 +41,36 @@
         </ol></nav>
       </header>
 
-      <section class="share-card" id="start" aria-labelledby="start-heading">
-        <h2 id="start-heading">五步开始</h2>
+      <section class="share-card" id="proof" aria-labelledby="proof-heading">
+        <h2 id="proof-heading">讲解已有的 Lean 证明</h2>
         <ol class="guide-steps">
-          <li><strong>先看示例</strong><p id="guide-solutions">无需 API Key 就能在「已有解答」中阅读证明，或打开「先看一次完整运行」查看运行记录。点击「试试例题」会把原题填入输入框，发送后才调用模型。</p></li>
-          <li><strong>写下原题</strong><p>直接在首页输入完整的自然语言或 TeX 原题，包括对象、假设与结论。已有 Lean 文件时，在顶栏「导航」或题目输入方式栏切换到「Lean 源码」粘贴或导入文件，待证部分用 sorry 留空。</p></li>
-          <li><strong>选择服务商与模型</strong><p>打开输入框下方的「配置模型」（Lean 模式点「研究配置」）选择模型服务商、模型与证明环境。模型名必须是该服务商为你的账号提供的名称；切换服务商会清空未保存的 Key。</p></li>
-          <li><strong>连接模型</strong><p>填写所选服务商的 API Key。OpenAI 提供创建 Key 的链接；网关账号与 Key 请向该网关管理员获取。可以先点「检查 Key 与模型」，确认账号能访问哪些模型；不支持模型列表的服务需在发送时确认。</p></li>
-          <li><strong>设定预算并发送</strong><p>形式化与证明各有时间和 Token 预算，发送前可在「配置模型」或「研究配置」调整。使用 Codex 时，原生团队默认自动推进。其他支持的执行器使用单 Agent 项目技能。费用由模型服务商收取，进行中的请求可能超过设定用量。</p></li>
+          <li><strong>载入示例或导入代码</strong><p>在「读证明」里点击「载入示例」，试读「前 n 个正奇数的和等于 n²」的证明。用自己的证明时，直接粘贴代码，或点击「上传文件」选择 .lean 文件。</p></li>
+          <li><strong>选中要读的定理</strong><p>在「要讲解的定理」里选一条定理或引理。示例已选中 Counting.sum_odds。列表较长时，可以按名称、命名空间或行号（如 L120）搜索。点「定位源码」核对所选证明。</p></li>
+          <li><strong>选择语言，点击「生成讲解」</strong><p>确认 Lean 环境和讲解语言，按提示填写 API Key。载入示例只会填入代码。提交后，Lean 先检查证明，通过后模型才会撰写并复核讲解。</p></li>
+          <li><strong>对照源码读讲解</strong><p>在结果页先读证明思路，再打开「Lean 对照」查看关键推导对应的代码。你可以下载 Markdown，或从「我的证明」重新打开讲解。</p></li>
         </ol>
+        <div class="guide-example">
+          <h3>奇数求和的归纳步骤</h3>
+          <p>假设前 n 个正奇数的和是 n²。再加上下一个奇数 2n + 1，就得到 n² + 2n + 1 = (n + 1)²。代码里的 rw 用归纳假设替换前 n 项的和，ring 验证最后的等式。</p>
+        </div>
+        <dl class="guide-terms">
+          <div><dt>导入多个文件</dt><dd>点「导入项目」选择文件夹，或上传 ZIP。选择包含目标定理的文件，在预览里选中定理，点「导入源码」。Lean 源码合计最多 2 MiB。</dd></div>
+          <div><dt>从 GitHub 导入</dt><dd>在公开仓库打开 .lean 文件，按 Y，复制地址栏中的永久链接。回到「读证明」，点击「GitHub」，粘贴链接后点「预览」。确认定理，再点「导入源码」。</dd></div>
+          <div><dt>证明还没写完</dt><dd>含有 sorry 或 admit 的证明需要先补全，或改选其他定理。要让 TheoremOS 尝试补全，打开「解题」，点输入框下方的「研究配置」，选择「已有 Lean 代码？打开编辑器」。粘贴代码，用 sorry 标出待证部分。</dd></div>
+        </dl>
+        <p class="guide-action"><a href="./?mode=proof" data-guide-mode="proof">打开「读证明」</a></p>
+      </section>
+
+      <section class="share-card" id="start" aria-labelledby="start-heading">
+        <h2 id="start-heading">提交一道数学题</h2>
+        <p class="guide-lead"><a href="practice.html" data-practice>练习证明「自然数加零」</a> <span>这道练习无需 API Key。工作台提供完整示例时，也可以展开「试试例题」，点击「查看完整示例」。</span></p>
+        <ol class="guide-steps">
+          <li><strong>写下原题</strong><p>在「解题」输入框里用自然语言或 TeX 写清研究对象、已知条件和要证明的结论。也可以展开「试试例题」，从「选择一个题目」中选一道题填入输入框。</p></li>
+          <li><strong>连接模型</strong><p>点击输入框下方的模型名称或「配置模型」，选择服务商和模型。需要密钥时，点「填写 Key」输入服务商提供的 API Key，再点「检查 Key 与模型」。切换服务商会清空尚未保存的 Key。</p></li>
+          <li><strong>确认预算，点击「开始解题」</strong><p>在「研究配置」里展开「环境与预算」，设置时间和 Token 上限。如果选了「先审路线再开工」，请点「开始核对题目」，确认题意后再审批证明计划。</p></li>
+          <li><strong>查看证明进度和结果</strong><p>在对话里核对 Lean 陈述是否符合原意，再到「结果」里看证明是否通过 Lean 验收。复杂题目可能需要数小时，可以关闭页面，稍后从「历史」回到这次解题。</p></li>
+        </ol>
+        <p class="guide-action"><a href="./" data-guide-mode="solve">打开「解题」</a></p>
       </section>
 
       <section class="share-card" id="watch" aria-labelledby="watch-heading">
@@ -62,10 +90,11 @@
         <h2 id="language-heading">Lean 与自然语言</h2>
         <dl class="guide-terms">
           <div><dt>原意与 Lean 对照</dt><dd>在「协作」的「原意与 Lean」分区选择一份声明审阅，查看数学原意、Lean 形式声明、独立回译和审阅结论。研究进行中就能查看已记录的审阅；没有记录时会显示空态。声明审阅通过后，完整证明仍需独立验收。</dd></div>
-          <div><dt>Lean → 自然语言</dt><dd>验收通过且原题含义审核完成后，系统会自动生成讲解，并在对话中显示进度与详细解答。也可点「结果」或「源码」中的「Lean → 自然语言」打开讲解页，切换目标与中英文，逐步对照 Lean 行、引理和自然语言，下载已通过审核的 Markdown。自动生成未完成时，可在讲解页查看原因并重新生成。</dd></div>
+          <div><dt>解题后的证明讲解</dt><dd>解题时，原题含义审核和证明验收都通过后，系统会自动生成讲解。你可以在对话里看进度和解答，也可以在「结果」或「源码」中点「Lean → 自然语言」，切换定理和语言、对照代码或下载审核通过的讲解。自动生成中断时，在讲解页查看原因并重试。</dd></div>
           <div><dt>自然语言 → Lean</dt><dd>首页发送原题后，系统生成 Lean 陈述，并独立回译、审核。选择「先审路线再开工」后，你可以先核对原题与 Lean，修改题目或确认题意。确认后，原生团队会拟定路线并等你批准。「完整审核」保留每次模型审核的结论。</dd></div>
         </dl>
-        <p class="guide-note">证明讲解目前仅支持使用 Sub2API 与 deepseek-flash 的已验收运行，服务也需提供讲解运行环境；不支持时页面会说明原因。示例运行可以打开对照页，但没有预生成讲解，也不能生成。</p>
+        <p class="guide-note">解题记录中的自动讲解需要使用 Sub2API 的 deepseek-flash，且服务已启用讲解功能。「查看完整示例」里的运行记录仅供阅读。</p>
+        <p class="guide-action">已有自己的 Lean 证明？ <a href="#proof">查看导入和讲解步骤</a></p>
       </section>
 
       <section class="share-card" id="collaborate" aria-labelledby="collaborate-heading">
@@ -114,13 +143,14 @@
 
       <section class="share-card" id="data" aria-labelledby="data-heading">
         <h2 id="data-heading">数据与费用</h2>
+        <p class="guide-lead">服务商按模型用量计费。将题目写成 Lean 陈述和尝试证明各有一份预算。达到上限时，已经发出的请求仍可能产生费用。</p>
         <dl class="guide-terms">
           <div><dt>API Key</dt><dd>服务器用 Key 访问你选择的服务商，费用计入你的 API 账户。新填 Key 默认临时使用，刷新后清空。启用账号保存时，需在自然语言「配置模型」主动点击「保存到我的账号」，或在 Lean「模型连接」勾选默认不选中的同名保存框后提交，才会加密保存或替换。已保存 Key 只显示末四位，可在设置中删除，不进入草稿、运行档案或分享链接。</dd></div>
           <div><dt>账号登录</dt><dd>可用管理员分配的用户名和密码登录，也可用已获准邮箱的验证码登录。用户名账号忘记密码时请联系管理员；没有邮箱的账号不接收邮件提醒。</dd></div>
           <div><dt>运行记录</dt><dd>登录后记录归属你的账号，可以在账号页删除账号和全部记录；未启用登录时，记录只属于当前浏览器会话。</dd></div>
           <div><dt>草稿</dt><dd>任务草稿保存在当前浏览器，可导出后换设备使用。节点指导、批注、回复和评审输入会保留在本机，也可主动保存为账号草稿。已提交的账号草稿版本会归档，其他尚未提交的修改继续保留；在「我的研究 → 账号草稿」中可恢复或丢弃。</dd></div>
         </dl>
-        <p class="guide-note">工作台里带 ? 的词都可以点开查看解释，顶栏的问号按钮打开完整的术语说明。还有不清楚的地方？<a href="https://theoremos.huggingmath.com/feedback.html" data-feedback target="_blank" rel="noopener noreferrer">告诉我们</a></p>
+        <p class="guide-note">还有不清楚的地方？<a href="https://theoremos.huggingmath.com/feedback.html" data-feedback target="_blank" rel="noopener noreferrer">告诉我们</a></p>
       </section>
       <section class="share-card" id="service-status"></section>
     </main>

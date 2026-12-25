@@ -923,6 +923,11 @@ svg.lucide {
   max-width: 26em;
   flex: 1;
 }
+.workflow-section .heading-description a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .workbench-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

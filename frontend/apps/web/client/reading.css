@@ -38,6 +38,16 @@
   font: 500 14px/1.45 var(--sans);
   border-radius: 7px;
 }
+.chat-start a.work-mode-guide,
+.reading-room a.work-mode-guide {
+  display: inline;
+  padding: 0;
+  color: var(--blue);
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .work-modes a,
 .reading-room .work-modes a {
   padding: 7px 21px;
@@ -1671,6 +1681,9 @@ body:has(> .notebook-host) > :not(.notebook-host) {
   gap: 18px;
   grid-template-columns: minmax(0, 1fr);
 }
+.proof-reader form label {
+  margin-bottom: 0;
+}
 .proof-input {
   background: var(--card);
   border: 1px solid var(--read-rule);
@@ -1741,6 +1754,25 @@ body:has(> .notebook-host) > :not(.notebook-host) {
   padding: 16px 18px;
   tab-size: 2;
 }
+.proof-reader textarea#proof-source::placeholder {
+  white-space: normal;
+  font-family: var(--sans);
+}
+.proof-input:has(.proof-example) textarea#proof-source {
+  min-height: 100px;
+  height: clamp(100px, 15vh, 180px);
+}
+.proof-example {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0 12px 0 18px;
+  font-size: 14px;
+}
+.proof-reader .proof-example button {
+  color: var(--read-red);
+  text-align: left;
+}
 .proof-input footer {
   flex-wrap: wrap;
   padding: 2px 12px 5px 18px;
@@ -1757,6 +1789,7 @@ body:has(> .notebook-host) > :not(.notebook-host) {
 }
 .proof-fields {
   display: grid;
+  align-items: end;
   grid-template-columns: minmax(0, 2fr) minmax(110px, 1fr) minmax(100px, 1fr);
   gap: 14px;
 }
@@ -2074,6 +2107,15 @@ body:has(> .notebook-host) > :not(.notebook-host) {
   .proof-reader .proof-input-head {
     gap: 2px;
     padding: 8px;
+  }
+}
+@media (max-width: 500px) {
+  .proof-input-head label {
+    flex-basis: 100%;
+    padding-left: 8px;
+  }
+  .proof-input-head button svg {
+    display: none;
   }
 }
 @media (max-width: 460px) {

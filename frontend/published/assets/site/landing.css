@@ -186,6 +186,7 @@ svg.lucide { width: 20px; height: 20px; flex-shrink: 0; stroke-width: 1.7; }
   .hero :is(.hero-name, .hero-proof) { filter: none !important; }
   .hero-name { transform: none !important; }
 }
+.hero-description a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .hero-description { max-width: 26em; font-size: 20px; line-height: 1.65; text-wrap: pretty; }
 .hero-category { margin-top: 10px; color: var(--muted); font-size: 14px; }
 .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 28px; margin-top: 24px; }
