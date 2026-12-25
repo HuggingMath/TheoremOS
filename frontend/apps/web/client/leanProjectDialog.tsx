@@ -5,6 +5,7 @@ import type { WebPrecheck } from '../shared';
 import { githubLeanProject, localLeanProject, projectSuggestions, type LeanProject } from './leanProject';
 import { tx } from './researchShared';
 import { diagnosticText } from './sourceCheck';
+import { StatementSanityPanel } from './StatementSanity';
 import { Icon, Spinner } from './ui/Icon';
 
 const title = tx('检查 Lean 项目', 'Check Lean project');
@@ -28,25 +29,28 @@ function Result({ target, result }: { target: string; result: WebPrecheck }) {
   const { status, diagnostics, sorries, modules } = result;
   const compiled = status === 'ready' || status === 'complete';
   const failed = status === 'errors' || status === 'invalid';
+  const refuted = result.sanity?.refutations.length ?? 0;
   const detail = [
     modules !== undefined && tx(`模块数：${modules}`, `Modules: ${modules}`),
     compiled && tx(`Lean 报告的 sorry 警告：${sorries}`, `Lean sorry warnings: ${sorries}`),
     failed && t('{0} 个错误', diagnostics.filter(item => item.severity === 'error').length),
   ].filter(Boolean);
   return (
-    <div class="source-check" data-tone={status === 'complete' ? 'good' : failed ? 'bad' : 'warn'}>
+    <div class="source-check" data-tone={failed || refuted ? 'bad' : status === 'complete' ? 'good' : 'warn'}>
       <div class="source-check-head">
         <span class="source-check-icon">
-          <Icon name={status === 'complete' ? 'circle-check' : 'circle-alert'} />
+          <Icon name={status === 'complete' && !refuted ? 'circle-check' : 'circle-alert'} />
         </span>
         <div class="source-check-copy">
           <p>
-            {statusText[status]} · <code translate={false}>{target}</code>
+            {refuted ? t('Lean 已验证 {0} 个目标的反例', refuted) : statusText[status]} ·{' '}
+            <code translate={false}>{target}</code>
           </p>
           {detail.length > 0 && <p>{detail.join(' · ')}</p>}
-          {compiled && <p>{tx('仅检查编译，未验收证明。', 'Compilation only. Proofs have not been verified.')}</p>}
+          {compiled && !refuted && <p>{tx('尚未验收证明。', 'Proof acceptance is pending.')}</p>}
         </div>
       </div>
+      {result.sanity && <StatementSanityPanel sanity={result.sanity} />}
       {diagnostics.length > 0 && (
         <ol class="source-check-list" aria-label={t('检查结果')} tabIndex={0}>
           {diagnostics.map((diagnostic, index) => (

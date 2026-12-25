@@ -1772,7 +1772,7 @@ function currentSubmissionIssues(): SubmissionIssue[] {
   )
     issues.push({ field: 'provider', message: t('当前运行镜像不支持个人专家资料。请移除专家资产或更新运行镜像。') });
   const blocking = sourceCheck.blocking();
-  // A failed compile is the source field's issue, in the source field's place, unless the field already has one.
+  // Keep compilation and refutation diagnostics in the source field's position.
   if (!blocking || issues.some(issue => issue.field === 'source')) return issues;
   const after = submissionFields.indexOf('source');
   const index = issues.findIndex(
@@ -1809,6 +1809,7 @@ function renderPreparation(issues?: SubmissionIssue[]) {
   const moduleIssue = issues.find(issue => issue.field === 'module-plan');
   modulePlanEditor.showError(validationShown.has('module-plan') ? moduleIssue?.message : undefined);
   const issue = issues[0];
+  const refuted = issue?.check && sourceCheck.current()?.sanity?.search === 'refuted';
   const labels: Record<SubmissionField, string> = {
     provider: t('选择服务商'),
     environment: t('选择环境'),
@@ -1898,13 +1899,15 @@ function renderPreparation(issues?: SubmissionIssue[]) {
                   : issue?.field === 'task'
                     ? t('说明要证明的目标与约束。')
                     : issue?.check
-                      ? t('原题需要先能编译；点「查看错误」定位到出错位置。')
+                      ? refuted
+                        ? ''
+                        : t('原题需要先能编译；点「查看错误」定位到出错位置。')
                       : issue?.field === 'source'
                         ? t('添加原始 Lean 题目，可打开「预览」查看。')
                         : issue
                           ? t('补全配置后即可提交当前题目。')
                           : settled
-                            ? t('预检只检查编译。要让 Agent 研究，请把待证部分写成 sorry。')
+                            ? t('要让 Agent 研究，请把待证部分写成 sorry。')
                             : '',
   );
   patchText(
@@ -1912,7 +1915,9 @@ function renderPreparation(issues?: SubmissionIssue[]) {
     full
       ? t('整理研究记录')
       : issue?.check
-        ? t('查看错误')
+        ? refuted
+          ? t('修改原题')
+          : t('查看错误')
         : issue
           ? labels[issue.field]
           : settled
@@ -3126,7 +3131,7 @@ function status(run: WebRun) {
       ? { label: runProgress(run).phaseLabel, tone: 'warning', symbol: 'list-ordered' }
       : { label: runProgress(run).phaseLabel, tone: 'running', symbol: 'refresh-cw' };
   if (run.status === 'cancelled') return { label: t('已取消'), tone: '', symbol: 'square' };
-  if (run.status === 'error') return { label: t('运行错误'), tone: 'failed', symbol: 'circle-alert' };
+  if (run.status === 'error') return { label: runProgress(run).phaseLabel, tone: 'failed', symbol: 'circle-alert' };
   // A stopped budget is an expected end; other classified failures need the user to act.
   if (isFaultedRun(run)) return { label: t('运行失败'), tone: 'failed', symbol: 'circle-alert' };
   if (isRejectedRun(run)) return { label: t('验收未通过'), tone: 'failed', symbol: 'circle-alert' };
@@ -4140,6 +4145,7 @@ function renderRunHeader(run: WebRun) {
     shareable: !isSample(run) && isAcceptedRun(run) && isStatementReviewed(run) && Boolean(run.result?.proof),
     sample: isSample(run),
     guidanceAvailable: !webSkillWithoutCooperation(run),
+    sanity: run.sanity,
     ...(stalledMinutes(run) !== undefined ? { stalled: stalledMinutes(run)! } : {}),
     ...(run.formalizationId ? { formalizationId: run.formalizationId } : {}),
     ...(run.budgetOrigin && !isSample(run) ? { budgetAttempt: { run, request: api } } : {}),

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { locale, mountLocaleSwitch, t } from '../i18n';
 import { PeoplePage } from './researchPeople';
+import { DirectMessages, MessagesLink } from './DirectMessages';
 import { PublicTheorem, TheoremsPage, usePublicTheorem } from './researchTheorems';
 import { LibraryPage } from './researchLibrary';
 import { WorkspacePage } from './researchWorkspace';
@@ -24,6 +25,7 @@ import { ResearchRunNotifications } from './researchRunNotifications';
 import { Icon } from './ui/Icon';
 
 const page = document.body.dataset.researchPage ?? 'people';
+const messages = page === 'people' && new URLSearchParams(location.search).get('messages') === '1';
 const communityPage = ['theorems', 'people', 'library'].includes(page);
 const discovery = `${huggingMathOrigin}/?lang=${locale}`;
 const brand = communityPage ? 'HuggingMath' : 'TheoremOS';
@@ -34,14 +36,15 @@ const pageNames = {
   library: ['研究资源', 'Resources'],
 } as const;
 const label = pageNames[page as keyof typeof pageNames] ?? pageNames.people;
-const currentLabel =
-  page === 'problem'
+const currentLabel = messages
+  ? tx('私信', 'Messages')
+  : page === 'problem'
     ? t('题目工作区')
     : page === 'invite'
       ? tx('研究邀请', 'Research invitation')
       : tx(label[0], label[1]);
 const title = `${currentLabel} · ${brand}`;
-function Header() {
+function Header({ owner }: { owner?: string }) {
   const language = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDetailsElement>(null),
     [open, setOpen] = useState(false);
@@ -76,9 +79,16 @@ function Header() {
           <Icon name="arrow-left" />
           <span>{tx('工作台', 'Workbench')}</span>
         </a>
-        <span class="navigation-current" data-navigation-current aria-current="page">
-          {currentLabel}
-        </span>
+        {messages ? (
+          <a class="topbar-control" href={navigation.people}>
+            {tx('社区成员', 'Members')}
+          </a>
+        ) : (
+          <span class="navigation-current" data-navigation-current aria-current="page">
+            {currentLabel}
+          </span>
+        )}
+        {owner && <MessagesLink key={owner} active={messages} />}
       </nav>
       <details
         class="navigation-menu"
@@ -255,7 +265,7 @@ export function ResearchApp() {
   const unavailable = Boolean(error) || !context || verifyingOwner || draftNeedsLogin;
   return (
     <>
-      <Header />
+      <Header owner={!unavailable && context?.session.authenticated ? webDraftOwner(context.web) : undefined} />
       <main
         id="main"
         class={context || preview ? 'research-shell' : 'research-loading'}
@@ -280,6 +290,8 @@ export function ResearchApp() {
               <TheoremsPage context={context} preview={preview} />
             ) : page === 'library' ? (
               <LibraryPage context={context} />
+            ) : messages ? (
+              <DirectMessages context={context} />
             ) : (
               <PeoplePage context={context} />
             )}

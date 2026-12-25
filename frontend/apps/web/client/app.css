@@ -2333,6 +2333,20 @@ body.share-page{height:auto;min-height:100dvh;overflow:visible}
 [data-severity=warning] .source-check-severity{color:var(--amber-700)}
 .source-check-message{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .source-check-dismiss{margin-top:6px}
+.statement-sanity{font-size:var(--text-sm);line-height:1.65;color:var(--gray-700);min-width:0;overflow-wrap:anywhere}
+.source-check .statement-sanity{margin:4px 0 0 23px}
+.statement-sanity summary{cursor:pointer;color:var(--gray-700);font-weight:500;padding-block:3px}
+.statement-sanity code,.statement-sanity pre{font:var(--text-xs)/1.6 var(--mono)}
+.statement-sanity pre{white-space:pre-wrap;overflow:auto;max-height:220px;background:var(--gray-25);border-radius:var(--radius-sm);padding:10px;margin:4px 0}
+.sanity-run{margin-top:8px;background:var(--gray-25);border:1px solid var(--line);border-radius:var(--radius-md);padding:4px 12px;max-height:32vh;overflow:auto}
+.sanity-run[data-search=refuted]{border-color:var(--red-200);background:var(--red-50)}
+.sanity-run[data-search=refuted]>summary{color:var(--red-700)}
+.sanity-content{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.sanity-item{border-top:1px solid var(--line);padding-top:6px;margin-top:4px}
+.sanity-item .text-button{display:inline-flex;margin-right:4px;min-height:24px;text-decoration:underline;text-underline-offset:3px;font-size:var(--text-xs)}
+.sanity-item p{margin:3px 0}
+.sanity-status,.sanity-hint{font-size:var(--text-xs);color:var(--gray-600);margin:0}
+@media(max-width:540px){.source-check .statement-sanity{margin-left:0}}
 /* On a phone the check status takes the draft state's place; the draft state stays readable to screen readers. */
 @media(max-width:400px){.composer-source-row:has(.source-check-chip) .draft-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 .report-stuck .report-check-heading,.report-outline .report-check-heading{flex-wrap:wrap}

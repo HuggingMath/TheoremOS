@@ -1,14 +1,16 @@
-// Public statements and references for local Lean checks. Dates use Asia/Shanghai.
+// Public statements and references for local checks. Dates use Asia/Shanghai.
 // Multiple targets and repeat runs of the same problem are one entry.
 export const localResultsFile = 'theoremos-lean-results-2026.txt';
 const imo = 'https://github.com/humanfia/imo2026/blob/834c01f2ecac89b648759b1c95bc6180b0ede149/base/IMO2026';
+const harness = 'https://github.com/HuggingMath/theorem-os-harness/blob/a8014b741847bcdb0ec5e798bc2d93767b8eb455';
+const imoProofs = harness + '/examples/imo2026/results/20261024';
 const putnam = 'https://github.com/trishullab/PutnamBench/blob/13d042960189f55d748048317c24064a0e2215ea/lean4/src';
 const lp = 'https://github.com/lp-bench/lp-bench/blob/936e0c03280192c57d6ece614363eb6987470efb/ProofBench/PROBLEMS';
 
 type Title = { zh: string; en: string };
 
-function entry(label: string, title: Title, date: string, source: string) {
-  return { label, ...title, date, source };
+function entry(label: string, title: Title, date: string, source: string, proof?: string) {
+  return { label, ...title, date, source, proof };
 }
 
 function putnamEntry(problem: string, title: Title, date: string) {
@@ -21,6 +23,15 @@ export const localResults = [
     zh: '专题研究',
     en: 'Research',
     records: [
+      entry(
+        'k ≤ 32',
+        {
+          zh: '双叉树与同边数路径的随机游走极差比较（整数证书）',
+          en: 'Random-walk range on double forks versus paths of the same size (integer certificate)',
+        },
+        '2026-11-28',
+        'https://arxiv.org/abs/1808.04261',
+      ),
       entry(
         'Erdős #561',
         {
@@ -86,36 +97,42 @@ export const localResults = [
         { zh: '棋盘操作的终止性与不变量', en: 'Termination and invariants of board operations' },
         '2026-10-23',
         imo + '/Q1/problem.lean',
+        imoProofs + '/Q1/Submission.lean',
       ),
       entry(
         '2026 Q2',
         { zh: '平面几何中的外心等距性质', en: 'Equal distances between circumcenters' },
         '2026-10-23',
         imo + '/Q2/problem.lean',
+        imoProofs + '/Q2/Submission.lean',
       ),
       entry(
         '2026 Q3',
         { zh: '区间切分博弈的最优保证值', en: 'Optimal guarantee in the interval-splitting game' },
         '2026-10-24',
         imo + '/Q3/problem.lean',
+        imoProofs + '/Q3/Submission.lean',
       ),
       entry(
         '2026 Q4',
         { zh: '三角形切割博弈的必胜角度分类', en: 'Winning angles in the triangle-cutting game' },
         '2026-10-23',
         imo + '/Q4/problem.lean',
+        imoProofs + '/Q4/Submission.lean',
       ),
       entry(
         '2026 Q5',
         { zh: '正实数函数双边不等式的解分类', en: 'Positive functions satisfying a two-sided inequality' },
         '2026-10-23',
         imo + '/Q5/problem.lean',
+        imoProofs + '/Q5/Submission.lean',
       ),
       entry(
         '2026 Q6',
         { zh: '贪心公因数数列的差分周期性', en: 'Periodic differences in a greedy GCD sequence' },
         '2026-10-23',
         imo + '/Q6/problem.lean',
+        imoProofs + '/Q6/Submission.lean',
       ),
       entry(
         '1959 P1',
@@ -215,18 +232,60 @@ export const localResults = [
   },
 ];
 
+function libraryModule(path: string, count: number, title: Title) {
+  return { ...title, count, source: harness + '/resources/theorem-os-library/authored/TheoremOS/' + path + '.lean' };
+}
+
+// Only modules with local run receipts in authoring.json. Counts exclude definitions.
+export const leanModules = [
+  libraryModule('Algebra/PolynomialRoots', 20, { zh: '多项式的根与插值', en: 'Polynomial roots and interpolation' }),
+  libraryModule('Algebra/FiniteSums', 22, { zh: '有限求和与递推', en: 'Finite sums and recurrences' }),
+  libraryModule('Analysis/FiniteConvexity', 22, { zh: '有限凸组合', en: 'Finite convex combinations' }),
+  libraryModule('Analysis/FiniteInequalities', 25, { zh: '有限和不等式', en: 'Finite sum inequalities' }),
+  libraryModule('Combinatorics/FiniteCounting', 23, { zh: '有限计数与双计数', en: 'Finite and double counting' }),
+  libraryModule('LinearAlgebra/GramMatrix', 22, { zh: 'Gram 矩阵', en: 'Gram matrices' }),
+  libraryModule('NumberTheory/Congruences', 23, { zh: '同余与消去律', en: 'Congruences and cancellation' }),
+  libraryModule('NumberTheory/Divisibility', 21, { zh: '整除与互素性', en: 'Divisibility and coprimality' }),
+  libraryModule('Probability/FiniteMoments', 29, {
+    zh: '有限概率空间的矩与协方差',
+    en: 'Finite moments and covariance',
+  }),
+];
+
+export const verificationReport =
+  'https://github.com/HuggingMath/theorem-os-harness/blob/505888fc98ec4b7e109fa1b46036cbfb607c1f48/research/solver-comparison-2026-12-03.md';
+export const verificationExamples = [
+  { zh: '布尔代数分配律', en: 'Boolean distributivity' },
+  { zh: '存在量词下的合取交换律', en: 'Swapping predicates under an existential' },
+  { zh: 'Option.bind 结合律', en: 'Associativity of Option.bind' },
+  { zh: '整数线性不等式的上界', en: 'Combining linear bounds on integers' },
+  { zh: '满二叉树的叶节点与内部节点计数', en: 'Leaves and internal nodes of a full binary tree' },
+  { zh: '互补掩码重构 8 位向量', en: 'Reconstructing a byte from complementary masks' },
+  { zh: '列表拼接的奇偶校验', en: 'Parity under list concatenation' },
+  { zh: '保关系映射下的路径可达性', en: 'Path preservation under a relation homomorphism' },
+  { zh: '递推数列的二次闭式', en: 'A quadratic closed form for a recurrence' },
+  { zh: '表达式代入与求值的一致性', en: 'Evaluation under substitution' },
+  { zh: '函数迭代的加法法则', en: 'Addition law for iterates' },
+  { zh: '分段列表与累加器拼接', en: 'Concatenation with a list accumulator' },
+];
+
 export function localResultsText() {
   const title = { zh: '本地核验记录', en: 'Locally checked results' };
   const note = {
-    zh: '日期按北京时间记录。链接指向题目或参考文献，特例和条件性结论的范围以标题为准。',
-    en: 'Dates use Asia/Shanghai. Links point to statements or references. Titles specify the scope of partial and conditional results.',
+    zh: '日期按北京时间记录。链接指向题目、参考文献或证明。双叉树结果通过整数计算复核，覆盖阈值 k ≤ 32。',
+    en: 'Dates use Asia/Shanghai. Links point to statements, references or proofs. The double-fork certificate was checked by integer arithmetic through k = 32.',
   };
-  const lines = ['TheoremOS · Lean 4 · ' + title.zh + ' / ' + title.en, note.zh, note.en];
+  const lines = ['TheoremOS · ' + title.zh + ' / ' + title.en, note.zh, note.en];
   for (const group of localResults) {
     lines.push('', group.zh === group.en ? group.en : group.zh + ' / ' + group.en);
     for (const record of group.records) {
       lines.push('', record.date + ' · ' + record.label, record.zh, record.en, record.source);
+      if (record.proof) lines.push(record.proof);
     }
   }
+  lines.push('', 'Lean 4');
+  for (const item of leanModules) lines.push('', item.zh + ' / ' + item.en + ' · ' + item.count, item.source);
+  lines.push('', verificationReport);
+  for (const item of verificationExamples) lines.push(item.zh + ' / ' + item.en);
   return lines.join('\n') + '\n';
 }

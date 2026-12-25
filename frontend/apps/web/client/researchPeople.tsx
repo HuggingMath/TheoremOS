@@ -11,6 +11,7 @@ import { Collaborators, ProfileProjects } from './profileProjects';
 import { linkedProofs, ProfileProofs } from './profileProofs';
 import { CoverEditor, ProfileCover } from './ProfileCover';
 import { Avatar, AvatarEditor } from './ProfileAvatar';
+import { messagesHref } from './DirectMessages';
 import { contactDraft, contactPayload } from './profileContacts';
 import { ContactEditor, ProfileContacts, contactErrors } from './ProfileContactPanel';
 import type {
@@ -551,6 +552,10 @@ function Profile({
                   {tx('登录后关注', 'Sign in to follow')}
                 </a>
               )}
+              <a class="button" href={canFollow ? messagesHref(profile.id) : loginHref(messagesHref(profile.id))}>
+                <Icon name="mail" />
+                {tx('发私信', 'Message')}
+              </a>
               {canFollow && selfId ? (
                 <button
                   class="button"
