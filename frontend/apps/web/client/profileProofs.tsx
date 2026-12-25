@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { locale } from '../i18n';
-import { localResults, localResultsFile } from './localProofs';
+import { leanModules, localResults, localResultsFile, verificationExamples, verificationReport } from './localProofs';
 import { tx } from './researchShared';
 import { Icon } from './ui/Icon';
 
@@ -200,7 +200,8 @@ const collections = [
     href: index,
     status: tx('本地核验', 'Locally verified'),
     records: group.records.map(record => ({
-      href: record.source,
+      href: record.proof ?? record.source,
+      destination: record.proof ? tx('Lean 证明', 'Lean proof') : tx('题目来源', 'Source'),
       title: tx(record.zh, record.en),
       field: record.label,
       date: record.date,
@@ -211,11 +212,57 @@ const collections = [
     records: group.records.map(record => ({
       ...record,
       href: reader + '#proof=' + record.id + '&tab=overview',
+      destination: tx('证明档案', 'Proof archive'),
     })),
   })),
 ];
 
 export const linkedProofs = (links: string[]) => collections.filter(group => links.includes(group.href));
+
+function ProofResources() {
+  const count = leanModules.reduce((sum, item) => sum + item.count, 0);
+  return (
+    <div class="profile-proof-resources">
+      <details>
+        <summary>
+          {tx('自建 Lean 定理库', 'Lean library')}
+          <span>
+            {tx(
+              leanModules.length + ' 个模块 · ' + count + ' 条定理',
+              leanModules.length + ' modules · ' + count + ' theorems',
+            )}
+          </span>
+          <Icon name="chevron-down" />
+        </summary>
+        <ul>
+          {leanModules.map(item => (
+            <li key={item.source}>
+              <a href={item.source} target="_blank" rel="noopener noreferrer">
+                {tx(item.zh, item.en)} <span>{item.count}</span>
+                <Icon name="arrow-up-right" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <details>
+        <summary>
+          {tx('程序验证样例', 'Verification examples')}
+          <span>{tx(verificationExamples.length + ' 项通过', verificationExamples.length + ' passed')}</span>
+          <Icon name="chevron-down" />
+        </summary>
+        <ul>
+          {verificationExamples.map(example => (
+            <li key={example.en}>{tx(example.zh, example.en)}</li>
+          ))}
+        </ul>
+        <a href={verificationReport} target="_blank" rel="noopener noreferrer">
+          {tx('查看评测报告', 'Evaluation report')} <Icon name="arrow-up-right" />
+        </a>
+      </details>
+    </div>
+  );
+}
 
 export function ProfileProofs({ groups, total }: { groups: typeof collections; total: number }) {
   const [open, setOpen] = useState<string[]>([]);
@@ -239,6 +286,7 @@ export function ProfileProofs({ groups, total }: { groups: typeof collections; t
           <Icon name={expanded ? 'chevron-up' : 'chevron-down'} />
         </button>
       </header>
+      {groups.some(group => group.href === index) && <ProofResources />}
       <div id="profile-proof-list">
         {groups.map(group => {
           const shown = open.includes(group.name);
@@ -267,7 +315,7 @@ export function ProfileProofs({ groups, total }: { groups: typeof collections; t
                       <small>
                         {record.field} · <time dateTime={record.date}>{record.date}</time>
                         {' · '}
-                        {archived ? tx('证明档案', 'Proof archive') : tx('题目来源', 'Source')}
+                        {record.destination}
                       </small>
                       <Icon name="arrow-up-right" />
                     </a>
