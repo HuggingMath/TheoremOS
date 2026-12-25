@@ -2,7 +2,7 @@
 
 This directory contains the workbench browser source, website build source, and frontend tests. Use the matching harness checkout for shared types, public proof records, and Bun dependencies.
 
-Use Bun and the Rust toolchain supported by the harness. With the two repositories checked out as siblings, run the following from the product checkout.
+Use the Bun version pinned by the harness. The current harness provides the web asset builder in `scripts/workbench-assets.ts`. Older checkouts with the Rust asset builder also require Cargo. With the two repositories checked out as siblings, run the following from the product checkout.
 
 ```sh
 bun install --cwd ../theorem-os-harness --frozen-lockfile
@@ -34,4 +34,4 @@ To run a command that needs both source trees, use `run`. The command runs from 
 bun frontend/build.ts ../theorem-os-harness ../theoremos-output run bun run typecheck:web
 ```
 
-The source was moved from [the harness at commit `aa028d2`](https://github.com/HuggingMath/theorem-os/tree/aa028d2ed76014082022d7385acb9d9b03be8cd6), which keeps the earlier Git attribution. [License](LICENSE) · [Notices](NOTICE)
+The source was moved from [the harness at commit `aa028d2`](https://github.com/HuggingMath/theorem-os-harness/tree/aa028d2ed76014082022d7385acb9d9b03be8cd6), which keeps the earlier Git attribution. [License](LICENSE) · [Notices](NOTICE)

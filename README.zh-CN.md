@@ -39,7 +39,7 @@ TheoremOS 致力于与数学研究者协同构造严谨的形式化证明：由�
 
 > [!IMPORTANT]
 > **寻找开源代码、网页工作台、CLI、1 分钟演示视频或 IMO 2026（`6/6`）公开对比记录？**
-> 本仓库用于托管产品官网（`theoremos.top`）与 29 条公开证明档案。
+> 本仓库用于托管产品官网（`theoremos.huggingmath.com`）与 29 条公开证明档案。
 > 👉 **请前往并 ⭐ Star 开源代码主仓库（`AGPL-3.0-only`）：[`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)** —— 包含完整开源工作台、预编译 Linux Rust CLI（`rust-cli-v0.1.0`）、5 条命令免 API Key 本地验收回放、M1–M5 可替换研究模块与 1080p 官方演示视频。
 
 ### 核心亮点

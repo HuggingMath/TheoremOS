@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { campaignRecords } from '../docs/web/campaignCatalog';
-import { siteRepository } from '../docs/web/site';
+import { customDomain, pagesOrigin, siteRepository } from '../docs/web/site';
 import type { ArchiveCatalog } from '../docs/web/types';
 import { archiveAssetVersions, archiveCounts, buildArchive, versionArchivePage } from './site-archive';
 import { researchReplay } from '../docs/web/presentation';
@@ -103,6 +103,7 @@ if (themeToggle) {
       fs.readFileSync(path.join(root, 'apps/web/math.css'), 'utf8'),
   );
   const archiveVersions = archiveAssetVersions(output);
+  const site = customDomain ? `https://${customDomain}` : pagesOrigin;
   const replay = JSON.parse(fs.readFileSync(path.join(root, 'docs/assets/replay.json'), 'utf8'));
   for (const [locale, directory] of [
     ['zh', ''],
@@ -110,7 +111,7 @@ if (themeToggle) {
   ] as const) {
     const english = locale === 'en',
       workbench = english ? '../../' : '../',
-      home = `https://theoremos.top/${english ? 'en/' : ''}`;
+      home = `${site}/${english ? 'en/' : ''}`;
     let page = archiveCounts(fs.readFileSync(path.join(root, 'docs', directory, 'archive.html'), 'utf8'), catalog)
       .replace('<meta name="theme-color" content="#fafbfc">', '<meta name="theme-color" content="#f5f4ee">')
       .replace(

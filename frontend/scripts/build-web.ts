@@ -18,7 +18,10 @@ const reports = path.join(root, 'out/web-report');
 const assets = (phase: 'clean' | 'stage' | 'finish') => {
   const args = [phase, output, ...(phase === 'clean' ? [] : [root]), ...(phase === 'stage' ? [reports] : [])];
   const executable = process.env.THEOREMOS_WEB_ASSETS_BIN;
+  const assetScript = path.join(root, 'scripts/workbench-assets.ts');
   if (executable) execFileSync(executable, args, { cwd: root, stdio: 'inherit' });
+  else if (fs.existsSync(assetScript))
+    execFileSync(process.execPath, [assetScript, ...args], { cwd: root, stdio: 'inherit' });
   else
     execFileSync(
       'cargo',

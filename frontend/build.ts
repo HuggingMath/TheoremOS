@@ -38,7 +38,6 @@ const sourceRoots = new Set([
   'ops',
   'research',
   'resources',
-  'results',
   'rust',
   'scripts',
   'skills',
@@ -47,6 +46,8 @@ const sourceRoots = new Set([
   'tests',
   'third_party',
 ]);
+// Custom commands may inspect historical experiments. Web and site builds use the curated proof records.
+if (action === 'run') sourceRoots.add('results');
 const rootFiles = new Set([
   '.prettierignore',
   '.prettierrc.json',

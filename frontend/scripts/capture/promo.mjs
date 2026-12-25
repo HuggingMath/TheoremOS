@@ -41,7 +41,7 @@ try {
       .social-proof p{font-family:var(--serif);font-size:86px;line-height:1.2;white-space:nowrap}
       .social-description{font-size:20px;max-width:38em}
       .social-access{font-size:18px;background:var(--accent);color:var(--accent-ink);padding:14px 24px;border-radius:var(--radius);white-space:nowrap}
-    </style><body><div class="social"><div class="social-top"><div class="brand"><img src="data:image/svg+xml;base64,${mark}" alt=""><span>TheoremOS</span></div><span class="social-domain">theoremos.top</span></div><div class="social-main"><h1>${title}</h1><div class="social-proof"><p>n + 0 = n</p></div></div><div class="social-bottom"><p class="social-description">${card.description}</p><span class="social-access">${card.access} ↗</span></div></div></body></html>`);
+    </style><body><div class="social"><div class="social-top"><div class="brand"><img src="data:image/svg+xml;base64,${mark}" alt=""><span>TheoremOS</span></div><span class="social-domain">theoremos.huggingmath.com</span></div><div class="social-main"><h1>${title}</h1><div class="social-proof"><p>n + 0 = n</p></div></div><div class="social-bottom"><p class="social-description">${card.description}</p><span class="social-access">${card.access} ↗</span></div></div></body></html>`);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: path.join(root, 'docs/assets', card.output) });
     await page.close();
