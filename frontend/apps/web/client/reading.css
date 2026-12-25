@@ -1181,9 +1181,6 @@ body:has(> .notebook-host) > :not(.notebook-host) {
   tab-size: 2;
   min-height: 198px;
 }
-.nb-argument > .nb-main {
-  align-self: flex-end;
-}
 .nb-label {
   display: grid;
   gap: 7px;
@@ -1348,6 +1345,25 @@ body:has(> .notebook-host) > :not(.notebook-host) {
 .nb-check-row[data-failed='true'] :is(strong,span),
 .nb-samples [data-failed='true'], .nb-result[data-failed='true'] p { color: var(--read-red); }
 .nb-review article { margin-top: 10px; }
+.nb-first-issue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 12px 0 18px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--read-red);
+  background: var(--read-tint);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.nb-first-issue p { margin: 0; }
+.nb-repair { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; }
+.nb-repair > strong { font-weight: 600; }
+.notebook .nb-premises input { width: 6em; min-width: 0; font-variant-numeric: tabular-nums; }
+.nb-first-issue .nb-row { flex-wrap: wrap; }
+.nb-evidence { padding: 10px; background: var(--card); border-radius: 6px; }
+.nb-evidence small { color: var(--muted); }
+.nb-evidence button { margin-inline-start: 8px; }
 .nb-review dl { grid-template-columns: auto minmax(0,1fr); align-items: start; margin: 6px 8px 14px; line-height: 1.7; }
 .nb-review dt { color: var(--muted); }
 .nb-review dd, .nb-experiment-event > :is(div, details) { overflow-x: auto; overflow-y: hidden; }
