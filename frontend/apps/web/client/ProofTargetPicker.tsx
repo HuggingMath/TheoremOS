@@ -35,12 +35,12 @@ export function ProofTargetPicker({
   const results = useMemo(() => matchingTargets(targets, filter, owners), [targets, filter, owners]);
   const start = page * pageSize;
   const visible = results.slice(start, start + pageSize);
-  const title = tx('目标定理', 'Theorem');
+  const title = tx('要讲解的定理', 'Theorem to explain');
   const placeholder = pending
     ? tx('正在识别…', 'Indexing…')
     : targets.length
       ? tx('请选择定理', 'Choose a theorem')
-      : tx('等待输入代码', 'Enter Lean code');
+      : tx('先添加含有定理的代码', 'Add code with a theorem first');
 
   function pick(item: ProofTarget) {
     dialog.current?.close();
@@ -65,7 +65,7 @@ export function ProofTargetPicker({
           onChange={event => choose(event.currentTarget.value)}
         >
           {!selected && (
-            <option value="" disabled>
+            <option value="" disabled={targets.length > 0}>
               {placeholder}
             </option>
           )}
@@ -96,7 +96,7 @@ export function ProofTargetPicker({
           </button>
           <dialog ref={dialog} class="proof-picker" aria-labelledby={id + '-title'}>
             <header>
-              <h2 id={id + '-title'}>{tx('选择目标定理', 'Choose a theorem')}</h2>
+              <h2 id={id + '-title'}>{tx('选择要讲解的定理', 'Choose a theorem to explain')}</h2>
               <button type="button" aria-label={tx('关闭', 'Close')} onClick={() => dialog.current?.close()}>
                 <Icon name="x" />
               </button>

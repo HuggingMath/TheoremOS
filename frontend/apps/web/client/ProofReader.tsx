@@ -9,7 +9,7 @@ import { pastedLeanSource, selectedTarget } from './proofImport';
 import { ProofTargetPicker } from './ProofTargetPicker';
 import { readLeanFile } from './sourceFile';
 import { useProofIndex } from './useProofIndex';
-import { WorkModes, type ReadingAccess } from './ReadingRoom';
+import { WorkModeGuide, WorkModes, type ReadingAccess } from './ReadingRoom';
 import { Icon } from './ui/Icon';
 
 const tx = (zh: string, en: string) => (locale === 'zh' ? zh : en);
@@ -99,7 +99,11 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
   function warningForProof() {
     if (invalid) return invalid;
     if (pending || !proof) return '';
-    if (!targets.length) return tx('请提供含有具名 theorem 或 lemma 的 Lean 文件。', 'Add a named theorem or lemma.');
+    if (!targets.length)
+      return tx(
+        '没有找到具名定理或引理。请检查代码是否包含 theorem 或 lemma 声明及其证明。',
+        'No theorem or lemma found. Include a named theorem or lemma and its complete proof.',
+      );
     if (!selected)
       return tx('原目标已改名或删除，请重新选择定理。', 'The selected theorem was renamed or removed. Choose another.');
     if (selected.qualifiedName.length > 512)
@@ -108,10 +112,31 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
         'Choose a theorem with a full name of at most 512 characters.',
       );
     if (selected.sorry)
-      return tx('目标中还有 sorry 或 admit，请先补全证明。', 'Complete the proof by replacing sorry or admit.');
+      return tx(
+        '这条证明还含有 sorry 或 admit。请补全证明，或选择另一条定理。',
+        'This proof still contains sorry or admit. Complete the proof or choose another theorem.',
+      );
     return '';
   }
   const warning = warningForProof();
+
+  function nextStep() {
+    if (!provider || pending || warning) return '';
+    if (!proof)
+      return tx(
+        '粘贴或上传完整的 Lean 4 证明，选好定理后点击「生成讲解」。',
+        'Paste or upload a complete Lean 4 proof, choose a theorem, then click “Explain proof”.',
+      );
+    if (needsKey)
+      return tx(
+        '确认定理和讲解语言，填写 API Key 后点击「生成讲解」。',
+        'Check the theorem and language, enter your API key, then click “Explain proof”.',
+      );
+    return tx(
+      '确认下方的定理和讲解语言，然后点击「生成讲解」。',
+      'Check the selected theorem and language below, then click “Explain proof”.',
+    );
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -196,6 +221,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
         setProject(localLeanProject(files, { stripBOM: true }));
       } else if (files[0]) {
         const file = files[0];
+        setImportProgress(tx('正在读取文件…', 'Reading file…'));
         const text = await readLeanFile(file, proofReadingMaxBytes);
         if (!signal.aborted) replace(text, file.name);
       } else {
@@ -259,12 +285,14 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
     <div class="reading-room proof-reader">
       <WorkModes mode="proof" />
       <header>
-        <h1>{tx('读懂一份 Lean 证明', 'Read a Lean proof')}</h1>
+        <h1>{tx('把 Lean 证明转成文字讲解', 'Read a Lean proof in plain language')}</h1>
         <p>
+          {nextStep()}{' '}
           {tx(
-            '选择定理，阅读证明思路与关键推导，逐段对照 Lean 源码。',
-            'Choose a theorem to read the argument and trace each inference to its source.',
-          )}
+            '你可以对照代码阅读证明思路和关键推导。',
+            'Follow the main idea and key steps with the Lean code for reference.',
+          )}{' '}
+          <WorkModeGuide section="proof" />
         </p>
       </header>
       <form
@@ -296,7 +324,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
           <div class="proof-input-head">
             <label for="proof-source">
               <Icon name="file-code-2" />
-              {filename || tx('Lean 源码', 'Lean source')}
+              {filename || tx('Lean 4 代码', 'Lean 4 code')}
             </label>
             <input
               hidden
@@ -319,18 +347,6 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
                 e.currentTarget.value = '';
               }}
             />
-            {!proof && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setEnvironment('mathlib');
-                  replace(example, 'Counting.lean');
-                }}
-              >
-                {tx('载入示例', 'Load example')}
-              </button>
-            )}
             <button
               type="button"
               disabled={busy}
@@ -439,11 +455,26 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
               setPrevious(undefined);
               setProblem('');
             }}
-            placeholder={tx(
-              '粘贴 Lean 4 代码或 GitHub 永久链接，也可拖入 .lean 文件、项目文件夹或 ZIP',
-              'Paste Lean 4 code or a GitHub permalink, or drop Lean files, a project folder or a ZIP here',
-            )}
+            placeholder={tx('在这里粘贴 Lean 4 代码或 GitHub 永久链接', 'Paste Lean 4 code or a GitHub permalink')}
           />
+          {!proof && !busy && (
+            <div class="proof-example">
+              {tx('没有现成的代码？', 'No code handy?')}
+              <button
+                type="button"
+                onClick={() => {
+                  setEnvironment('mathlib');
+                  replace(example, 'Counting.lean');
+                }}
+              >
+                {tx(
+                  '载入示例「前 n 个正奇数的和等于 n²」',
+                  'Load example · The first n positive odd numbers sum to n²',
+                )}
+                <Icon name="arrow-right" />
+              </button>
+            </div>
+          )}
           <footer>
             <small role="status">
               {importProgress ||
@@ -452,11 +483,13 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
                   : lines
                     ? tx(
                         lines + ' 行 · ' + targets.length + ' 条定理或引理',
-                        lines + ' lines · ' + targets.length + ' theorems or lemmas',
+                        (lines === 1 ? '1 line' : lines + ' lines') +
+                          ' · ' +
+                          (targets.length === 1 ? '1 theorem or lemma' : targets.length + ' theorems or lemmas'),
                       )
                     : tx(
-                        '支持 .lean、ZIP 和项目文件夹，合并源码上限 2 MiB',
-                        'Lean files, ZIP or folders, up to 2 MiB of combined source',
+                        '可拖入 .lean、文件夹或 ZIP，源码合计最多 2 MiB',
+                        'Drop .lean files, a folder or a ZIP here. Up to 2 MiB of source in total.',
                       ))}
             </small>
             {importProgress && (
@@ -505,7 +538,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
             locate={locate}
           />
           <label>
-            {tx('依赖环境', 'Environment')}
+            {tx('Lean 环境', 'Lean environment')}
             <select
               disabled={busy}
               value={environment}
@@ -516,7 +549,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
             </select>
           </label>
           <label>
-            {tx('讲解语言', 'Language')}
+            {tx('讲解语言', 'Explanation language')}
             <select
               disabled={busy}
               value={language}
@@ -527,6 +560,7 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
             </select>
           </label>
         </div>
+        {warning && !problem && <p role="alert">{warning}</p>}
         {needsKey && (
           <label class="proof-key">
             {provider?.name} API Key
@@ -538,23 +572,23 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
               minLength={8}
               maxLength={4096}
               disabled={busy}
-              placeholder={tx('仅本次使用', 'For this request only')}
+              placeholder={tx('输入 API Key，仅用于本次讲解', 'Enter your API key for this explanation only')}
               onInput={e => setKey(e.currentTarget.value)}
             />
           </label>
         )}
-        {(warning || problem) && <p role="alert">{problem || warning}</p>}
+        {problem && <p role="alert">{problem}</p>}
         <div class="proof-submit">
           <small>
             {provider && access.proofReading
               ? tx(
-                  `通过 Lean 检查后，使用 ${access.proofReading.model} 撰写并复核。`,
-                  `Lean checks the proof before ${access.proofReading.model} writes and reviews the explanation.`,
+                  `Lean 会先检查证明。通过后，AI 模型 ${access.proofReading.model} 会撰写并复核讲解。`,
+                  `Lean checks the proof first. If it passes, ${access.proofReading.model} writes and reviews the explanation.`,
                 )
               : tx('当前工作台未启用证明讲解。', 'Proof explanations are unavailable in this workbench.')}
           </small>
           <button class="reader-primary" disabled={busy || !provider || !selected || !!warning} type="submit">
-            {busy && !importProgress ? tx('处理中…', 'Working…') : tx('生成讲解', 'Explain proof')}
+            {busy && !importProgress ? tx('正在提交…', 'Submitting…') : tx('生成讲解', 'Explain proof')}
             <Icon name="arrow-right" />
           </button>
         </div>

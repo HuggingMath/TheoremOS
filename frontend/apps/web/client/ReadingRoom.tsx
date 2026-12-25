@@ -45,6 +45,15 @@ export function WorkModes({ mode }: { mode: string }) {
     </nav>
   );
 }
+
+export function WorkModeGuide({ section }: { section: 'proof' | 'start' }) {
+  return (
+    <a class="work-mode-guide" href={'guide.html?lang=' + locale + '#' + section} target="_blank" rel="noopener">
+      {tx('使用步骤', 'Step-by-step guide')}
+    </a>
+  );
+}
+
 const failure = (e: unknown) => (e instanceof Error ? e.message : tx('操作失败，请重试。', 'Try again.'));
 const storageError = tx('浏览器无法保存，请检查本地存储空间。', 'Check available browser storage.');
 

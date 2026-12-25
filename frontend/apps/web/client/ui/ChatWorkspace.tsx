@@ -1,6 +1,6 @@
 import { render } from 'preact';
 import { ProofReader } from '../ProofReader';
-import { ReadingRoom, WorkModes, type ReadingAccess } from '../ReadingRoom';
+import { ReadingRoom, WorkModeGuide, WorkModes, type ReadingAccess } from '../ReadingRoom';
 import { NotebookEntry } from '../NotebookEntry';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { WebConversation, WebConversationMessage, WebConversationSummary } from '../../conversationTypes';
@@ -1003,8 +1003,9 @@ function ChatThread(props: ChatThreadProps & { readingArea: HTMLElement }) {
               <WorkModes mode="solve" />
               <p class="chat-start-flow" data-chat-start-flow>
                 {t(
-                  'TheoremOS 先把命题写成 Lean 陈述并核对题意，再由 Agent 团队尝试证明，最后由 Lean 独立检查结果。研究级问题可能需要数小时，可以关闭页面，稍后回来查看。',
-                )}
+                  '写下已知条件和要证明的结论，或从「试试例题」选一道题。点击「开始解题」后，在对话里查看证明进度和 Lean 检查结果。',
+                )}{' '}
+                <WorkModeGuide section="start" />
               </p>
             </>
           )

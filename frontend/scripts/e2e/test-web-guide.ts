@@ -40,7 +40,18 @@ const service = createWebService(
 );
 const mark = (check: string) => console.log(`PASS ${check}`);
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-const sections = ['start', 'watch', 'language', 'collaborate', 'results', 'after', 'keys', 'data', 'service-status'];
+const sections = [
+  'proof',
+  'start',
+  'watch',
+  'language',
+  'collaborate',
+  'results',
+  'after',
+  'keys',
+  'data',
+  'service-status',
+];
 
 async function open(
   browser: Browser,
@@ -143,6 +154,15 @@ try {
     );
     for (const id of sections)
       assert.equal(await page.locator(`section#${id} h2`).count(), 1, `Section ${id} has no heading`);
+    assert.deepEqual(
+      await page
+        .locator('.guide-modes a')
+        .evaluateAll(links => links.map(link => new URL((link as HTMLAnchorElement).href).searchParams.get('mode'))),
+      [null, 'proof', 'read', 'discuss'],
+    );
+    await page.locator('.guide-toc a[href="#proof"]').click();
+    assert.equal(new URL(page.url()).hash, '#proof');
+    assert.match(await page.locator('#proof').innerText(), /Counting[.]sum_odds/u);
     // A section high enough on the page to scroll to the top; the last ones end where the page does.
     await page.locator('.guide-toc a[href="#results"]').click();
     await settled(page);
@@ -171,6 +191,11 @@ try {
     await page.locator('#locale-switch:not([hidden])').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.lang), 'en-US');
     assert.equal(await page.locator('h1').innerText(), 'Guide');
+    const proofLink = new URL(
+      await page.locator('#proof [data-guide-mode]').evaluate(link => (link as HTMLAnchorElement).href),
+    );
+    assert.equal(proofLink.searchParams.get('mode'), 'proof');
+    assert.equal(proofLink.searchParams.get('lang'), 'en');
     assert.deepEqual(await chineseText(page), []);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
     assert.deepEqual(await contrastProblems(page), [], 'Guide contrast below WCAG AA (dark)');

@@ -129,11 +129,11 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
     <article class="research-practice" data-research-practice data-practice-revision={state.revision}>
       <div class="practice-heading">
         <div>
-          <h1>{tx('亲手走完一次研究', 'Make the research decisions')}</h1>
+          <h1>{tx('练习证明「自然数加零」', 'Prove that adding zero leaves a number unchanged')}</h1>
           <p>
             {tx(
-              '改计划、给指导，再对照证明路线和检查依据。',
-              'Change a plan, give guidance, then connect the proof route to its evidence.',
+              '选择计划后点击「批准计划」。如果改过计划，请先保存。接着查看 Lean 的检查结果，选择怎样补全证明。',
+              'Choose a plan, save any changes and click “Approve plan”. Then inspect the Lean checks and choose how to complete the proof.',
             )}
           </p>
         </div>
@@ -149,8 +149,8 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
         <p>
           <strong>{tx('无需 Key。', 'No API key needed.')}</strong>{' '}
           {tx(
-            '选择会切换研究路线，并显示对应的检查回执。',
-            'Choices switch the research route and show the matching receipts.',
+            '这次练习使用已保存的证明示例。你可以尝试不同的选择，比较对应的 Lean 检查结果。',
+            'Try different choices and compare the Lean results from saved proofs.',
           )}
         </p>
       </div>
