@@ -151,7 +151,9 @@ try {
     '连接模型',
     '等待验收',
   ]);
-  assert.match(await page.locator('.welcome-sample').innerText(), /先看一次完整运行[\s\S]*无需 API Key/u);
+  const sample = page.locator('.welcome-sample');
+  assert.equal(await sample.locator('strong').innerText(), '先看一次完整运行');
+  assert.ok((await sample.locator('span span').innerText()).trim());
   assert.equal(
     await page.locator('#conversation-scroll').evaluate(scroll => scroll.scrollTop),
     0,

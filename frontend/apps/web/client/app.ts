@@ -6420,7 +6420,7 @@ function paletteCommands(): PaletteCommand[] {
     id: 'open-classics',
     group: 'HuggingMath',
     label: locale === 'zh' ? '已有解答' : 'Solutions',
-    hint: t('所有账户共享，无需 API Key'),
+    hint: t('查看原题、证明和解题过程'),
     icon: 'book-open',
     keywords: 'classic problems proofs solutions archive library 经典 题库 数学 解答 过程',
     run: () => {
@@ -6486,7 +6486,7 @@ function paletteCommands(): PaletteCommand[] {
       id: 'open-sample',
       group: t('帮助'),
       label: t('查看示例运行'),
-      hint: t('无需 API Key'),
+      hint: t('查看解题步骤和 Lean 检查结果'),
       icon: 'eye',
       keywords: t('sample demo example 示例'),
       run: () => void openSample(),

@@ -147,7 +147,6 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
       <div class="practice-notice">
         <Icon name="play" />
         <p>
-          <strong>{tx('无需 Key。', 'No API key needed.')}</strong>{' '}
           {tx(
             '这次练习使用已保存的证明示例。你可以尝试不同的选择，比较对应的 Lean 检查结果。',
             'Try different choices and compare the Lean results from saved proofs.',
