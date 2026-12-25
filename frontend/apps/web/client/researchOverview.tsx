@@ -1,4 +1,3 @@
-import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { WebRun } from '../shared';
 import type { WebFormalization } from '../formalizationTypes';
@@ -591,8 +590,4 @@ export function ResearchOverview(props: ResearchOverviewProps) {
       )}
     </section>
   );
-}
-
-export function renderResearchOverview(root: HTMLElement, props: ResearchOverviewProps) {
-  render(<ResearchOverview key={props.owner} {...props} />, root);
 }

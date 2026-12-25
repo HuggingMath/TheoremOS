@@ -1,73 +1,11 @@
 import { render } from 'preact';
-import { useState } from 'preact/hooks';
 import type { WebRun, WebSession } from '../shared';
 import type { NextStep } from '../report';
 import { locale } from '../i18n';
 import { formatTokens, readableDuration } from '../presentation';
 import { compareResearchRuns, recoveryDescription, type ContinuationPreview } from './productFlow';
-import { Icon } from './ui/Icon';
 
 const tx = (zh: string, en: string) => (locale === 'en' ? en : zh);
-export function StartGuide(props: { onTemplate(): void; onLean(): void; onConfigure?(): void; ready: boolean }) {
-  const [intent, setIntent] = useState<'statement' | 'lean'>('statement');
-  return (
-    <section
-      class="research-start-guide"
-      data-start-guide
-      aria-label={tx('准备第一道题', 'Prepare your first problem')}
-    >
-      <div class="research-intents" role="group" aria-label={tx('研究起点', 'Starting point')}>
-        <button type="button" aria-pressed={intent === 'statement'} onClick={() => setIntent('statement')}>
-          {tx('我有一个数学命题', 'I have a mathematical claim')}
-        </button>
-        <button type="button" aria-pressed={intent === 'lean'} onClick={() => setIntent('lean')}>
-          {tx('我有 Lean 证明草稿', 'I have a Lean proof draft')}
-        </button>
-      </div>
-      <p>
-        {intent === 'statement'
-          ? tx(
-              '写清对象、假设和结论。核对 Lean 陈述后，可选择先审初始路线再开始证明。',
-              'State the objects, assumptions and claim. After reviewing the Lean statement, you can choose to approve the initial route before proving.',
-            )
-          : tx(
-              '准备完整的 import、定理声明和未完成证明，选择匹配环境后继续。',
-              'Prepare the imports, theorem statement and unfinished proof, then select the matching environment.',
-            )}
-      </p>
-      <p class="research-start-delivery">
-        {tx(
-          '完成后可阅读证明路线、Lean 源码与独立验收记录。',
-          'Read the proof route, Lean source and independent acceptance record when the run finishes.',
-        )}
-      </p>
-      <button
-        type="button"
-        class="button"
-        data-start-prepare
-        onClick={intent === 'statement' ? props.onTemplate : props.onLean}
-      >
-        {intent === 'statement'
-          ? tx('填写命题模板', 'Use a statement template')
-          : tx('打开 Lean 编辑器', 'Open the Lean editor')}
-        <Icon name="arrow-right" />
-      </button>
-      <p class="research-setup-state">
-        {props.ready
-          ? tx(
-              '模型连接信息已填写，发送前可在设置中检查连接与预算。',
-              'Model details are filled in. Check the connection and budget in settings before submitting.',
-            )
-          : tx('首次提交还需配置模型连接。', 'Configure a model connection before your first submission.')}{' '}
-        {!props.ready && (
-          <button type="button" class="text-button" onClick={props.onConfigure}>
-            {tx('配置模型', 'Configure model')}
-          </button>
-        )}
-      </p>
-    </section>
-  );
-}
 
 export function RecoveryChoices(props: {
   run: WebRun;

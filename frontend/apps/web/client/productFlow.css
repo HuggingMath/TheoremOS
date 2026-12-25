@@ -1,61 +1,3 @@
-.research-start-guide {
-  margin: 24px auto 0;
-  text-align: left;
-  max-width: 640px;
-  padding: 20px 0;
-  border-top: 1px solid var(--gray-200);
-}
-body[data-chat-empty='true'] #research-conversation-panel:has([data-start-guide]) {
-  justify-content: flex-start;
-}
-.research-returning-guide {
-  text-align: left;
-  margin: 18px auto 0;
-  max-width: 640px;
-  font-size: 13px;
-}
-.research-returning-guide summary {
-  cursor: pointer;
-}
-.research-returning-guide .research-start-guide {
-  margin-top: 10px;
-}
-.research-intents {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.research-intents button {
-  border: 1px solid var(--gray-200);
-  background: transparent;
-  color: var(--gray-800);
-  padding: 9px 12px;
-  border-radius: var(--radius-sm);
-  font: inherit;
-  cursor: pointer;
-}
-.research-intents button[aria-pressed='true'] {
-  background: var(--gray-900);
-  color: var(--bg, #fff);
-}
-.research-start-guide p {
-  line-height: 1.75;
-  margin: 14px 0;
-}
-.research-start-guide .research-start-delivery,
-.research-setup-state {
-  color: var(--gray-600);
-  font-size: 13px;
-}
-.research-start-guide > .button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.research-start-guide svg {
-  width: 16px;
-  height: 16px;
-}
 .research-recovery-choices {
   margin: 20px 0;
   display: grid;
@@ -148,12 +90,6 @@ body[data-chat-empty='true'] #research-conversation-panel:has([data-start-guide]
   overflow-wrap: anywhere;
 }
 @media (max-width: 640px) {
-  .research-start-guide {
-    margin-top: 18px;
-  }
-  .research-intents {
-    display: grid;
-  }
   .research-continuation-preview dl {
     grid-template-columns: 1fr;
     gap: 3px;
