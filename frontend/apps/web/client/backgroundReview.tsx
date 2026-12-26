@@ -62,7 +62,80 @@ const reviewLanguage = (result?: Review) =>
     [result?.summary, ...(result?.issues ?? []).map(issue => issue.explanation)].filter(Boolean).join(' '),
   );
 
-export function DraftReview({ result }: { result: NonNullable<WebFormalization['draftReview']> }) {
+type DraftSearch = NonNullable<WebFormalization['draftSearch']>;
+
+/** Recheck the exact negated declaration and print its transitive axiom dependencies. */
+export function refutationCode(hit: DraftSearch['refutations'][number], snapshot: string, index: number) {
+  const name = 'TheoremOSCounterexample.check_' + snapshot.slice(0, 12) + '_' + index;
+  const opens = hit.opens.length ? 'open ' + hit.opens.join(' ') + ' in\n' : '';
+  return opens + 'theorem ' + name + ' : ¬ type_of% @' + hit.target + ' := ' + hit.proof + '\n\n#print axioms ' + name;
+}
+
+function counterexampleResults(search: DraftSearch) {
+  const { refutations, status, targets, statement, snapshotDigest } = search;
+  const found = refutations.length > 0;
+  const outcome =
+    status === 'timed_out'
+      ? t('反例搜索超时，部分尝试未完成。')
+      : status === 'unavailable'
+        ? t('本次反例搜索不可用，命题仍待验证。')
+        : !found
+          ? t('有限搜索未发现反例，命题仍待证明。')
+          : '';
+  return (
+    <section class="draft-counterexamples" data-search={status}>
+      <div class="formalize-actions">
+        <h3>{t('数学反例')}</h3>
+        {found && <strong class="badge failed">{t('Lean 已验证 {0} 个目标的反例', refutations.length)}</strong>}
+        {targets.length > 0 && <span class="field-note">{t('搜索范围为 {0}', targets.join(', '))}</span>}
+      </div>
+      {outcome && <p>{outcome}</p>}
+      {refutations.map((hit, index) => {
+        const proof = refutationCode(hit, snapshotDigest, index);
+        return (
+          <article key={hit.target}>
+            <h4 translate={false}>{hit.target}</h4>
+            {hit.witness && (
+              <p>
+                {t('反例取值')} <code translate={false}>{hit.witness}</code>
+              </p>
+            )}
+            {hit.kind === 'zero_error_converse' && (
+              <p>{t('逆向推论失效。零函数的梯形误差为 0，满足误差要求，但实际步长为 1，超过了上界 1/2。')}</p>
+            )}
+            {hit.kind === 'unit_subdivision' && (
+              <p>{t('在这组参数下，误差等式无法成立。请核对分段数与积分区间端点的顺序。')}</p>
+            )}
+            <details>
+              <summary>{t('查看 Lean 反证与公理')}</summary>
+              <pre translate={false}>{proof}</pre>
+              <p class="field-note">
+                {t('公理依赖')} · {hit.axioms.join(', ') || t('无')}
+              </p>
+            </details>
+            {statement && (
+              <a
+                class="text-button"
+                download={'Counterexample-' + hit.target + '.lean'}
+                href={'data:text/plain;charset=utf-8,' + encodeURIComponent(statement + '\n\n' + proof + '\n')}
+              >
+                {t('下载陈述与反证')}
+              </a>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  );
+}
+
+export function DraftReview({
+  result,
+  search,
+}: {
+  result: NonNullable<WebFormalization['draftReview']>;
+  search?: DraftSearch;
+}) {
   const language = reviewLanguage(result);
   const labels = { approved: t('题意一致'), changes_requested: t('发现差异'), unknown: t('待确认') };
   return (
@@ -70,8 +143,13 @@ export function DraftReview({ result }: { result: NonNullable<WebFormalization['
       <header class="explain-section-head">
         <h3 class={`badge ${tone(result.verdict)}`}>{labels[result.verdict]}</h3>
         {languageNote(language)}
-        <p class="formal-lead">{t('独立审核仅比较原题和 Lean 陈述。证明步骤仍需另行验证。')}</p>
+        <p class="formal-lead">
+          {search
+            ? t('Lean 陈述已编译。题意对照由独立复核给出，原稿证明未参与检查。')
+            : t('原题与 Lean 陈述已对照。本次复核未验证命题真伪或证明。')}
+        </p>
       </header>
+      {search && counterexampleResults(search)}
       <p class="explain-rich" translate={false} lang={language}>
         {result.summary}
       </p>

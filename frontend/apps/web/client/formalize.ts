@@ -12,6 +12,7 @@ import { formalizationReasonText, formalizationNextStep } from '../formalization
 import { correspondenceSpans, fragmentLadder } from './correspondence';
 import { buildLeanRows, highlightSpans } from './leanPane';
 import { backgroundReviewPending, DraftReview } from './backgroundReview';
+import { DraftRevision, revisedDraft, restoreRevision, type HeaderEdit, type RevisionDraft } from './draftRevision';
 import { SubmissionIdentity } from './submissionIdentity';
 import { automaticExplanationSettings } from './automaticExplanation';
 import { webDraftOwner } from './ownedDrafts';
@@ -40,6 +41,7 @@ const environment = $<HTMLSelectElement>('#formalize-environment'),
   effort = $<HTMLSelectElement>('#formalize-effort');
 const draftMode = $<HTMLInputElement>('#formalize-draft-mode');
 const draft = $<HTMLTextAreaElement>('#formalize-draft');
+let revision: RevisionDraft | undefined;
 const requestedReview = !embedded && new URLSearchParams(location.search).get('mode') === 'review';
 const reviewingDraft = () => !embedded && draftMode.checked;
 function setMode(review: boolean) {
@@ -49,7 +51,12 @@ function setMode(review: boolean) {
   draft.required = review;
   $('#formalize-draft-field').hidden = !review;
   $('.formalize-examples').hidden = review;
-  $('#formalize-start').textContent = review ? t('开始复核') : t('生成 Lean 陈述');
+  $('#formalize-start').textContent = revision ? t('编译并复核修订稿') : review ? t('开始复核') : t('生成 Lean 陈述');
+  $('#formalize-revision-tools').hidden = !revision;
+  $('#formalize-draft-label').textContent = revision ? t('整份修订稿') : t('已有 Lean 草稿');
+  $('#formalize-draft-note').textContent = revision
+    ? t('修订了 {0}。可返回逐条修订继续编辑。', revision.edits.map(edit => edit.name).join(', '))
+    : t('粘贴含导入、定义和具名定理的 Lean 源码。证明可用 by sorry 占位。');
   $('#formalize-intent').textContent = review
     ? t('原题和草稿按提交内容保存。系统在副本中移除证明和注释，编译陈述后独立比较两份题意。')
     : t('输入完整原题，直接生成并编译 Lean 陈述，用于证明研究。');
@@ -77,6 +84,7 @@ function saveDraft() {
       draftStorageKey,
       JSON.stringify({
         original: original.value,
+        revision,
         ...(!embedded && (reviewingDraft() || draft.value) ? { draft: draft.value, review: reviewingDraft() } : {}),
         environment: environment.value,
         autoExplain,
@@ -109,6 +117,7 @@ function restoreDraft(session: WebSession) {
     original.value = saved.original;
     if (!embedded) {
       draft.value = typeof saved.draft === 'string' ? saved.draft : '';
+      if (saved.review === true) revision = restoreRevision(saved.revision, saved.selected);
       setMode(saved.review === true);
     }
     const explanation = automaticExplanationSettings(
@@ -252,11 +261,16 @@ async function call<T>(url: string, method = 'GET', body?: unknown): Promise<T> 
 }
 const failure = (cause: unknown) => error(cause instanceof Error ? cause.message : t('请求失败，请稍后重试。'));
 const endpoint = (id: string) => `/api/formalizations/${encodeURIComponent(id)}`;
+// Textareas normalize line endings. Submit revisions against the original server bytes.
+const textareaText = (source: string) => source.replace(/\r\n?/g, '\n');
 const matchesInput = (item: WebFormalization) =>
+  !revision &&
   environment.value === item.environment &&
-  (reviewingDraft() ? draft.value : undefined) === item.fixedDraft &&
-  (original.value === item.original || (embedded && !original.value && state.selected === item.id));
+  (reviewingDraft() ? draft.value : undefined) ===
+    (item.fixedDraft === undefined ? undefined : textareaText(item.fixedDraft)) &&
+  (original.value === textareaText(item.original) || (embedded && !original.value && state.selected === item.id));
 function loadOriginal(item: WebFormalization) {
+  revision = undefined;
   original.value = item.original;
   if (!embedded) {
     setMode(item.fixedDraft !== undefined);
@@ -274,13 +288,56 @@ function loadOriginal(item: WebFormalization) {
   controls();
 }
 function mayReplaceOriginal(item: WebFormalization) {
-  const unsavedDraft = !embedded && draft.value && draft.value !== state.item?.fixedDraft;
+  const unsavedDraft = !embedded && draft.value && draft.value !== textareaText(state.item?.fixedDraft ?? '');
   return (
     (matchesInput(item) && (!unsavedDraft || reviewingDraft())) ||
     (!original.value && !unsavedDraft && !state.item) ||
     (!unsavedDraft && state.item && matchesInput(state.item)) ||
     confirm(t('用这份记录替换当前输入的原题、草稿和环境？'))
   );
+}
+function releaseRevision() {
+  revision = undefined;
+  setMode(true);
+  submission?.clear();
+  error(t('无法恢复逐条修订。已保留整份草稿，请核对后提交。'));
+  controls();
+}
+function changeRevision(edits: HeaderEdit[]) {
+  const item = state.item;
+  if (state.busy || !item || item.id !== state.selected || (!revision && !mayReplaceOriginal(item))) return;
+  submission?.clear();
+  error();
+  if (!edits.length) {
+    loadOriginal(item);
+    rememberSelection();
+    return;
+  }
+  revision = { baseId: item.id, edits };
+  clearExample();
+  original.value = item.original;
+  environment.value = item.environment;
+  draft.value = revisedDraft(item, edits);
+  setMode(true);
+  saveDraft();
+  drawCapabilities();
+}
+function drawRevision() {
+  const item = state.item;
+  const panel = item?.revisionTargets?.length
+    ? h(DraftRevision, {
+        key: item.id,
+        item,
+        edits: revision?.edits ?? [],
+        change: changeRevision,
+        disabled: state.busy,
+        preview: () => {
+          draft.focus({ preventScroll: true });
+          draft.scrollIntoView({ block: 'center' });
+        },
+      })
+    : null;
+  render(panel, $('#formalize-revisions'));
 }
 function controls() {
   if (embedded && shell.getClientRects().length) {
@@ -293,9 +350,13 @@ function controls() {
   const changed = Boolean(state.item && !matchesInput(state.item));
   $('#formalize-changed').hidden = embedded || !changed;
   if (!embedded) {
-    $<HTMLFieldSetElement>('#formalize-mode').disabled = state.busy;
-    $('#formalize-changed').textContent =
-      state.item?.fixedDraft !== undefined
+    $<HTMLFieldSetElement>('#formalize-mode').disabled = state.busy || !!revision;
+    original.readOnly = draft.readOnly = environment.disabled = !!revision;
+    $<HTMLButtonElement>('#formalize-revision-cancel').disabled = state.busy;
+    drawRevision();
+    $('#formalize-changed').textContent = revision
+      ? t('下方复核结果对应原稿。提交修订稿后会生成新的复核记录。')
+      : state.item?.fixedDraft !== undefined
         ? t('输入已修改。下方复核结果仅对应提交时的原题和草稿。')
         : t('原题或证明环境已修改，下面的结果属于之前的输入。请重新生成 Lean 陈述，再核对并继续研究。');
   }
@@ -320,6 +381,7 @@ function controls() {
     (!available && !retry) ||
     !original.value.trim() ||
     (reviewingDraft() && !draft.value.trim()) ||
+    (!!revision && (state.item?.id !== revision.baseId || revision.edits.some(edit => !edit.header.trim()))) ||
     queueFull ||
     (!embedded && !retry && caps?.key === 'required' && !key.value.trim());
   const sendStatus = $('#formalize-send-status');
@@ -471,9 +533,16 @@ function drawCurrent() {
   const fixed = item.fixedDraft !== undefined;
   if (!embedded) {
     $('#current-heading').textContent = fixed ? t('草稿复核') : t('当前形式化');
+    $('#formalize-revised-names').hidden = !item.revision;
+    $('#formalize-revised-names').textContent = item.revision
+      ? t('本次修订了 {0}', item.revision.targets.join(', '))
+      : '';
     $('#formalize-saved-draft').hidden = !fixed;
     $('#formalize-draft-text').textContent = item.fixedDraft ?? '';
-    render(item.draftReview ? h(DraftReview, { result: item.draftReview }) : null, $('#formalize-draft-result'));
+    render(
+      item.draftReview ? h(DraftReview, { result: item.draftReview, search: item.draftSearch }) : null,
+      $('#formalize-draft-result'),
+    );
   }
   if (embedded) $<HTMLDetailsElement>('#formalize-source').open = true;
   const automatic = solving(item);
@@ -550,6 +619,9 @@ function drawCurrent() {
       original.focus();
       original.scrollIntoView({ block: 'center' });
     });
+  const baseId = item.revision?.baseId;
+  if (!embedded && baseId && state.items.some(record => record.id === baseId))
+    action(t('查看修订前的记录'), 'base', () => void select(baseId));
   if (!active(item)) action(t('删除记录'), 'delete', () => void remove());
   drawCompiled(item);
   $('#formalize-review').hidden = !item.report;
@@ -663,7 +735,8 @@ async function refresh() {
   state.capabilities = result.generation;
   drawCapabilities();
   drawList();
-  if (embedded && state.selected && !state.items.some(item => item.id === state.selected)) {
+  if ((embedded || revision) && state.selected && !state.items.some(item => item.id === state.selected)) {
+    if (revision) releaseRevision();
     state.selected = '';
     state.item = undefined;
     report = undefined;
@@ -674,7 +747,21 @@ async function refresh() {
   if (id) {
     const result = await call<{ formalization: WebFormalization }>(endpoint(id));
     if (state.selected === id) {
-      store(result.formalization);
+      const item = result.formalization;
+      if (revision) {
+        try {
+          if (
+            revision.baseId !== item.id ||
+            environment.value !== item.environment ||
+            original.value !== textareaText(item.original) ||
+            draft.value !== textareaText(revisedDraft(item, revision.edits))
+          )
+            releaseRevision();
+        } catch {
+          releaseRevision();
+        }
+      }
+      store(item);
       drawCurrent();
       drawList();
     }
@@ -701,6 +788,10 @@ async function remove() {
   error();
   try {
     await call(endpoint(item.id), 'DELETE');
+    if (revision) {
+      revision = undefined;
+      setMode(true);
+    }
     state.selected = '';
     state.item = undefined;
     report = undefined;
@@ -762,23 +853,33 @@ $('#formalize-form').addEventListener('submit', async event => {
     key.scrollIntoView({ block: 'center' });
     return;
   }
-  if (new TextEncoder().encode(original.value).length > caps.limits.maxOriginalBytes) {
+  const originalText = revision ? state.item!.original : original.value;
+  const draftText = revision ? revisedDraft(state.item!, revision.edits) : reviewingDraft() ? draft.value : undefined;
+  if (new TextEncoder().encode(originalText).length > caps.limits.maxOriginalBytes) {
     error(t('原题超过 {0} 字节，请缩短后重试。', caps.limits.maxOriginalBytes));
     return;
   }
-  if (reviewingDraft() && new TextEncoder().encode(draft.value).length > webLimits.maxSourceBytes) {
+  if (draftText !== undefined && new TextEncoder().encode(draftText).length > webLimits.maxSourceBytes) {
     error(t('Lean 草稿超过 {0} 字节，请缩短后重试。', webLimits.maxSourceBytes));
     return;
   }
   if (embedded) window.dispatchEvent(new CustomEvent('theoremos:begin-natural'));
   const generation = conversationGeneration;
-  if (!(recoveringSubmission && submission?.unresolved)) environment.value = webTaskEnvironment;
+  if (!revision && !(recoveringSubmission && submission?.unresolved)) environment.value = webTaskEnvironment;
   state.busy = true;
   controls();
   error();
   const input: WebFormalizationRequest = {
-    original: original.value,
-    ...(reviewingDraft() ? { fixedDraft: draft.value } : {}),
+    original: originalText,
+    ...(draftText !== undefined ? { fixedDraft: draftText } : {}),
+    ...(revision
+      ? {
+          revision: {
+            baseId: revision.baseId,
+            targets: revision.edits.map(edit => edit.name),
+          },
+        }
+      : {}),
     environment: environment.value === 'mathlib' ? 'mathlib' : 'standard',
     autoExplain,
     explanationLanguage,
@@ -802,6 +903,10 @@ $('#formalize-form').addEventListener('submit', async event => {
       store(formalization);
       drawList();
       return;
+    }
+    if (revision) {
+      revision = undefined;
+      setMode(true);
     }
     state.selected = formalization.id;
     autoOpen = embedded ? formalization.id : '';
@@ -851,6 +956,12 @@ exampleSelect.addEventListener('change', () => {
   controls();
 });
 if (!embedded) {
+  $('#formalize-revision-back').addEventListener('click', () =>
+    $('#formalize-revisions').scrollIntoView({ block: 'start' }),
+  );
+  $('#formalize-revision-cancel').addEventListener('click', () => {
+    if (confirm(t('撤销本次全部修订，恢复原稿？'))) changeRevision([]);
+  });
   $('#formalize-mode').addEventListener('change', () => {
     submission?.clear();
     setMode(draftMode.checked);

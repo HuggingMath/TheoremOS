@@ -85,12 +85,36 @@ function text(children: ComponentChildren): string {
 }
 
 describe('fixed draft review UI', () => {
+  it('can show agreement and a verified refutation together without promoting an inconclusive search', () => {
+    const review = { ...result.review, verdict: 'approved' as const, issues: [], questions: [] };
+    const search = {
+      status: 'checked' as const,
+      sourceSha256: 'b'.repeat(64),
+      snapshotDigest: 'c'.repeat(64),
+      targets: ['Study.bound'],
+      statement: 'theorem Study.bound : False := by sorry',
+      refutations: [{ target: 'Study.bound', proof: 'by decide', witness: '', opens: [], axioms: [] }],
+    };
+    const rendered = DraftReview({ result: review, search });
+    expect(text(rendered)).toContain('题意一致');
+    expect(text(rendered)).toContain('Lean 已验证 1 个目标的反例');
+    expect(text(rendered)).toContain('¬ type_of% @Study.bound');
+    const link = nodes(rendered).find(node => node.type === 'a');
+    expect(decodeURIComponent((link?.props as { href: string }).href)).toContain(search.statement);
+    for (const status of ['timed_out', 'unavailable', 'checked'] as const) {
+      const view = DraftReview({ result: review, search: { ...search, status, refutations: [] } });
+      expect(text(view)).toContain(status === 'timed_out' ? '超时' : status === 'unavailable' ? '不可用' : '仍待证明');
+      expect(nodes(view).some(node => node.type === 'a')).toBe(false);
+    }
+  });
+
   it('shows both excerpts, the impact and author questions without proof actions', () => {
     const question = 'Should the field have characteristic zero?';
     const review = { ...result.review, questions: [question] };
     const rendered = DraftReview({ result: review });
     const output = text(rendered);
     expect(output).toContain('发现差异');
+    expect(output).toContain('本次复核未验证命题真伪或证明');
     expect(output).toContain('定义与参数顺序');
     expect(output).toContain(review.issues[0]!.originalFragment);
     expect(output).toContain(review.issues[0]!.leanFragment);

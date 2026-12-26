@@ -123,6 +123,106 @@ body.formalize-page {
 #formalize-draft-result blockquote {
   white-space: pre-wrap;
 }
+.draft-counterexamples {
+  margin: 18px 0;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  line-height: 1.65;
+}
+.draft-counterexamples article {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.draft-counterexamples p,
+.draft-counterexamples details {
+  margin: 8px 0;
+}
+.draft-counterexamples summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+.draft-counterexamples pre {
+  background: var(--gray-50);
+  margin: 10px 0;
+  padding: 12px;
+  font: 13px/1.65 var(--mono);
+}
+#formalize-revised-names,
+#formalize-draft-note {
+  overflow-wrap: anywhere;
+}
+.draft-revision {
+  min-width: 0;
+  margin: 28px 0 0;
+  padding: 0;
+  border: none;
+  overflow-wrap: anywhere;
+}
+.draft-revision legend {
+  font-weight: 600;
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+.draft-revision > .field-note {
+  margin-bottom: 16px;
+}
+.revision-row {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.revision-row .formalize-section-head {
+  align-items: center;
+}
+.revision-reasons {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.revision-reasons summary {
+  color: var(--blue);
+  cursor: pointer;
+}
+.revision-reasons blockquote {
+  border-left: 2px solid var(--line);
+  padding-inline-start: 12px;
+  margin: 12px 0;
+}
+.revision-row strong {
+  font: 600 14px var(--mono);
+}
+.revision-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+.revision-comparison pre,
+.formalize-page .revision-comparison textarea {
+  margin: 6px 0 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  min-height: 0;
+  font: 13px/1.65 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.revision-comparison del {
+  background: #ffe5df;
+  color: #902a1f;
+}
+.revision-comparison ins {
+  background: #d4f6de;
+  color: #125433;
+  font-weight: bold;
+}
+.revision-actions {
+  padding-top: 12px;
+}
 .formalize-examples {
   padding-bottom: 20px;
   border-bottom: 1px solid var(--line);
@@ -395,6 +495,9 @@ body.formalize-page {
 @media (max-width: 900px) {
   .formalize-shell {
     padding: 32px 24px 56px;
+  }
+  .revision-comparison {
+    grid-template-columns: minmax(0, 1fr);
   }
   .formalize-workspace {
     grid-template-columns: 1fr;
