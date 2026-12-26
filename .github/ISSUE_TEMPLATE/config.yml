@@ -4,7 +4,7 @@ contact_links:
     url: https://github.com/HuggingMath/TheoremOS/blob/main/docs/ACCESS.md
     about: 在线内测、模型接入与多文件研究合作说明 / Hosted beta, model connection, and collaboration guide
   - name: 工作台与 CLI 源码 / Workbench & CLI source
-    url: https://github.com/HuggingMath/theorem-os
+    url: https://github.com/HuggingMath/theorem-os-harness
     about: 开源工作台与 CLI 仓库（AGPL-3.0-only）/ Open-source workbench and CLI repository (AGPL-3.0-only)
   - name: 证明复核指引 / Verify a proof
     url: https://github.com/HuggingMath/TheoremOS/blob/main/docs/VERIFY.md
