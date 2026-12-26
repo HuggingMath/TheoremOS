@@ -29,9 +29,13 @@
           <textarea id="formalize-original" rows="9" required spellcheck="false" placeholder="粘贴完整的数学题目，包括假设、定义与需要证明的结论。支持 TeX。" aria-describedby="formalize-original-note"></textarea>
           <p id="formalize-original-note" class="field-note">全文按输入保存，空格与换行不会被改写。请勿在这里填研究指令。</p>
           <div id="formalize-draft-field" hidden>
-            <label for="formalize-draft">已有 Lean 草稿</label>
+            <label for="formalize-draft" id="formalize-draft-label">已有 Lean 草稿</label>
             <textarea id="formalize-draft" rows="9" spellcheck="false" translate="no" aria-describedby="formalize-draft-note"></textarea>
             <p id="formalize-draft-note" class="field-note">粘贴含导入、定义和具名定理的 Lean 源码。证明可用 by sorry 占位。</p>
+          </div>
+          <div id="formalize-revision-tools" class="formalize-actions" hidden>
+            <button type="button" class="text-button" id="formalize-revision-back">返回逐条修订</button>
+            <button type="button" class="text-button" id="formalize-revision-cancel">撤销全部修订</button>
           </div>
           <details id="formalize-settings" open><summary>模型设置</summary><div class="formalize-settings-fields">
           <div class="formalize-options"><label for="formalize-environment">证明环境<select id="formalize-environment"><option value="mathlib">TheoremOS 数学环境</option><option value="standard" hidden>Lean 标准库</option></select></label><label for="formalize-effort">推理强度<select id="formalize-effort"><option value="max">最高</option><option value="high" selected>高</option><option value="low">低</option></select></label></div>
@@ -48,6 +52,7 @@
     <section id="formalize-current" class="formalize-current" hidden aria-labelledby="current-heading">
       <p id="formalize-changed" class="formalize-error" role="status" hidden>原题或证明环境已修改，下面的结果属于之前的输入。请重新生成 Lean 陈述，再核对并继续研究。</p>
       <header class="formalize-section-head"><div><h2 id="current-heading">当前形式化</h2><p id="formalize-progress" role="status"></p></div><div id="formalize-actions" class="formalize-actions"></div></header>
+      <p id="formalize-revised-names" class="field-note" hidden></p>
       <p id="formalize-reason" class="field-note" hidden></p>
       <ol id="formalize-stages" class="formalize-stages" aria-label="解题进度" hidden><li data-stage="formalize">形式化原题</li><li data-stage="review">检查原题一致性</li><li data-stage="research">证明研究与 Lean 验证</li></ol>
       <p id="formalize-research-status" class="field-note" role="status" hidden></p>
@@ -56,6 +61,7 @@
       <details id="formalize-source"><summary>查看保存的原题全文</summary><pre id="formalize-source-text" translate="no"></pre></details>
       <details id="formalize-saved-draft" hidden><summary>查看提交的 Lean 草稿</summary><pre id="formalize-draft-text" translate="no"></pre></details>
       <div id="formalize-draft-result"></div>
+      <div id="formalize-revisions"></div>
       <div id="formalize-review" hidden>
         <p class="formalize-review-note">Lean 编译通过。证明仍需独立验收。</p>
         <div id="formalize-report-toolbar" class="explain-toolbar"></div>
