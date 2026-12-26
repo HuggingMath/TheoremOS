@@ -59,9 +59,10 @@ export function submissionIssues(draft: TaskDraft, apiKey: string, session: WebS
   else if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/.test(model))
     add('model', t('模型名称须以字母或数字开头，只能包含字母、数字及 . _ : / -'));
   const key = apiKey.trim();
-  // The key may stay empty for a provider this account saved one for, or, for an admin, one the server holds.
+  // A saved account key, an admin key or the designated local gateway can supply the credential.
   if (!key) {
     if (
+      session.localGateway !== draft.providerId &&
       !session.account?.savedKeys?.some(item => item.providerId === draft.providerId) &&
       !session.account?.serverKeys?.includes(draft.providerId)
     )

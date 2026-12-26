@@ -531,6 +531,7 @@ async function loadNaturalResearch() {
     problemDraftTarget: () => problemDraftTarget,
     onRestoreProblemDraft: restoreProblemDraft,
     keyRequired: providerId =>
+      state.session?.localGateway !== providerId &&
       !state.session?.account?.serverKeys?.includes(providerId) &&
       !state.session?.account?.savedKeys?.some(key => key.providerId === providerId),
     onNavigate: (id, mode, attached, editedProblem) => {
@@ -2185,7 +2186,7 @@ function providerAddress() {
     providerId = field('provider').value,
     key = element<HTMLInputElement>('#api-key');
   const saved = account?.savedKeys?.find(item => item.providerId === providerId),
-    held = !saved && Boolean(account?.serverKeys?.includes(providerId));
+    held = !saved && (state.session?.localGateway === providerId || Boolean(account?.serverKeys?.includes(providerId)));
   key.required = !saved && !held;
   key.placeholder = saved ? t('已保存 ····{0}，留空即使用', saved.ending) : held ? t('留空使用服务器保存的 Key') : '';
   element('#server-key-note').hidden = !held;
@@ -2215,7 +2216,8 @@ function explainKey(run: WebRun): ExplainKey {
   const account = state.session?.account,
     saved = account?.savedKeys?.find(item => item.providerId === run.providerId);
   if (saved) return { source: 'saved', ending: saved.ending };
-  if (account?.serverKeys?.includes(run.providerId)) return { source: 'server' };
+  if (state.session?.localGateway === run.providerId || account?.serverKeys?.includes(run.providerId))
+    return { source: 'server' };
   return rememberedKey(keyStorage, run.providerId, providerUrl(run.providerId))
     ? { source: 'remembered' }
     : { source: 'none' };

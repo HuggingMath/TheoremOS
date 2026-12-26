@@ -101,6 +101,17 @@ describe('usage estimate and token cap before submission', () => {
     ]);
   });
 
+  it('accepts a blank key only for the provider designated by the local workbench', () => {
+    const gateway = { id: 'sub2api', name: 'Local DeepSeek', baseUrl: 'http://host.docker.internal:8080/v1' };
+    const local = { ...session, providers: [...session.providers, gateway], localGateway: gateway.id };
+    const localDraft = { ...draft, providerId: gateway.id };
+    expect(submissionIssues(localDraft, '', local)).toEqual([]);
+    expect(submissionIssues(draft, '', local).map(issue => issue.field)).toEqual(['api-key']);
+    expect(submissionIssues(localDraft, '', { ...local, localGateway: undefined }).map(issue => issue.field)).toEqual([
+      'api-key',
+    ]);
+  });
+
   it('accepts blank or zero budgets as unlimited and positive caps within the allowed range', () => {
     expect(tokenCap('', 1e8)).toBeUndefined();
     expect(tokenCap('50', 1e8)).toBe(500_000);

@@ -31,7 +31,7 @@ export async function openDiscussion(returnTo: string, changed: () => void) {
             defaultModel: web.defaults.model,
             key: web.account?.savedKeys?.some(item => item.providerId === provider.id)
               ? ('saved' as const)
-              : web.account?.serverKeys?.includes(provider.id)
+              : web.localGateway === provider.id || web.account?.serverKeys?.includes(provider.id)
                 ? ('server' as const)
                 : ('required' as const),
           }));
