@@ -516,7 +516,7 @@
   font-size: 13px;
 }
 .training-task {
-  grid-template-columns: 48px minmax(0, 1fr) 45px 84px;
+  grid-template-columns: 8ch minmax(0, 1fr) 45px 84px;
   border-bottom: 1px solid var(--gray-200);
   padding-block: 12px;
   text-decoration: none;
@@ -584,7 +584,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .training-task {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-columns: 8ch minmax(0, 1fr) auto;
     gap: 4px 10px;
   }
   .training-task span:nth-child(3) {
@@ -809,7 +809,7 @@
 }
 .insights-level {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 7ch;
+  grid-template-columns: 40px minmax(0, 1fr) max-content;
   gap: 12px;
   align-items: center;
   margin-block: 17px;
@@ -817,7 +817,8 @@
 }
 .insights-level > div {
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(5px, 1fr));
+  gap: 2px;
 }
 .insights-legend i,
 .insights-level i {
@@ -825,6 +826,9 @@
   height: 13px;
   background: var(--gray-200);
   border-radius: 2px;
+}
+.insights-level i {
+  height: 6px;
 }
 .insights-legend i {
   width: 11px;
@@ -24143,6 +24147,9 @@ body:has(.trail-comparison[open]) {
 .lesson-name {
   gap: 16px;
   overflow-wrap: anywhere;
+}
+.lesson-name > span {
+  flex-shrink: 0;
 }
 .lesson-name span,
 .lesson-level,

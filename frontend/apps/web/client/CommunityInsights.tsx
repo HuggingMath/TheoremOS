@@ -128,7 +128,6 @@ export function CommunityInsights({ language, insights, problems, showPlan }: Pr
       </section>
     );
   const { tracks, days, levels } = insights;
-  const levelColumns = Math.max(1, ...levels.map(level => level.total));
   const total = tracks.reduce((sum, track) => sum + track.total, 0);
   const due = tracks.reduce((sum, track) => sum + track.due, 0);
   const status = (track: PracticeInsights['tracks'][number]) => {
@@ -221,11 +220,7 @@ export function CommunityInsights({ language, insights, problems, showPlan }: Pr
             return (
               <div class="insights-level" key={level.difficulty} title={label}>
                 <strong>{level.difficulty}</strong>
-                <div
-                  role="img"
-                  aria-label={label}
-                  style={{ gridTemplateColumns: `repeat(${levelColumns}, minmax(0, 1fr))` }}
-                >
+                <div role="img" aria-label={label}>
                   {Array.from({ length: level.total }, (_, index) => (
                     <i
                       key={index}
