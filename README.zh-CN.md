@@ -15,6 +15,7 @@
     <a href="https://github.com/HuggingMath/theorem-os-harness">开源源码</a> ·
     <a href="./docs/VERIFY.zh-CN.md">本地复核</a>
   </p>
+  <p>在 QQ 搜索群号 <strong>1138210859</strong>，加入 TheoremOS 中文交流群，一起讨论 Lean 4 和 AI 辅助证明。</p>
   <p>
     <a href="https://github.com/HuggingMath/TheoremOS"><img alt="GitHub stars" src="https://img.shields.io/github/stars/HuggingMath/TheoremOS?style=flat&amp;labelColor=292524&amp;color=1e3a5f"></a>
     <a href="https://github.com/HuggingMath/TheoremOS/actions/workflows/repository-checks.yml"><img alt="Repository Checks CI" src="https://img.shields.io/github/actions/workflow/status/HuggingMath/TheoremOS/repository-checks.yml?branch=main&amp;style=flat&amp;labelColor=292524&amp;label=CI"></a>

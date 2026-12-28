@@ -15,6 +15,7 @@
     <a href="https://github.com/HuggingMath/theorem-os-harness">Open-Source Code</a> ·
     <a href="./docs/VERIFY.md">Verify Locally</a>
   </p>
+  <p>Discuss Lean 4 and AI-assisted proofs in Chinese. Search QQ for group <strong>1138210859</strong>.</p>
   <p>
     <a href="https://github.com/HuggingMath/TheoremOS"><img alt="GitHub stars" src="https://img.shields.io/github/stars/HuggingMath/TheoremOS?style=flat&amp;labelColor=292524&amp;color=1e3a5f"></a>
     <a href="https://github.com/HuggingMath/TheoremOS/actions/workflows/repository-checks.yml"><img alt="Repository Checks CI" src="https://img.shields.io/github/actions/workflow/status/HuggingMath/TheoremOS/repository-checks.yml?branch=main&amp;style=flat&amp;labelColor=292524&amp;label=CI"></a>
