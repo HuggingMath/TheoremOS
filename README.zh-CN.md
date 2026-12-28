@@ -1,4 +1,4 @@
-<!-- README_SYNC: source=5d09846; updated=2026-12-28 -->
+<!-- README_SYNC: source=77aa88b; updated=2026-12-28 -->
 <div align="center">
   <p>简体中文 · <a href="./README.md" lang="en">English</a></p>
   <picture>
@@ -30,7 +30,7 @@
 
 > [!IMPORTANT]
 > 本仓库托管 **产品官网**、**前端源码** 与 **29 条公开证明档案**。
-> 如需本地运行或扩展开源 **网页工作台、CLI 与 M1–M5 求解模块**（含 IMO 2026 `6/6` 公开记录），请前往并 ⭐ Star **[`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)**（`AGPL-3.0-only`）。
+> 如需本地运行或扩展开源 **网页工作台、CLI 与 Codex 智能体求解运行时**（含 IMO 2026 `6/6` 公开记录），请前往并 ⭐ Star **[`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)**（`AGPL-3.0-only`）。
 
 ---
 
@@ -39,7 +39,7 @@
 - **盲回译把关陈述** — 启动大规模探索前先对照独立盲回译检查 Lean 4 陈述，避免形式化偏题浪费算力。
 - **引理先行拆解** — 先检验候选辅助引理能否推出主定理，再并行补全子证明并汇编为无 `sorry` 终稿。
 - **零信任内核验收** — 每份通过证明均在固定工具链与允许公理范围内对照原题面独立复检。
-- **全过程可追溯与可复现** — 免登录浏览完整研究轨迹、免 API Key 本地独立复核，或在 [`theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness) 替换 M1–M5 策略模块。
+- **全过程可追溯与可复现** — 免登录浏览完整研究轨迹、免 API Key 本地独立复核，或在 [`theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness) 本地运行单智能体与团队证明流程。
 
 ---
 
@@ -77,7 +77,6 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 <details>
 <summary><b>展开查看工作台截图与四步 Lean 独立验收回放</b></summary>
 <br>
-<p><img src="./frontend/published/assets/TheoremOS-cover-v4.png" alt="TheoremOS 协同科研：五个可替换研究模块与四步 Lean 独立核验回放" width="100%"></p>
 <p><img src="./frontend/published/assets/workbench-desktop.png" alt="TheoremOS 工作台界面：题目输入、协同模式与预算设置" width="100%"></p>
 <p><img src="./frontend/published/assets/proof-replay-zh.gif" alt="Lean 4 四步验收回放" width="100%"></p>
 </details>

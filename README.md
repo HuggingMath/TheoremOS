@@ -1,4 +1,4 @@
-<!-- README_SYNC: source=5d09846; updated=2026-12-28 -->
+<!-- README_SYNC: source=77aa88b; updated=2026-12-28 -->
 <div align="center">
   <p>English · <a href="./README.zh-CN.md" lang="zh-CN">简体中文</a></p>
   <picture>
@@ -30,7 +30,7 @@
 
 > [!IMPORTANT]
 > This repository hosts the **product website**, **frontend source**, and **29 archived proof records**.
-> Want to run or extend the open-source **Web Workbench, CLI, or M1–M5 solver** (plus IMO 2026 `6/6` records)? Visit and ⭐ Star **[`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)** (`AGPL-3.0-only`).
+> Want to run or extend the open-source **Web Workbench, CLI, or Codex agent-team solver** (plus IMO 2026 `6/6` records)? Visit and ⭐ Star **[`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)** (`AGPL-3.0-only`).
 
 ---
 
@@ -39,7 +39,7 @@
 - **Blind back-translation** — Catch formalization drift by checking back-translated Lean statements before launching search.
 - **Lemma-first decomposition** — Test whether candidate helper lemmas imply the main theorem early, then prove sub-goals in parallel.
 - **Zero-trust kernel acceptance** — Every accepted proof is checked independently against the original statement, pinned toolchain, and allowed axioms.
-- **Inspectable & reproducible** — Browse full proof trajectories without login, verify locally with zero API keys, or swap M1–M5 strategies in [`theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness).
+- **Inspectable & reproducible** — Browse full proof trajectories without login, verify locally with zero API keys, or run solo and multi-agent workflows locally in [`theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness).
 
 ---
 
@@ -75,9 +75,8 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 - **Run or extend locally** — [`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness) · [Capabilities](./docs/CAPABILITIES.md) · [Proof Reuse](./docs/PROOF-REUSE.md)
 
 <details>
-<summary><b>Preview workbench screenshots &amp; 4-step Lean verification replay</b></summary>
+<summary><b>Preview workbench screenshot &amp; 4-step Lean verification replay</b></summary>
 <br>
-<p><img src="./frontend/published/assets/TheoremOS-cover-v4.png" alt="TheoremOS overview: five replaceable research modules and four-step preset Lean verification replay" width="100%"></p>
 <p><img src="./frontend/published/assets/workbench-desktop-en.png" alt="TheoremOS workbench input, collaborative mode, and budget controls" width="100%"></p>
 <p><img src="./frontend/published/assets/proof-replay-en.gif" alt="Four-step preset Lean verification replay" width="100%"></p>
 </details>
