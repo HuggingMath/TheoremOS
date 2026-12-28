@@ -1,4 +1,4 @@
-<!-- README_SYNC: source=16ba55670be597f22058a32c185727a047f63791; updated=2026-11-24 -->
+<!-- README_SYNC: source=8c510021334ba83093149608d444c4bde1a65349; updated=2026-12-28 -->
 <div align="center">
   <p>English · <a href="./README.zh-CN.md" lang="zh-CN">简体中文</a></p>
   <picture>
@@ -25,7 +25,7 @@
   <p>
     <a href="https://github.com/HuggingMath/TheoremOS"><img alt="GitHub stars" src="https://img.shields.io/github/stars/HuggingMath/TheoremOS?style=flat&amp;labelColor=292524&amp;color=1e3a5f"></a>
     <a href="https://westlakenlp.com/"><img alt="WestlakeNLP Lab" src="https://img.shields.io/badge/Lab-WestlakeNLP-1e3a5f?style=flat&amp;labelColor=292524"></a>
-    <a href="./docs/CHANGELOG.md"><img alt="Research preview v0.1.0-preview.1" src="https://img.shields.io/badge/preview-v0.1.0--preview.1-57534e?style=flat&amp;labelColor=292524"></a>
+    <a href="./docs/CHANGELOG.md"><img alt="Research preview v0.1.0-preview.2" src="https://img.shields.io/badge/preview-v0.1.0--preview.2-57534e?style=flat&amp;labelColor=292524"></a>
     <a href="./docs/VERIFY.md"><img alt="Lean 4.33.0" src="https://img.shields.io/badge/Lean-4.33.0-2f6f56?style=flat&amp;labelColor=292524"></a>
     <a href="https://github.com/HuggingMath/theorem-os-harness"><img alt="Workbench & CLI: AGPL-3.0-only" src="https://img.shields.io/badge/workbench%20%26%20CLI-AGPL--3.0--only-c95633?style=flat&amp;labelColor=292524"></a>
     <a href="./LICENSE"><img alt="Site & Archive License" src="https://img.shields.io/badge/site%20%26%20archive-rights%20reserved-44403c?style=flat&amp;labelColor=292524"></a>
@@ -70,7 +70,7 @@ TheoremOS pairs mathematicians with AI research agents for formal proof construc
 <summary><b>Verify the preset Lean example locally in 3 commands (no Mathlib or API key needed)</b></summary>
 
 ```bash
-git clone https://github.com/HuggingMath/TheoremOS.git && cd TheoremOS
+git clone --depth 1 https://github.com/HuggingMath/TheoremOS.git && cd TheoremOS
 elan toolchain install leanprover/lean4:v4.33.0
 lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 ```
@@ -203,9 +203,9 @@ The frontend source and the harness use `AGPL-3.0-only`. The repository's publis
 @software{liu2026theoremos,
   author  = {Liu, Zhenhao},
   title   = {TheoremOS},
-  version = {0.1.0-preview.1},
+  version = {0.1.0-preview.2},
   year    = {2026},
-  month   = nov,
+  month   = dec,
   note    = {WestlakeNLP, Westlake University},
   url     = {https://theoremos.huggingmath.com/}
 }
@@ -223,7 +223,7 @@ The frontend source and the harness use `AGPL-3.0-only`. The repository's publis
 
 <p align="center">
   <a href="https://github.com/HuggingMath/TheoremOS"><b>⭐ Star TheoremOS</b></a> ·
-  <a href="https://github.com/HuggingMath/theorem-os-harness"><b>⭐ Star theorem-os</b></a> ·
+  <a href="https://github.com/HuggingMath/theorem-os-harness"><b>⭐ Star theorem-os-harness</b></a> ·
   <a href="https://github.com/HuggingMath/TheoremOS/issues/new/choose"><b>Open an Issue</b></a> ·
   <a href="./docs/ACCESS.md"><b>Request Access / Collaborate</b></a>
 </p>

@@ -18,7 +18,7 @@
 **Next**: Follow the [illustrated first-use tutorial](GETTING-STARTED.md), check [capabilities and availability](CAPABILITIES.md), or read the [planar Anderson spectrum case study](CASE-STUDY.md).
 
 ### 2. Core Runtime, CLI & Research Collaboration
-- **Scope of This Repository**: [`HuggingMath/TheoremOS`](https://github.com/HuggingMath/TheoremOS) hosts the public product documentation, website snapshot, and public proof archives (`v0.1.0-preview.1`).
+- **Scope of This Repository**: [`HuggingMath/TheoremOS`](https://github.com/HuggingMath/TheoremOS) hosts the public product documentation, website snapshot, and public proof archives (`v0.1.0-preview.2`).
 - **Workbench & CLI Source**: The workbench, CLI tool, and replaceable strategy modules are published separately at [`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness) under `AGPL-3.0-only`.
 - **Research Collaboration**: Researchers interested in joint multi-file Lean projects, controlled experiments, or WestlakeNLP research collaboration may contact **[liuzhenhao@westlake.edu.cn](mailto:liuzhenhao@westlake.edu.cn)** with a brief description of their research scenario. Requests are discussed case by case.
 
@@ -38,6 +38,6 @@
 **接下来**：查看[首次使用图文教程](GETTING-STARTED.zh-CN.md)、[能力与开放范围](CAPABILITIES.zh-CN.md)，或阅读[平面 Anderson 算子谱研究案例](CASE-STUDY.zh-CN.md)。
 
 ### 2. 核心运行时、CLI 与研究合作
-- **本仓库公开范围**：[`HuggingMath/TheoremOS`](https://github.com/HuggingMath/TheoremOS) 托管公开产品文档、官网快照与公开证明档案（`v0.1.0-preview.1`）。
+- **本仓库公开范围**：[`HuggingMath/TheoremOS`](https://github.com/HuggingMath/TheoremOS) 托管公开产品文档、官网快照与公开证明档案（`v0.1.0-preview.2`）。
 - **工作台与 CLI 源码**：工作台、CLI 工具与可替换研究策略组件源码托管于 [`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)（采用 `AGPL-3.0-only`）。
 - **研究访问与合作联系**：如希望围绕多文件 Lean 工程、受控策略消融或与 WestlakeNLP 开展联合研究，请发送邮件至 **[liuzhenhao@westlake.edu.cn](mailto:liuzhenhao@westlake.edu.cn)** 简要说明研究用途与设想，我们将根据具体课题沟通合作方式。
