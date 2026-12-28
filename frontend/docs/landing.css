@@ -828,6 +828,25 @@ svg.lucide {
   font-size: 16px;
   color: var(--muted);
 }
+.qq-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  font-size: 14px;
+  scroll-margin-top: 96px;
+}
+.qq-group strong {
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+.qq-group button {
+  min-height: 44px;
+  padding: 0 2px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .hero-practice {
   margin-top: 8px;
 }
