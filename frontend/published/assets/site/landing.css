@@ -193,6 +193,7 @@ svg.lucide { width: 20px; height: 20px; flex-shrink: 0; stroke-width: 1.7; }
 .hero-actions .button, .start-section .button { border-radius: 999px; }
 .hero-terms { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .hero-copy > .qq-group {
+  justify-self: center;
   justify-content: center;
   margin-top: -12px;
 }
