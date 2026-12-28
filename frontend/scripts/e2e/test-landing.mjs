@@ -545,8 +545,8 @@ try {
     assert.equal(await page.locator('[role="tabpanel"][id^="stage-"]:visible').count(), 1);
     assert.match(await page.locator('.receipt-status').innerText(), /evaluated_passed/);
   }
-  assert.match(await page.locator('#stage-candidate').textContent(), /0 \+ n = n := by rfl/);
-  assert.match(await page.locator('#stage-repair').textContent(), /by exact Nat.zero_add n/);
+  assert.match(await page.locator('#stage-candidate').textContent(), /inj p q hq/);
+  assert.match(await page.locator('#stage-repair').textContent(), /inj q p hq/);
   await page.locator('#demo-verified').focus();
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#demo-candidate').getAttribute('aria-selected'), 'true');

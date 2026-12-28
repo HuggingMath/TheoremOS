@@ -24,7 +24,7 @@ await fs.access(path.join(root, 'out/web/library.html'));
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-browser-library-trials-'));
 const original =
-  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n + 0 = n := by sorry\nend Research';
+  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n ^ 0 = 1 := by sorry\nend Research';
 const commit = 'a'.repeat(40),
   environmentDigest = getLeanTaskEnvironment('standard').dependencyDigest;
 let workerCalls = 0,
@@ -53,9 +53,9 @@ const runner: WebRunner = {
       {
         id: 'target',
         kind: 'goal',
-        objective: 'Prove the addition identity',
+        objective: 'Prove the power identity',
         theorem: 'Research.target',
-        type: '(n : Nat) : n + 0 = n',
+        type: '(n : Nat) : n ^ 0 = 1',
         group: 'main',
         status: 'working',
         control: 'active',
@@ -75,7 +75,7 @@ const runner: WebRunner = {
         {
           id: 'target',
           kind: 'goal',
-          objective: 'Prove the addition identity',
+          objective: 'Prove the power identity',
           dependsOn: [],
           revision: 1,
           proofPath: 'Main.lean',
@@ -141,13 +141,13 @@ const fixtures = new WebResearchAssets(service.storage, {
     return {
       environment: 'standard',
       environmentDigest: getLeanTaskEnvironment('standard').dependencyDigest,
-      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n + 0 = n', file: 'Submission/Library/Shared.lean' }],
+      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n ^ 0 = 1', file: 'Submission/Library/Shared.lean' }],
       pack: {
         schema: 'theorem-os.library-pack.v1',
         modules: [
           {
             file: 'Submission/Library/Shared.lean',
-            source: 'namespace Shared\ntheorem zero (n : Nat) : n + 0 = n := by simp\nend Shared\n',
+            source: 'namespace Shared\ntheorem zero (n : Nat) : n ^ 0 = 1 := by simp\nend Shared\n',
             origin: { kind: 'run', runId: 'browser-publication', commit, file: 'Main.lean' },
           },
         ],
@@ -169,18 +169,18 @@ async function publish(owner: string, id: string) {
   const asset = fixtures.create(owner, {
     requestId: id,
     type: 'mathematics',
-    name: `Addition ${id}`,
+    name: `Power ${id}`,
     content: {
       source: { kind: 'run', runId: 'browser-publication', commit },
       usage: {
         conditions: 'For $n \\in \\mathbb{N}$.',
-        result: 'Conclude $n + 0 = n$.',
+        result: 'Conclude $n ^ 0 = 1$.',
         examples: [
           {
             id: 'universal',
-            title: 'Quantified addition identity',
+            title: 'Quantified power identity',
             declaration: 'Shared.zero',
-            type: '∀ n : Nat, n + 0 = n',
+            type: '∀ n : Nat, n ^ 0 = 1',
             proof: 'by\n  intro n\n  exact Shared.zero n',
             argumentNotes: 'n is an arbitrary natural number.',
           },
@@ -245,7 +245,7 @@ try {
         effort: 'high',
         environment: 'standard',
         source: original,
-        task: 'Addition trial fixture',
+        task: 'Power trial fixture',
         maxTurns: 1,
         maxRunSeconds: 30,
         workers: 1,
@@ -258,13 +258,13 @@ try {
     assert.equal(run.status, 'completed');
     let project = service.research.projects.create(owner, {
       requestId: 'project',
-      title: 'Addition project',
+      title: 'Power project',
       visibility: 'members',
     });
     project = service.research.projects.addVersion(owner, project.id, {
       requestId: 'statement',
       expectedRevision: project.revision,
-      statement: 'Addition identity',
+      statement: 'Power identity',
       source: original,
       environment: 'standard',
     });
@@ -291,7 +291,7 @@ try {
     await page.goto(`${origin}/library.html?${entry}`);
     await page.locator('[data-library-collection="shared"]').click();
     await page
-      .getByRole('link', { name: new RegExp(`Addition math-${width}`) })
+      .getByRole('link', { name: new RegExp(`Power math-${width}`) })
       .first()
       .click();
     assert.equal(
@@ -565,13 +565,13 @@ try {
     phase = `exact-project-target-${width}-${language}`;
     let secondProject = service.research.projects.create(owner, {
       requestId: 'second-project',
-      title: 'Another addition project',
+      title: 'Another power project',
       visibility: 'members',
     });
     secondProject = service.research.projects.addVersion(owner, secondProject.id, {
       requestId: 'second-statement',
       expectedRevision: secondProject.revision,
-      statement: 'Addition identity',
+      statement: 'Power identity',
       source: original,
       environment: 'standard',
     });
@@ -651,7 +651,7 @@ try {
       await page.locator('#source').inputValue(),
       candidate.payload && 'source' in candidate.payload ? candidate.payload.source : '',
     );
-    await page.getByText(`Addition math-${width} · v1`, { exact: false }).first().waitFor();
+    await page.getByText(`Power math-${width} · v1`, { exact: false }).first().waitFor();
     assert.equal(workerCalls, workersAtPreparation, 'Preparing the reviewed candidate never starts a worker');
     await page.screenshot({ path: path.join(output, `reviewed-new-attempt-${width}-${language}.png`), fullPage: true });
     // Submit the actual composer, preserving the browser's ResearchSelection rather than reconstructing a test-only request.

@@ -148,7 +148,7 @@ try {
     const rates = await page.evaluate(async () => (await (await fetch('/api/research/workspace/rates')).json()).items);
     assert.deepEqual(rates, [{ providerId: 'fixture', model: 'planned-model', currency: 'USD', perMillion: 10 }]);
     phase = `formula-preview-${language}`;
-    const formula = String.raw`Prove $n+0=n$.\n\n$$\sum_{k=1}^{n} k=\frac{n(n+1)}{2}$$`.replaceAll('\\n', '\n');
+    const formula = String.raw`Prove $n^0=1$.\n\n$$\sum_{k=1}^{n} k=\frac{n(n+1)}{2}$$`.replaceAll('\\n', '\n');
     await page.locator('#formalize-original').fill(formula);
     const writeCount = writes.length;
     await page.locator('[data-input-view=preview]').click();

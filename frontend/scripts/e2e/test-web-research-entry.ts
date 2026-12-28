@@ -240,7 +240,7 @@ try {
     return { noLinkedLanguage: true, switchedBothWays: true, draftPreserved: true };
   });
   await scenario('linked-login-locale-switch', 'zh', false, async page => {
-    await page.goto(`${origin}/?entry=statement&template=add-zero&environment=standard&lang=zh`);
+    await page.goto(`${origin}/?entry=statement&template=cantor&environment=standard&lang=zh`);
     await page.locator('#send-code:enabled').waitFor();
     await page.locator('#locale-switch').click();
     await expectLanguage(page, 'en');
@@ -248,7 +248,7 @@ try {
     return { linkedLanguage: true, userCanOverride: true, entryPreserved: true };
   });
   await scenario('linked-workbench-locale-switch', 'zh', true, async page => {
-    await page.goto(`${origin}/?entry=statement&template=add-zero&environment=standard&lang=zh`);
+    await page.goto(`${origin}/?entry=statement&template=cantor&environment=standard&lang=zh`);
     await page.waitForFunction(() => !new URL(location.href).searchParams.has('entry'));
     await page.locator('#formalize-original').waitFor();
     await clickWorkbenchAction(page, '#locale-switch');

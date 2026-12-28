@@ -36,7 +36,7 @@ const assets = new WebResearchAssets(storage, {
   validateMathematics: mathematics.validate,
 });
 try {
-  const source = 'import Lean\n\ntheorem shared_zero (n : Nat) : n + 0 = n := by exact Nat.add_zero n\n';
+  const source = 'import Lean\n\ntheorem shared_zero (n : Nat) : n ^ 0 = 1 := by exact Nat.pow_zero n\n';
   const originalCheck = await runner.check({ environment: 'standard', source }, AbortSignal.timeout(60_000));
   assert.equal(originalCheck.exitCode, 0, originalCheck.output);
   const environmentDigest = getLeanTaskEnvironment('standard').dependencyDigest;
@@ -44,10 +44,10 @@ try {
     {
       name: 'shared_zero',
       file: 'Evidence.lean',
-      type: '(n : Nat) : n + 0 = n',
+      type: '(n : Nat) : n ^ 0 = 1',
       typeKind: 'source-header',
       kind: 'lemma',
-      description: 'Reusable zero-addition lemma',
+      description: 'Reusable power lemma',
       premises: [],
       dependencies: { statement: [], proof: [], tasks: [], coverage: 'recorded' },
       files: { 'Evidence.lean': source },
@@ -66,7 +66,7 @@ try {
   const draft = assets.create('alice-fixture', {
     requestId: 'create-library',
     type: 'mathematics',
-    name: 'Zero addition',
+    name: 'Exponentiation',
     content: { source: { kind: 'knowledge', catalogDigest: catalog.digest, entryIds: [base.entries[0].id] } },
   });
   const publication = await assets.publish('alice-fixture', draft.id, {
@@ -88,7 +88,7 @@ try {
   const consumer =
     'import Lean\n' +
     modules.map(module => `import ${module.module}`).join('\n') +
-    '\n\ntheorem consumer (n : Nat) : n + 0 = n := by exact shared_zero n\n';
+    '\n\ntheorem consumer (n : Nat) : n ^ 0 = 1 := by exact shared_zero n\n';
   const marker = 'THEOREMOS_RESEARCH_REFERENCES:';
   const commands = leanReferenceCommands('consumer', modules, marker, {});
   const checked = await runner.check(

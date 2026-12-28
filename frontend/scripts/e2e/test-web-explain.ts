@@ -92,7 +92,7 @@ units[units.length - 1]!.goals = [
   { snippet: 'omega', before: [goalAfter(helpers.length)], after: [] },
 ];
 const lineCount = proof.replace(/\n$/u, '').split('\n').length;
-const shortProof = 'theorem viewport_target (n : Nat) : n + 0 = n := by\n  simp\n';
+const shortProof = 'theorem viewport_target (n : Nat) : n ^ 0 = 1 := by\n  simp\n';
 const input: WebRunInput = {
   providerId: 'sub2api',
   apiKey: credential,
@@ -140,8 +140,8 @@ const runner: WebRunner = {
                   kind: 'theorem',
                   snippet: shortProof.trim(),
                   steps: [['simp']],
-                  statement: '对任意自然数，右侧加零不改变它的值。',
-                  texts: ['由自然数加法的定义，$n + 0 = n$。'],
+                  statement: '任意自然数的零次幂等于一。',
+                  texts: ['由自然数幂的定义，$n ^ 0 = 1$。'],
                 },
               ],
             }),

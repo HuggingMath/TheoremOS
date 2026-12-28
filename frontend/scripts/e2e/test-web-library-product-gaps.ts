@@ -53,7 +53,7 @@ const service = createWebService(
   runner,
   { sample: null, mailer: forbid },
 );
-const baseSource = 'namespace Shared\ntheorem zero (n : Nat) : n + 0 = n := by simp\nend Shared\n';
+const baseSource = 'namespace Shared\ntheorem zero (n : Nat) : n ^ 0 = 1 := by simp\nend Shared\n';
 let moduleSource = baseSource,
   commit = 'a'.repeat(40);
 const assets = new WebResearchAssets(service.storage, {
@@ -62,7 +62,7 @@ const assets = new WebResearchAssets(service.storage, {
     return {
       environment: 'standard',
       environmentDigest: getLeanTaskEnvironment('standard').dependencyDigest,
-      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n + 0 = n', file: 'Submission/Library/Shared.lean' }],
+      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n ^ 0 = 1', file: 'Submission/Library/Shared.lean' }],
       pack: {
         schema: 'theorem-os.library-pack.v1',
         modules: [
@@ -116,14 +116,14 @@ async function publish(author: string, id: string, version: string) {
   return assets.release(author, id, version);
 }
 const usage = (updated: boolean): ResearchMathUsage => ({
-  conditions: updated ? 'Locate the $n + 0$ subexpression before rewriting.' : 'For $n \\in \\mathbb{N}$.',
-  result: updated ? 'Directly establishes $n + 0 = n$.' : 'Eliminates the right additive identity $0$.',
+  conditions: updated ? 'Locate the $n ^ 0$ subexpression before rewriting.' : 'For $n \\in \\mathbb{N}$.',
+  result: updated ? 'Directly establishes $n ^ 0 = 1$.' : 'Evaluates a power with exponent $0$.',
   examples: [
     {
-      id: 'addition',
-      title: updated ? 'Match the current goal' : 'Call the addition lemma',
+      id: 'power',
+      title: updated ? 'Match the current goal' : 'Call the power lemma',
       declaration: 'Shared.zero',
-      type: updated ? '∀ (n : Nat), n + 0 = n' : '∀ n : Nat, n + 0 = n',
+      type: updated ? '∀ (n : Nat), n ^ 0 = 1' : '∀ n : Nat, n ^ 0 = 1',
       proof: updated ? 'by\n  intro n\n  simpa using (Shared.zero n)' : 'by\n  intro n\n  exact Shared.zero n',
       argumentNotes: updated
         ? 'Choose `n`, then pass `Shared.zero n` to `simpa using`.'
@@ -164,7 +164,7 @@ try {
     const asset = assets.create(author, {
       requestId: `create-${suffix}`,
       type: 'mathematics',
-      name: 'Addition usage',
+      name: 'Power usage',
       content: { source, usage: usage(false) },
     });
     const v1 = await publish(author, asset.id, 'v1'),

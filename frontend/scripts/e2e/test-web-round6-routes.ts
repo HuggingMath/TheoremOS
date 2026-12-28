@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { Browser } from 'playwright';
 import { createWebService } from '../../apps/web/server';
 import { readWebConfig } from '../../apps/web/config';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { localeStorageKey } from '../../apps/web/i18n';
 import { freePort, startBrowser, settled } from './web-scenario';
 import { openTab, revealRouteControls } from './web-ui-controls';
@@ -36,7 +36,7 @@ const service = createWebService(
       throw new Error('Evidence browsing must not start a runner.');
     },
   },
-  { sample: loadWebSample() },
+  { sample: loadCooperativeSample() },
 );
 const checks: object[] = [],
   errors: string[] = [],
@@ -94,7 +94,7 @@ try {
         await map.locator('[data-solution-open]').click();
         const viewer = page.locator('#trajectory-viewer[open]');
         await viewer.waitFor();
-        await viewer.getByText('theorem add_zero', { exact: false }).first().waitFor();
+        await viewer.getByText('theorem pow_zero', { exact: false }).first().waitFor();
         await settled(page);
         assert.equal(
           await map.getAttribute('data-solution-expanded'),
@@ -126,7 +126,7 @@ try {
         });
         assert.ok(visible.closeReachable, `Close is on screen and receives pointer input: ${JSON.stringify(visible)}`);
         assert.ok(visible.readableHeight > 80, 'The code reader is immediately on screen.');
-        assert.match(visible.source!, /theorem add_zero.*by rfl/u);
+        assert.match(visible.source!, /theorem pow_zero.*by rfl/u);
         assert.equal(visible.modal, visible.hostWidth < 940, 'Keep the normal split/modal reader behavior.');
         await page.screenshot({ path: path.join(output, `${current}.png`) });
         await viewer.getByRole('button', { name: '关闭', exact: true }).click();

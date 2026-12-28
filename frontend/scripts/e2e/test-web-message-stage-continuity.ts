@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { createWebService } from '../../apps/web/server';
 import { readWebConfig } from '../../apps/web/config';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { mathDigest } from '../../src/math/mathRuntimeIo';
 import type { WebRunner } from '../../apps/web/runner';
 import type {
@@ -25,7 +25,7 @@ const root = path.resolve(import.meta.dirname, '../..'),
   output = path.join(root, 'out/product-continuity/message-stage');
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-message-stage-'));
-const sample = loadWebSample()!,
+const sample = loadCooperativeSample(),
   port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 let prohibited = 0;

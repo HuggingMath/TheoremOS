@@ -77,7 +77,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     phase = `${language}-unlimited-normal-control`;
     await page.goto(`${origin}/?lang=${language}`);
-    const original = 'For every natural number n, prove that n + 0 = n.';
+    const original = 'For every natural number n, prove that n ^ 0 = 1.';
     await page.locator('#formalize-original').fill(original);
     await page.locator('#formalize-settings > summary').click();
     await page.locator('#formalize-model').fill('fixture-model');

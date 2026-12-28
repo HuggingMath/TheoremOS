@@ -6,7 +6,7 @@ import { customDomain, pagesOrigin, siteRepository } from '../docs/web/site';
 import type { ArchiveCatalog } from '../docs/web/types';
 import { archiveAssetVersions, archiveCounts, buildArchive, versionArchivePage } from './site-archive';
 import { researchReplay } from '../docs/web/presentation';
-import { LOCAL_EXAMPLE_FAILED_PROOF, LOCAL_EXAMPLE_PROOF } from '../src/math/localExample';
+import { failedCandidate, repairedCandidate } from './mathematics/proofReplay';
 
 /** Return from a proof to the workbench or the solution list in HuggingMath. */
 export function classicsNavigation(english: boolean, workbench: string) {
@@ -120,7 +120,7 @@ if (themeToggle) {
       )
       .replace(
         '<!-- research-replay -->',
-        researchReplay(LOCAL_EXAMPLE_FAILED_PROOF, LOCAL_EXAMPLE_PROOF, replay, locale, 'archive'),
+        researchReplay(failedCandidate, repairedCandidate, replay, locale, 'archive'),
       )
       .replace('<body>', `<body class="shared-classics" data-workbench-root="${workbench}">`)
       .replaceAll('href="index.html"', `href="${workbench}"`)

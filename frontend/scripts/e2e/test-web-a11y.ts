@@ -7,6 +7,7 @@ import type { Page } from 'playwright';
 import { readWebConfig } from '../../apps/web/config';
 import { localeStorageKey } from '../../apps/web/i18n';
 import { createWebService } from '../../apps/web/server';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import type { WebRunner } from '../../apps/web/runner';
 import { audit, tabStops } from './web-a11y';
 import { contrastProblems } from './web-contrast';
@@ -44,6 +45,7 @@ const service = createWebService(
     THEOREMOS_WEB_STATIC_ROOT: path.join(root, 'out/web'),
   }),
   runner,
+  { sample: loadCooperativeSample() },
 );
 const mark = (check: string) => console.log(`PASS ${check}`);
 const clean = async (page: Page, where: string, scope?: string) =>

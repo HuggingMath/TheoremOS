@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { createWebService } from '../../apps/web/server';
 import { readWebConfig } from '../../apps/web/config';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { mathDigest } from '../../src/math/mathRuntimeIo';
 import { localeStorageKey } from '../../apps/web/i18n';
 import type { WebRunner } from '../../apps/web/runner';
@@ -18,7 +18,7 @@ const root = path.resolve(import.meta.dirname, '../..'),
   output = path.join(root, 'out/product-continuity/research-depth/budget-history');
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-depth-ui-'));
-const sample = loadWebSample()!,
+const sample = loadCooperativeSample(),
   port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 let fixtureRuns = 0,
@@ -39,10 +39,10 @@ const runner: WebRunner = {
       observation.guidance = [];
       const task = observation.inspection.tasks[0];
       task.version = `depth-task-${sequence}`;
-      task.informalStatement = 'For every natural number $n$, $n+0=n$.';
+      task.informalStatement = 'For every natural number $n$, $n^0=1$.';
       task.informalProof =
         sequence === 1
-          ? 'archived-depth-marker: unfold $n+0$ to obtain $n$; then use reflexivity.'
+          ? 'archived-depth-marker: unfold $n^0$ to obtain $1$; then use reflexivity.'
           : 'current-depth-marker: use the preceding reduction and close the equality.';
       task.proof.commit = String(sequence).repeat(40);
       const source = `theorem depth_${sequence} : True := by trivial`;

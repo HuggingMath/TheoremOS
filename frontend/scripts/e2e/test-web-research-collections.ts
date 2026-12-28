@@ -59,13 +59,13 @@ const fixtures = new WebResearchAssets(service.storage, {
     return {
       environment: 'standard',
       environmentDigest: getLeanTaskEnvironment('standard').dependencyDigest,
-      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n + 0 = n', file: 'Submission/Library/Shared.lean' }],
+      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n ^ 0 = 1', file: 'Submission/Library/Shared.lean' }],
       pack: {
         schema: 'theorem-os.library-pack.v1',
         modules: [
           {
             file: 'Submission/Library/Shared.lean',
-            source: 'namespace Shared\ntheorem zero (n : Nat) : n + 0 = n := by simp\nend Shared\n',
+            source: 'namespace Shared\ntheorem zero (n : Nat) : n ^ 0 = 1 := by simp\nend Shared\n',
             origin: { kind: 'run', runId: 'browser-fixture', commit: 'a'.repeat(40), file: 'Main.lean' },
           },
         ],
@@ -159,17 +159,17 @@ try {
     const math = fixtures.create(owner, {
       requestId: `math-${width}`,
       type: 'mathematics',
-      name: `自然数加法 ${width}`,
+      name: `自然数幂运算 ${width}`,
       content: { source: { kind: 'run', runId: 'browser-fixture', commit: 'a'.repeat(40) } },
     });
-    const mathRelease = await publish(owner, math.id, 'v1', '可复用的加法引理');
+    const mathRelease = await publish(owner, math.id, 'v1', '可复用的幂运算引理');
     await page.goto(`${origin}/library.html?entry=${skill.id}&version=v1`);
     await page.getByRole('button', { name: '关注新版本', exact: true }).click();
     await page.getByRole('button', { name: '已关注新版本', exact: true }).waitFor();
 
     const bookmark = page.locator('[data-bookmark-control]');
     await bookmark.locator('summary').click();
-    await bookmark.getByRole('textbox', { name: '资料夹名称', exact: true }).fill(`加法研究资料 ${width}`);
+    await bookmark.getByRole('textbox', { name: '资料夹名称', exact: true }).fill(`幂运算研究资料 ${width}`);
     await bookmark.getByRole('textbox', { name: '私人备注（可选）', exact: true }).fill('先核对前提，再采用这个方法');
     let uncertain = true;
     const attempts: Record<string, unknown>[] = [];
@@ -323,7 +323,7 @@ try {
     const body = prepared.body;
     assert.deepEqual(body.item.refs, [{ assetId: math.id, version: 'v1', digest: mathRelease.digest }]);
     await page.waitForURL(url => url.pathname === '/' && url.searchParams.get('researchAsset') === math.id);
-    await page.locator('.composer-research-selection').getByText(`自然数加法 ${width} · v1`, { exact: true }).waitFor();
+    await page.locator('.composer-research-selection').getByText(`自然数幂运算 ${width} · v1`, { exact: true }).waitFor();
     const selected = await page.evaluate(() =>
       JSON.parse(sessionStorage.getItem('theoremos.research.selection') ?? '[]'),
     );

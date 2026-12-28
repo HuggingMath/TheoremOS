@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadWebSample, webSampleResponse, type WebSampleFile } from '../apps/web/sample';
+import { webSampleResponse, type WebSampleFile } from '../apps/web/sample';
+import { loadCooperativeSample } from './helpers/cooperativeSample';
 import { WebStorage } from '../apps/web/storage';
 import type { WebEvent, WebRun } from '../apps/web/shared';
 import {
@@ -25,7 +26,7 @@ import {
 import { withFailedAttempt } from '../scripts/e2e/web-trajectory-fixture';
 import { translateWebProgress } from '../apps/web/progress';
 
-const sample = loadWebSample()!;
+const sample = loadCooperativeSample();
 const first = (index = recordedTrajectory(sample.events, sample.observations)) =>
   trajectoryPage(index, { after: 0, since: 0 });
 const steps = (file: WebSampleFile, status = file.run.status) =>
@@ -49,7 +50,7 @@ describe('web trajectory index', () => {
     );
     expect(page.context).toEqual({
       workers: expect.arrayContaining([{ id: 'engineer', role: 'engineer' }]),
-      targets: ['Tutorial.add_zero', 'Tutorial.zero_add'],
+      targets: ['Tutorial.pow_zero', 'Tutorial.one_pow'],
     });
     const zero = page.versions.filter(version => version.taskId === 'goal_2');
     expect(zero.length).toBeGreaterThan(0);
@@ -188,7 +189,7 @@ describe('web trajectory index', () => {
       { task: 'goal_1', commit: '../x' },
     ])
       expect(trajectoryVersionQuery(new URLSearchParams(params))).toBeUndefined();
-    expect(checkHeadline({ stdoutPreview: 'noise\nSubmission.lean:4:44: error: unsolved goals\n⊢ 0 + n = n' })).toBe(
+    expect(checkHeadline({ stdoutPreview: 'noise\nSubmission.lean:4:44: error: unsolved goals\n⊢ 1 ^ n = 1' })).toBe(
       'unsolved goals',
     );
     expect(checkHeadline({ stdoutPreview: 'a.lean:1:2: error: The rfl tactic failed. Possible reasons:\n- …' })).toBe(
@@ -274,8 +275,8 @@ describe('web trajectory steps', () => {
     expect(stepTasks(list[1]!)).toEqual(['goal_1', 'goal_2']);
     expect(trajectoryTaskNames(mergeTrajectory(emptyTrajectory(), first()))).toEqual(
       new Map([
-        ['goal_1', 'add_zero'],
-        ['goal_2', 'zero_add'],
+        ['goal_1', 'pow_zero'],
+        ['goal_2', 'one_pow'],
       ]),
     );
     // The host's fixed proof note repeats the Lean outcome, so no attempt quotes it.
@@ -289,8 +290,8 @@ describe('web trajectory steps', () => {
       ),
     ).toEqual(
       new Map([
-        ['goal_1', 'add_zero'],
-        ['goal_2', 'zero_add'],
+        ['goal_1', 'pow_zero'],
+        ['goal_2', 'one_pow'],
       ]),
     );
   });
@@ -322,7 +323,7 @@ describe('web trajectory steps', () => {
             passed: false,
             originalProblemPassed: false,
             headline: 'Failure in the second target',
-            theorems: ['Tutorial.zero_add'],
+            theorems: ['Tutorial.one_pow'],
           },
         },
       },

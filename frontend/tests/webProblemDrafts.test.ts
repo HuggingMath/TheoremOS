@@ -27,7 +27,7 @@ const alice = 'account:alice@example.org',
   bob = 'account:bob@example.org';
 const natural: ProblemDraftValue = {
   mode: 'natural',
-  text: '  设 $n\\in\\mathbb{N}$。\n证明 $n+0=n$。\n',
+  text: '  设 $n\\in\\mathbb{N}$。\n证明 $n^0=1$。\n',
   settings: {
     providerId: 'fixture',
     model: 'draft-model',
@@ -44,7 +44,7 @@ const lean: TaskDraft = {
   model: 'lean-model',
   environment: 'mathlib',
   effort: 'max',
-  source: 'import Mathlib\n\ntheorem draft (n : ℕ) : n + 0 = n := by\n  sorry\n',
+  source: 'import Mathlib\n\ntheorem draft (n : ℕ) : n ^ 0 = 1 := by\n  sorry\n',
   task: '用归纳法，并保留未完成的推导。',
   maxTurns: '7',
   maxRunSeconds: '900',
@@ -78,7 +78,7 @@ const input = (draftKey: string, value: ProblemDraftValue = natural, requestId =
   value,
   requestId,
   expectedRevision,
-  summary: '未完成的加法证明',
+  summary: '未完成的幂运算证明',
   deviceId: 'desktop',
   deviceName: 'Desktop',
   clientUpdatedAt: '2026-11-10T12:00:00.000Z',

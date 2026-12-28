@@ -25,7 +25,7 @@ const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-library-pers
   port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 const original =
-  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n + 0 = n := by sorry\nend Research';
+  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n ^ 0 = 1 := by sorry\nend Research';
 const commit = 'a'.repeat(40),
   environmentDigest = getLeanTaskEnvironment('standard').dependencyDigest;
 let workers = 0,
@@ -48,9 +48,9 @@ const runner: WebRunner = {
       {
         id: 'target',
         kind: 'goal',
-        objective: 'Prove addition',
+        objective: 'Prove power',
         theorem: 'Research.target',
-        type: '(n : Nat) : n + 0 = n',
+        type: '(n : Nat) : n ^ 0 = 1',
         group: 'main',
         status: 'working',
         control: 'active',
@@ -70,7 +70,7 @@ const runner: WebRunner = {
         {
           id: 'target',
           kind: 'goal',
-          objective: 'Prove addition',
+          objective: 'Prove power',
           dependsOn: [],
           revision: 1,
           proofPath: 'Main.lean',
@@ -136,13 +136,13 @@ const assets = new WebResearchAssets(service.storage, {
     return {
       environment: 'standard',
       environmentDigest: getLeanTaskEnvironment('standard').dependencyDigest,
-      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n + 0 = n', file: 'Submission/Library/Shared.lean' }],
+      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n ^ 0 = 1', file: 'Submission/Library/Shared.lean' }],
       pack: {
         schema: 'theorem-os.library-pack.v1',
         modules: [
           {
             file: 'Submission/Library/Shared.lean',
-            source: 'namespace Shared\ntheorem zero (n : Nat) : n + 0 = n := by simp\nend Shared\n',
+            source: 'namespace Shared\ntheorem zero (n : Nat) : n ^ 0 = 1 := by simp\nend Shared\n',
             origin: { kind: 'run', runId: 'fixed-browser-library', commit, file: 'Main.lean' },
           },
         ],
@@ -204,7 +204,7 @@ try {
           effort: 'high',
           environment: 'standard',
           source,
-          task: `Personal addition attempt ${index + 1}`,
+          task: `Personal power attempt ${index + 1}`,
           maxTurns: 1,
           maxRunSeconds: 60,
           workers: 1,
@@ -243,7 +243,7 @@ try {
       project = service.research.projects.addVersion(owner, project.id, {
         requestId: `version-${run!.id}`,
         expectedRevision: project.revision,
-        statement: 'Addition identity',
+        statement: 'Power identity',
         source: run!.source,
         environment: 'standard',
       });
@@ -295,7 +295,7 @@ try {
     const asset = assets.create(owner, {
       requestId: `library-${language}`,
       type: 'mathematics',
-      name: 'Fixed addition library',
+      name: 'Fixed power library',
       content: { source: { kind: 'run', runId: 'fixed-browser-library', commit } },
     });
     const preview = await assets.preview(owner, asset.id),

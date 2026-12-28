@@ -111,7 +111,7 @@ function processFixture(patch: Partial<SolveProcess> = {}): SolveProcess {
 function formalizationFixture(patch: Partial<WebFormalization> = {}): WebFormalization {
   return {
     id: 'formal-1',
-    original: 'Every natural number is unchanged by adding zero.',
+    original: 'Every natural number raised to the zeroth power equals one.',
     environment: 'mathlib',
     model: 'fixture',
     effort: 'high',
@@ -562,7 +562,7 @@ describe('proof map model', () => {
 
 describe('goal equivalence bridge', () => {
   const source =
-    'import Mathlib\n-- A fixed target\ntheorem Fixture.main\n    (n : Nat) : n + 0 = n := by\n  simp\n\nlemma support : True := by trivial';
+    'import Mathlib\n-- A fixed target\ntheorem Fixture.main\n    (n : Nat) : n ^ 0 = 1 := by\n  simp\n\nlemma support : True := by trivial';
 
   it('extracts reviewed original and formal goals, retaining signatures rather than tactics', () => {
     const formalization = {
@@ -578,7 +578,7 @@ describe('goal equivalence bridge', () => {
       bridgeTone: 'done',
       bridgeLabel: 'Problem ⇔ Lean statement checked',
     });
-    expect(model.goalBridge!.formalTarget).toContain('theorem Fixture.main\n(n : Nat) : n + 0 = n');
+    expect(model.goalBridge!.formalTarget).toContain('theorem Fixture.main\n(n : Nat) : n ^ 0 = 1');
     expect(model.goalBridge!.formalTarget).toContain('lemma support : True');
     expect(model.goalBridge!.formalTarget).not.toMatch(/import|simp|trivial|:=/u);
   });

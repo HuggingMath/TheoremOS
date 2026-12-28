@@ -16,7 +16,8 @@ import {
   type TrajectoryPlan,
   type TrajectoryPlanItem,
 } from '../apps/web/trajectory';
-import { loadWebSample, type WebSampleFile } from '../apps/web/sample';
+import { type WebSampleFile } from '../apps/web/sample';
+import { loadCooperativeSample } from './helpers/cooperativeSample';
 import { withFailedAttempt } from '../scripts/e2e/web-trajectory-fixture';
 
 const epoch = Date.UTC(2026, 9, 1);
@@ -107,7 +108,7 @@ function project(
     steps,
   };
 }
-function sampleProject(file: WebSampleFile = loadWebSample()!) {
+function sampleProject(file: WebSampleFile = loadCooperativeSample()) {
   const data = mergeTrajectory(
     emptyTrajectory(),
     trajectoryPage(recordedTrajectory(file.events, file.observations), { after: 0, since: 0 }),
@@ -129,12 +130,12 @@ describe('research roadmap', () => {
   it('projects the sample as assignments, the current planned dependency, integration, review and independent acceptance', () => {
     const { roadmap, steps } = sampleProject();
     expect(roadmap.nodes.find(node => node.id === 'task:goal_1')).toMatchObject({
-      title: 'add_zero',
+      title: 'pow_zero',
       status: 'passed',
       workerId: 'engineer',
     });
     expect(roadmap.nodes.find(node => node.id === 'task:goal_2')).toMatchObject({
-      title: 'zero_add',
+      title: 'one_pow',
       status: 'passed',
       workerId: 'engineer',
     });
@@ -290,15 +291,15 @@ describe('research roadmap', () => {
 
   it('keeps the objective once when the recorded informal statement repeats it and retains the guidance text verbatim', () => {
     const data = emptyTrajectory();
-    const objective = 'Prove\n  n + 0 = n.';
+    const objective = 'Prove\n  n ^ 0 = 1.';
     const taskDetails: NonNullable<ResearchRoadmapInput['taskDetails']> = [
       {
         id: 'a',
         kind: 'goal',
-        theorem: 'Tutorial.add_zero',
+        theorem: 'Tutorial.pow_zero',
         objective,
-        informalStatement: '  Prove n + 0 = n. ',
-        type: '(n : Nat) : n + 0 = n',
+        informalStatement: '  Prove n ^ 0 = 1. ',
+        type: '(n : Nat) : n ^ 0 = 1',
       },
     ];
     data.plans.set(1, plan(1, [item('a')]));
@@ -317,7 +318,7 @@ describe('research roadmap', () => {
   });
 
   it('retains failure, retry and their original detail indexes while reused checks add no new attempt', () => {
-    const { roadmap, steps } = sampleProject(withFailedAttempt(loadWebSample()!));
+    const { roadmap, steps } = sampleProject(withFailedAttempt(loadCooperativeSample()));
     const node = roadmap.nodes.find(entry => entry.id === 'task:goal_2')!;
     const source = steps.flatMap((step, index) =>
       step.kind === 'attempt' && step.taskId === 'goal_2' && !step.reused

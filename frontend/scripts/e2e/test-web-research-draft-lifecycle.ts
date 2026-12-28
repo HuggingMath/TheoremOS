@@ -8,7 +8,7 @@ import type { BrowserContext, Locator, Page } from 'playwright';
 import { WebStorage } from '../../apps/web/storage';
 import { readWebConfig } from '../../apps/web/config';
 import { createWebService } from '../../apps/web/server';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { mathDigest } from '../../src/math/mathRuntimeIo';
 import type { WebRunner } from '../../apps/web/runner';
 import { freePort, preferFullCollaboration, startBrowser } from './web-scenario';
@@ -21,7 +21,7 @@ await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-input-drafts-'));
 const port = await freePort(),
   origin = `http://127.0.0.1:${port}`,
-  sample = loadWebSample()!;
+  sample = loadCooperativeSample();
 const config = readWebConfig({
   THEOREMOS_WEB_PORT: String(port),
   THEOREMOS_WEB_PUBLIC_URL: origin,

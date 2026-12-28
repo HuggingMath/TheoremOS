@@ -293,7 +293,7 @@ try {
       deliveryStatus: 'advisory',
       kind: 'mathlib',
       reference: 'Mathlib fixture <img src=x onerror=alert(1)>',
-      locator: 'Nat.add_zero',
+      locator: 'Nat.pow_zero',
       assumptions: ['n : ℕ'],
       adaptation: 'Apply a fixed recurrence at the original consumer.',
       consumer,
@@ -308,7 +308,7 @@ try {
       id: 'fixture-bridge',
       objective: 'Bridge the recurrence',
       theorem: 'Fixture.bridge',
-      type: '∀ n : ℕ, n + 0 = n',
+      type: '∀ n : ℕ, n ^ 0 = 1',
       dependencies: [],
     },
   ];
@@ -372,10 +372,10 @@ try {
       return prose.textContent ?? '';
     });
     for (const fact of [
-      'Nat.add_zero',
+      'Nat.pow_zero',
       'Fixture.bridge',
       'fixture-original-goal',
-      '∀ n : ℕ, n + 0 = n',
+      '∀ n : ℕ, n ^ 0 = 1',
       '局部表达式检查通过',
       '已安装: FixtureBridge',
       'fixture-engineer',

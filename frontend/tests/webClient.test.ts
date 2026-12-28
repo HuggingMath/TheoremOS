@@ -6,7 +6,7 @@ import type { WebRun } from '../apps/web/shared';
 function run(id: string, overrides: Partial<WebRun> = {}): WebRun {
   return {
     id,
-    title: 'Natural-number addition',
+    title: 'Natural-number power',
     task: 'Prove the original theorem',
     status: 'completed',
     phase: 'incomplete',
@@ -113,7 +113,7 @@ describe('web research history filtering', () => {
     expect(filtered.map(run => run.id)).toEqual(['third', 'first', 'second']);
     expect(filtered).not.toBe(runs);
     expect(filtered[0]).toBe(runs[0]);
-    expect(filterRuns(runs, 'addition theorem', 'unproved')).toEqual(runs);
+    expect(filterRuns(runs, 'power theorem', 'unproved')).toEqual(runs);
     expect(runs.map(run => run.id)).toEqual(['third', 'first', 'second']);
   });
 
@@ -137,7 +137,7 @@ describe('web research history filtering', () => {
 
   it('lists the runs continued from a run, oldest first, and only those', () => {
     const from = (runId: string, createdAt: string) => ({
-      continueFrom: { runId, taskId: 'goal_2', commit: 'abc', label: 'zero_add · 第 2 次' },
+      continueFrom: { runId, taskId: 'goal_2', commit: 'abc', label: 'one_pow · 第 2 次' },
       createdAt,
     });
     const runs = [

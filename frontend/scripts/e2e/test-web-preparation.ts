@@ -107,7 +107,7 @@ async function open(h: Harness) {
   await showChat(h.page);
   await ready(h.page);
   await h.page.locator('#environment').selectOption('mathlib');
-  await h.page.locator('#template').selectOption('addition');
+  await h.page.locator('#template').selectOption('cantor');
   await h.page.locator('#submission-readiness[data-state="missing"]').waitFor();
 }
 async function readiness(page: Page, state: string) {
@@ -1034,7 +1034,7 @@ try {
   await scenario('Confirmed imports open the API Key field without a delayed focus override', async h => {
     const { page } = h;
     await open(h);
-    const template = webTemplates.find(template => template.id === 'addition')!;
+    const template = webTemplates.find(template => template.id === 'cantor')!;
     const draft = {
       providerId: 'openai',
       model: 'fixture-import-model',

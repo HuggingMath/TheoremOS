@@ -109,20 +109,20 @@ try {
       await page.screenshot({ path: path.join(output, `${label}-plan.png`), fullPage: true });
       await page.locator('[data-practice-approve]').focus();
       await page.keyboard.press('Enter');
-      await page.waitForSelector('[data-practice-panel=right]');
+      await page.waitForSelector('[data-practice-panel=diagonal]');
       await page.locator('[data-practice-next]').click();
       await page.locator('[value=drop-goal][name=practice-guidance]').check();
       await page.locator('#practice-guidance-note').fill('This should preserve the original problem.');
       await page.locator('[data-practice-send-guidance]').click();
       await page.waitForSelector('[data-practice-guidance=declined]');
       assert.equal(await page.locator('[data-practice-node=evidence]').isDisabled(), true);
-      await page.locator('[value=use-lemma][name=practice-guidance]').check();
-      await page.locator('#practice-guidance-note').fill('Use the standard-library lemma.');
+      await page.locator('[value=swap-arguments][name=practice-guidance]').check();
+      await page.locator('#practice-guidance-note').fill('Swap the arguments.');
       await page.locator('[data-practice-send-guidance]').click();
       await page.waitForSelector('[data-practice-guidance=accepted]');
       assert.equal(await page.locator('[data-practice-guidance=declined]').count(), 1);
       assert.equal(await page.locator('[data-practice-node=evidence]').isDisabled(), false);
-      assert.match(await page.locator('.practice-source code').innerText(), /exact Nat.zero_add n/u);
+      assert.match(await page.locator('.practice-source code').innerText(), /inj q p hq/u);
       await checkWidth();
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({ path: path.join(output, `${label}-guidance.png`), fullPage: true });
@@ -151,7 +151,7 @@ try {
       await page.locator('[value=direct][name=practice-route]').check();
       await page.locator('[data-practice-save-plan]').click();
       await page.waitForSelector('[data-practice-revision="3"]');
-      assert.equal(await page.locator('[data-practice-node=right]').isDisabled(), true);
+      assert.equal(await page.locator('[data-practice-node=diagonal]').isDisabled(), true);
       assert.equal(await page.locator('[data-practice-node=evidence]').isDisabled(), true);
       const current = JSON.parse(await page.evaluate(key => localStorage.getItem(key)!, practiceStorageKey));
       assert.equal(current.approvedRevision, null);
@@ -159,7 +159,7 @@ try {
       assert.equal(current.guidance.length, 2);
       await page.locator('[data-practice-reset]').click();
       await page.waitForSelector('[data-practice-revision="1"]');
-      assert.equal(await page.locator('[data-practice-node=right]').isDisabled(), true);
+      assert.equal(await page.locator('[data-practice-node=diagonal]').isDisabled(), true);
       results.push({
         language,
         width,

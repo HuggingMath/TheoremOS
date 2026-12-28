@@ -284,10 +284,10 @@ try {
   });
   await visit(admin, 'zh', 1440, '#join', 'admin', async page => {
     await page.locator('.community-publish').waitFor();
-    await page.getByLabel('标题').fill('Zero is a right identity');
-    await page.getByLabel('目标命题（Goal : Prop 的右边）').fill('∀ n : Nat, n + 0 = n');
+    await page.getByLabel('标题').fill('The zeroth power');
+    await page.getByLabel('目标命题（Goal : Prop 的右边）').fill('∀ n : Nat, n ^ 0 = 1');
     await page.getByRole('button', { name: '编译并发布' }).click();
-    await page.getByRole('heading', { name: 'Zero is a right identity' }).waitFor({ timeout: 20_000 });
+    await page.getByRole('heading', { name: 'The zeroth power' }).waitFor({ timeout: 20_000 });
     assert.equal(new URL(page.url()).hash, '#task-T4');
   });
   for (const language of ['zh', 'en']) {

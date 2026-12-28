@@ -39,20 +39,20 @@ const service = createWebService(
     },
   },
 );
-const original = '  For every natural number n, prove $n + 0 = n$.\n\nKeep this exact text.  ';
+const original = '  For every natural number n, prove $n ≤ n ^ 2$.\n\nKeep this exact text.  ';
 const report: WebFormalizationReport = {
   schema: 'theorem-os.web-formalization-report.v1',
-  problemId: 'addition',
+  problemId: 'square_bound',
   original,
-  statement: 'theorem addition (n : Nat) : n + 0 = n := by\n  sorry\n',
+  statement: 'theorem square_bound (n : Nat) : n ≤ n ^ 2 := by\n  sorry\n',
   environment: 'standard',
   toolchain: 'leanprover/lean4:v4.19.0',
   mathlibRevision: null,
-  targets: [{ name: 'addition', lines: { start: 1, end: 2 } }],
+  targets: [{ name: 'square_bound', lines: { start: 1, end: 2 } }],
   correspondences: [],
   coverage: [],
   backtranslation: {
-    mathematics: 'For each natural number n, adding zero leaves n unchanged.',
+    mathematics: 'Every natural number is at most its square.',
     assumptions: [],
     definitions: [],
     targets: [],
@@ -215,7 +215,7 @@ try {
     await page.locator('.research-examples').waitFor();
     assert.equal(await page.locator('body').getAttribute('data-view'), 'draft');
     assert.equal(await page.locator('.research-example').count(), researchExamples.length);
-    const selected = researchExamples.find(example => example.id === 'add-zero')!;
+    const selected = researchExamples.find(example => example.id === 'cantor')!;
     assert.equal(
       await page.locator('.research-example [data-chat-template]').first().getAttribute('data-chat-template'),
       selected.id,

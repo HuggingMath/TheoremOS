@@ -30,7 +30,7 @@ const port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 const credential = 'sk-disposable-round2-workbench';
 const original = '对任意自然数 n，证明 n + 1 = 1 + n。';
-const edited = '  对任意自然数 n，证明 n + 0 = n。\n\n保留我的修改。  ';
+const edited = '  对任意自然数 n，证明 n ^ 0 = 1。\n\n保留我的修改。  ';
 const formalizationCalls: string[] = [];
 let fakeRunCalls = 0;
 const runner: WebRunner = {

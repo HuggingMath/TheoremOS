@@ -434,21 +434,21 @@ try {
     await dismiss(page);
     const defaults = await snapshot(page);
     await fillConfig(page, 'api-key', credential);
-    await selectConfig(page, 'template', 'add-zero');
+    await selectConfig(page, 'template', 'cantor');
     await assertBackup(page, defaults, 'template');
     await openSettings(page);
     await restore(page, defaults, true);
     await closeSettings(page);
-    await selectConfig(page, 'template', 'add-zero');
+    await selectConfig(page, 'template', 'cantor');
     await dismiss(page);
-    const addition = await snapshot(page);
-    assert.equal(addition.templateId, 'add-zero');
+    const cantor = await snapshot(page);
+    assert.equal(cantor.templateId, 'cantor');
     await selectConfig(page, 'template', 'logic');
-    await assertBackup(page, addition, 'template');
+    await assertBackup(page, cantor, 'template');
     await fillConfig(page, 'model', 'edited-after-switch');
     await page.locator('#task').fill('Edited task after replacement');
-    await assertBackup(page, addition, 'template');
-    await restore(page, addition);
+    await assertBackup(page, cantor, 'template');
+    await restore(page, cantor);
     assert.equal(await recovery(page), null, 'restoring must consume the backup');
   });
 

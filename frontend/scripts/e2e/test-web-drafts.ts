@@ -332,11 +332,11 @@ try {
       const defaults = await snapshot(h.page);
       // A new draft starts with an empty source and no template; the task keeps its standing instruction.
       assert.deepEqual([defaults.templateId, defaults.source], ['', '']);
-      const addition = webTemplates.find(template => template.id === 'addition')!;
+      const cantor = webTemplates.find(template => template.id === 'cantor')!;
       await selectConfig(h.page, 'environment', 'mathlib');
-      await selectConfig(h.page, 'template', 'addition');
+      await selectConfig(h.page, 'template', 'cantor');
       const selected = await snapshot(h.page);
-      assert.equal(selected.source, addition.source);
+      assert.equal(selected.source, cantor.source);
       await saved(h.page, selected);
       await h.page.reload();
       await ready(h.page);

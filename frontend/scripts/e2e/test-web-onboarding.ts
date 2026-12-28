@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { Page } from 'playwright';
 import { readWebConfig } from '../../apps/web/config';
 import { createWebService } from '../../apps/web/server';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import type { WebRunner } from '../../apps/web/runner';
 import { webSampleRunId } from '../../apps/web/shared';
 import { freePort, settled, startBrowser, ready } from './web-scenario';
@@ -41,6 +42,7 @@ const runner: WebRunner = {
     throw new Error('The onboarding check must not start formalization');
   },
 };
+const recording = loadCooperativeSample();
 const service = createWebService(
   readWebConfig({
     THEOREMOS_WEB_PORT: String(port),
@@ -48,6 +50,7 @@ const service = createWebService(
     THEOREMOS_WEB_STATIC_ROOT: path.join(root, 'out/web'),
   }),
   runner,
+  { sample: recording },
 );
 const mark = (check: string) => console.log(`PASS ${check}`);
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -275,7 +278,7 @@ try {
   await openSample(page);
   await page.locator('[data-action="reuse-run"]').click();
   await page.locator('body[data-view="draft"]').waitFor({ state: 'attached' });
-  assert.match(await field(page, 'task'), /自然数加法定理/u);
+  assert.equal(await field(page, 'task'), recording.run.task);
   assert.equal(await field(page, 'api-key'), '');
   assert.deepEqual(
     { provider: await field(page, 'provider'), model: await field(page, 'model'), effort: await field(page, 'effort') },

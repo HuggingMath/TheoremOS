@@ -23,14 +23,14 @@ function fixture() {
           environment,
           environmentDigest: getLeanTaskEnvironment(environment).dependencyDigest,
           declarations: [
-            { name: `Shared.${name}`, type: '(n : Nat) : n + 0 = n', file: 'Submission/Library/Shared.lean' },
+            { name: `Shared.${name}`, type: '(n : Nat) : n ^ 0 = 1', file: 'Submission/Library/Shared.lean' },
           ],
           pack: {
             schema: 'theorem-os.library-pack.v1',
             modules: [
               {
                 file: 'Submission/Library/Shared.lean',
-                source: `namespace Shared\ntheorem ${name} (n : Nat) : n + 0 = n := by simp\nend Shared\n`,
+                source: `namespace Shared\ntheorem ${name} (n : Nat) : n ^ 0 = 1 := by simp\nend Shared\n`,
                 origin: { kind: 'run', runId: 'fixed-publication', commit: 'a'.repeat(40), file: 'Main.lean' },
               },
             ],
@@ -45,7 +45,7 @@ function fixture() {
   const asset = assets.create('author', {
     requestId: 'math',
     type: 'mathematics',
-    name: 'Legacy addition',
+    name: 'Legacy power',
     area: 'legacy-algebra',
     content: { source: { kind: 'run', runId: 'standard-legacy' } },
   });
@@ -59,7 +59,7 @@ function fixture() {
       current = assets.update('author', asset.id, {
         requestId: `edit-${version}`,
         expectedRevision: current.revision,
-        name: `Addition ${version}`,
+        name: `Power ${version}`,
         area: 'algebra',
         content: { source: { kind: 'run', runId: environment } },
       });
@@ -88,7 +88,7 @@ describe('Library compatible release discovery', () => {
     await f.publish('v4', 'standard', 'private');
     const publicItem = f.assets.list('reader', { type: 'mathematics', environment: 'standard' })[0];
     expect(publicItem.release?.digest).toBe(v2.digest);
-    expect(publicItem.name).toBe('Addition v2');
+    expect(publicItem.name).toBe('Power v2');
     expect(publicItem.releases.map(info => info.version)).toEqual(['v1', 'v2', 'v3']);
     expect(f.assets.list('reader')[0].release?.version).toBe('v3');
     expect(f.assets.get('reader', f.asset.id).release?.version).toBe('v3');
@@ -142,7 +142,7 @@ describe('Library compatible release discovery', () => {
     expect(response.status).toBe(200);
     expect(items).toHaveLength(1);
     expect(items[0].release?.digest).toBe(old.digest);
-    expect(items[0].name).toBe('Legacy addition');
+    expect(items[0].name).toBe('Legacy power');
     expect(f.assets.list('reader', { query: 'Shared.legacy_zero' })).toEqual([]);
     expect(forbidden).not.toHaveBeenCalled();
   });
@@ -159,7 +159,7 @@ describe('Library dependency navigation', () => {
     commit: 'a'.repeat(40),
     lang: 'en',
     trial: 'different-release-trial',
-    q: 'addition Nat',
+    q: 'power Nat',
     type: 'agent',
     environment: 'target',
     mine: '1',
@@ -195,7 +195,7 @@ describe('Library dependency navigation', () => {
       entry: 'recommended',
       version: 'v2',
       run: 'run-original',
-      q: 'addition Nat',
+      q: 'power Nat',
       type: 'agent',
       environment: 'target',
       mine: '1',

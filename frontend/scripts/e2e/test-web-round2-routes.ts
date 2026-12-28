@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Browser, Locator, Page } from 'playwright';
 import { readWebConfig } from '../../apps/web/config';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { createWebService } from '../../apps/web/server';
 import type { ArchiveCatalog, ArchiveProcess } from '../../docs/web/types';
 import { freePort, settled, startBrowser } from './web-scenario';
@@ -19,7 +19,7 @@ const catalog = JSON.parse(
 ) as ArchiveCatalog;
 const classic = catalog.records.find(record => record.id === 'openai_totient_companion_zero');
 assert.ok(classic, 'Build the classic archive before running these regressions.');
-const sample = loadWebSample();
+const sample = loadCooperativeSample();
 assert.ok(sample, 'A saved sample is required; the runner must never execute.');
 await fs.mkdir(output, { recursive: true });
 const readProcess = async (id: string): Promise<ArchiveProcess> => {

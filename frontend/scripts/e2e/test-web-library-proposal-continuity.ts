@@ -28,7 +28,7 @@ await fs.access(path.join(staticRoot, 'library.html'));
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-browser-library-trials-'));
 const original =
-  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n + 0 = n := by sorry\nend Research';
+  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n ^ 0 = 1 := by sorry\nend Research';
 const commit = 'a'.repeat(40),
   environmentDigest = mathDigest('browser-fixture-recorded-runtime-environment');
 let workerCalls = 0,
@@ -57,9 +57,9 @@ const runner: WebRunner = {
       {
         id: 'target',
         kind: 'goal',
-        objective: 'Prove the addition identity',
+        objective: 'Prove the power identity',
         theorem: 'Research.target',
-        type: '(n : Nat) : n + 0 = n',
+        type: '(n : Nat) : n ^ 0 = 1',
         group: 'main',
         status: 'working',
         control: 'active',
@@ -79,7 +79,7 @@ const runner: WebRunner = {
         {
           id: 'target',
           kind: 'goal',
-          objective: 'Prove the addition identity',
+          objective: 'Prove the power identity',
           dependsOn: [],
           revision: 1,
           proofPath: 'Main.lean',
@@ -149,13 +149,13 @@ const fixtures = new WebResearchAssets(service.storage, {
     return {
       environment: 'standard',
       environmentDigest: getLeanTaskEnvironment('standard').dependencyDigest,
-      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n + 0 = n', file: 'Submission/Library/Shared.lean' }],
+      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n ^ 0 = 1', file: 'Submission/Library/Shared.lean' }],
       pack: {
         schema: 'theorem-os.library-pack.v1',
         modules: [
           {
             file: 'Submission/Library/Shared.lean',
-            source: 'namespace Shared\ntheorem zero (n : Nat) : n + 0 = n := by simp\nend Shared\n',
+            source: 'namespace Shared\ntheorem zero (n : Nat) : n ^ 0 = 1 := by simp\nend Shared\n',
             origin: { kind: 'run', runId: 'browser-publication', commit, file: 'Main.lean' },
           },
         ],
@@ -184,18 +184,18 @@ async function publish(owner: string, id: string) {
   const asset = fixtures.create(owner, {
     requestId: id,
     type: 'mathematics',
-    name: `Addition ${id}`,
+    name: `Power ${id}`,
     content: {
       source: { kind: 'run', runId: 'browser-publication', commit },
       usage: {
         conditions: 'For $n \\in \\mathbb{N}$.',
-        result: 'Conclude $n + 0 = n$.',
+        result: 'Conclude $n ^ 0 = 1$.',
         examples: [
           {
             id: 'universal',
-            title: 'Quantified addition identity',
+            title: 'Quantified power identity',
             declaration: 'Shared.zero',
-            type: '∀ n : Nat, n + 0 = n',
+            type: '∀ n : Nat, n ^ 0 = 1',
             proof: 'by\n  intro n\n  exact Shared.zero n',
             argumentNotes: 'n is an arbitrary natural number.',
           },
@@ -252,7 +252,7 @@ try {
         effort: 'high',
         environment: 'standard',
         source: original,
-        task: 'Addition trial fixture',
+        task: 'Power trial fixture',
         maxTurns: 1,
         maxRunSeconds: 30,
         workers: 1,
@@ -263,7 +263,7 @@ try {
     for (let attempt = 0; attempt < 40 && run.status !== 'completed'; attempt++)
       await new Promise<void>(resolve => setImmediate(resolve));
     assert.equal(run.status, 'completed');
-    const projects = ['First addition project', 'Second addition project'].map((title, index) => {
+    const projects = ['First power project', 'Second power project'].map((title, index) => {
       let project = service.research.projects.create(owner, {
         requestId: `project-${index}`,
         title,
@@ -272,7 +272,7 @@ try {
       project = service.research.projects.addVersion(owner, project.id, {
         requestId: 'statement',
         expectedRevision: project.revision,
-        statement: 'Addition identity',
+        statement: 'Power identity',
         source: original,
         environment: 'standard',
       });

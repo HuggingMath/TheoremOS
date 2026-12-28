@@ -1,8 +1,9 @@
+import { failedCandidate, repairedCandidate } from '../../../scripts/mathematics/proofReplay';
 import evidence from '../../../docs/assets/replay.json';
 
-export const practiceStorageKey = 'theorem-os.research-practice.v1';
+export const practiceStorageKey = 'theorem-os.research-practice.cantor.v1';
 export type PracticePlan = { route: 'direct' | 'split'; note: string };
-export type PracticeInstruction = 'use-lemma' | 'drop-goal';
+export type PracticeInstruction = 'swap-arguments' | 'drop-goal';
 export type PracticeGuidance = {
   id: number;
   revision: number;
@@ -21,12 +22,8 @@ export type PracticeState = {
 };
 
 export const recordedPracticeEvidence = evidence;
-export const practiceFailedSource =
-  'namespace Tutorial\n\ntheorem add_zero (n : Nat) : n + 0 = n := by rfl\n\ntheorem zero_add (n : Nat) : 0 + n = n := by rfl\n\nend Tutorial\n';
-export const practiceAcceptedSource = practiceFailedSource.replace(
-  'zero_add (n : Nat) : 0 + n = n := by rfl',
-  'zero_add (n : Nat) : 0 + n = n := by exact Nat.zero_add n',
-);
+export const practiceFailedSource = failedCandidate;
+export const practiceAcceptedSource = repairedCandidate;
 
 export const initialPracticeState = (): PracticeState => ({
   schema: 1,
@@ -67,7 +64,7 @@ export function sendPracticeGuidance(
     instruction,
     note: note.trim().slice(0, 600),
     at,
-    accepted: instruction === 'use-lemma',
+    accepted: instruction === 'swap-arguments',
   };
   return { ...state, guidance: [...state.guidance, next].slice(-40), savedReceipt: undefined };
 }
@@ -99,11 +96,11 @@ export function restorePracticeState(serialized: string | null): PracticeState {
         !Number.isSafeInteger(item.id) ||
         !Number.isSafeInteger(item.revision) ||
         item.revision > value.revision ||
-        !['use-lemma', 'drop-goal'].includes(item.instruction) ||
+        !['swap-arguments', 'drop-goal'].includes(item.instruction) ||
         typeof item.note !== 'string' ||
         item.note.length > 600 ||
         typeof item.at !== 'string' ||
-        item.accepted !== (item.instruction === 'use-lemma')
+        item.accepted !== (item.instruction === 'swap-arguments')
       )
         return initialPracticeState();
     }

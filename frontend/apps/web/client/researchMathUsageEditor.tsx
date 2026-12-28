@@ -92,7 +92,7 @@ export function MathUsageEditor({
             rows={3}
             required
             maxLength={4000}
-            placeholder="∀ n : Nat, n + 0 = n"
+            placeholder="∀ m n : Nat, m + n = n + m"
           />
           <Field
             label={tx('示例 Lean 证明体', 'Example Lean proof body')}

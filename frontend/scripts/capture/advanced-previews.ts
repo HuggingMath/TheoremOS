@@ -153,7 +153,7 @@ const localeLabels = {
     ],
   },
 } as const;
-const draftSource = 'import Mathlib\n\nexample (n : ℕ) : n + 0 = n := by\n  simp';
+const draftSource = 'import Mathlib\n\nexample (m n : ℕ) : m + n = n + m := by\n  exact Nat.add_comm m n';
 type Bounds = { x: number; y: number; width: number; height: number };
 const captured: object[] = [];
 async function settle(page: Page) {

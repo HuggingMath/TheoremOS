@@ -76,9 +76,9 @@ const baseTask: WebPlanTask = {
 };
 const oldTask: WebPlanTask = {
   ...baseTask,
-  objective: 'Historical addition identity contract',
+  objective: 'Historical power identity contract',
   revision: 0,
-  type: '∀ (n : Nat), n + 0 = n',
+  type: '∀ (n : Nat), n ^ 0 = 1',
 };
 const premiseTask: WebPlanTask = {
   id: 'premise',
@@ -150,9 +150,9 @@ const historical = review('superseded', {
   id: 'review_historical',
   version: oldVersion,
   snapshotDigest: mathDigest('historical-blind-statement'),
-  intendedStatement: 'For every natural n, adding zero leaves n unchanged.',
-  leanStatement: 'theorem base : ∀ (n : Nat), n + 0 = n',
-  summary: 'The old addition identity statement was replaced.',
+  intendedStatement: 'For every natural n, the zeroth power of n equals one.',
+  leanStatement: 'theorem base : ∀ (n : Nat), n ^ 0 = 1',
+  summary: 'The old power identity statement was replaced.',
 });
 const reusable = review('accepted', {
   id: 'review_original_reuse',

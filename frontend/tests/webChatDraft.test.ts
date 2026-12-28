@@ -194,7 +194,7 @@ it('retains exact draft text and selected budgets while projecting out credentia
 
 it('retains one recoverable original with its settings while excluding nested backups and credentials', () => {
   const backup = {
-    text: '  原题 $n+0=n$\n第二行\n',
+    text: '  原题 $n^0=1$\n第二行\n',
     settings: { ...settings, apiKey: 'backup-secret' },
     originalBackup: { text: 'must-not-chain' },
     apiKey: 'other-secret',

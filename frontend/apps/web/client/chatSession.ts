@@ -11,7 +11,7 @@ import {
 } from '../formalizationTypes';
 import type { WebRun, WebSavedKey, WebSession } from '../shared';
 import { locale, localizeMessage, t } from '../i18n';
-import { researchExamples } from '../problemExamples';
+import { cantorExample, researchExamples } from '../problemExamples';
 import { webTaskEnvironment } from '../environment';
 import {
   renderChatComposer,
@@ -2334,7 +2334,7 @@ export class ChatSession {
       });
     }
     const home = {
-      onFirstExample: () => this.useExample('add-zero'),
+      onFirstExample: () => this.useExample(cantorExample.id),
       ...(this.options.session()?.sample ? { onSample: this.options.onSample } : {}),
       onConfigure: () => {
         const settings = this.composer.querySelector<HTMLDetailsElement>('#chat-model-settings');
@@ -2418,7 +2418,7 @@ export class ChatSession {
           }
         : {}),
       onConfigure: home.onConfigure,
-      onFirstExample: () => this.useExample('add-zero'),
+      onFirstExample: () => this.useExample(cantorExample.id),
       ...(this.options.session()?.sample ? { onSample: this.options.onSample } : {}),
       ...(this.error === t('形式化记录已满，请先删除不需要的记录。')
         ? { onManageRecords: () => this.openRecords() }

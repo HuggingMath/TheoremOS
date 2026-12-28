@@ -83,9 +83,9 @@ const mark = (name: string) => {
   console.log(`PASS ${name}`);
 };
 const at = '2026-11-10T07:00:00.000Z';
-const originalTask = '请说明自然数加法的两个性质。';
+const originalTask = '请说明自然数运算的性质。';
 const source =
-  'theorem swap_sum (a b : Nat) : a + b = b + a := by\n  exact Nat.add_comm a b\n\ntheorem identity_sum (a : Nat) : a + 0 = a := by\n  exact Nat.add_zero a\n';
+  'theorem swap_sum (a b : Nat) : a + b = b + a := by\n  exact Nat.add_comm a b\n\ntheorem zero_power (a : Nat) : a ^ 0 = 1 := by\n  exact Nat.pow_zero a\n';
 const budgetInputs = [
   '#formalize-minutes',
   '#formalize-tokens',
@@ -123,7 +123,7 @@ function observation(webRunId: string): WebObservation {
   };
   const tasks = [
     task('checked_comm', { informalStatement: '已检查：自然数加法可以交换次序。' }),
-    task('checked_zero', { informalStatement: '已检查：加上零不改变自然数。' }),
+    task('checked_power', { informalStatement: '已检查：自然数的零次幂等于一。' }),
     task('checked_assoc', { informalStatement: '已检查：自然数加法满足结合律。' }),
     task('checked_fourth', { informalStatement: '已检查：第四个辅助引理保留在展开项中。' }),
     task('working_target', {
@@ -305,10 +305,10 @@ function explanationDocument(target: string, language: 'zh' | 'en' = 'zh'): WebE
   const statement = english
     ? first
       ? 'For any natural numbers a and b, a + b = b + a.'
-      : 'For any natural number a, a + 0 = a.'
+      : 'For any natural number a, a ^ 0 = 1.'
     : first
       ? '对任意自然数 a、b，a + b = b + a。'
-      : '对任意自然数 a，a + 0 = a。';
+      : '对任意自然数 a，a ^ 0 = 1。';
   return {
     schema: 'theorem-os.web-explanation.v1',
     target,
@@ -318,10 +318,10 @@ function explanationDocument(target: string, language: 'zh' | 'en' = 'zh'): WebE
     overview: english
       ? first
         ? 'The saved proof uses commutativity of natural number addition.'
-        : 'Zero is a right identity for natural number addition.'
+        : 'Every natural number raised to the zeroth power equals one.'
       : first
         ? '已有讲解概览：使用自然数加法交换律得到第一个结论。'
-        : '已有讲解概览：零是自然数加法的右单位元。',
+        : '已有讲解概览：自然数的零次幂等于一。',
     axioms: [],
     sections: [
       {
@@ -331,10 +331,10 @@ function explanationDocument(target: string, language: 'zh' | 'en' = 'zh'): WebE
         title: english
           ? first
             ? 'Commutativity of addition'
-            : 'Right identity for addition'
+            : 'The zeroth power'
           : first
             ? '加法交换律'
-            : '加法右单位元',
+            : '零次幂',
         statement,
         lines: { start: 1, end: 2 },
         signature: { start: 1, end: 1 },
@@ -345,12 +345,12 @@ function explanationDocument(target: string, language: 'zh' | 'en' = 'zh'): WebE
             text: english
               ? first
                 ? 'Apply commutativity of addition to the natural numbers a and b.'
-                : 'Apply the natural number addition-by-zero theorem.'
+                : 'Apply the natural number zero-exponent theorem.'
               : first
                 ? '将自然数 a 和 b 代入加法交换律，得到所需等式。'
-                : '应用自然数加零定理，直接得到目标。',
+                : '应用自然数零次幂定理，直接得到目标。',
             uses: [
-              { name: first ? 'Nat.add_comm' : 'Nat.add_zero', place: 'step', spans: [] },
+              { name: first ? 'Nat.add_comm' : 'Nat.pow_zero', place: 'step', spans: [] },
               ...(first ? [{ name: 'supporting_identity', place: 'declaration' as const, spans: [] }] : []),
             ],
             lines: [{ start: 2, end: 2 }],
@@ -422,12 +422,12 @@ function overview(
     },
     targets: [
       { name: 'swap_sum', declarations: 2 },
-      { name: 'identity_sum', declarations: 2 },
+      { name: 'zero_power', declarations: 2 },
     ],
     explanations:
       entries ??
       (available
-        ? ['swap_sum', 'identity_sum'].map(target => {
+        ? ['swap_sum', 'zero_power'].map(target => {
             const { document: _, ...item } = explanation(value, target, language);
             return item;
           })
@@ -564,8 +564,8 @@ async function nextAnswerWithKeyboard(page: Page, language: 'zh' | 'en' = 'zh') 
   await select.focus();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await page.locator('[data-chat-answer-document="identity_sum"]').waitFor({ timeout: 15_000 });
-  assert.equal(await select.inputValue(), 'identity_sum');
+  await page.locator('[data-chat-answer-document="zero_power"]').waitFor({ timeout: 15_000 });
+  assert.equal(await select.inputValue(), 'zero_power');
   assert.equal(
     await select.evaluate(element => document.activeElement === element),
     true,
@@ -892,14 +892,14 @@ try {
           );
           assert.equal(url.searchParams.get('language'), explanationLanguage);
           const target = url.searchParams.get('target');
-          assert.ok(['swap_sum', 'identity_sum'].includes(target!));
+          assert.ok(['swap_sum', 'zero_power'].includes(target!));
           const saved = explanation(selectedRun, target!, explanationLanguage);
           if (selectedRun === missingTarget || selectedRun === emptyStatement) {
             const selected = saved.document!.sections[0]!;
             if (selectedRun === missingTarget) saved.document!.sections.shift();
             else selected.statement = '';
             saved.document!.sections.unshift({
-              ...explanationDocument('identity_sum').sections[0]!,
+              ...explanationDocument('zero_power').sections[0]!,
               statement: '这是另一目标的已保存陈述，不能作为当前目标的结论。',
             });
           }
@@ -1031,7 +1031,7 @@ try {
     if (width === 1440) {
       assert.deepEqual(await page.getByLabel('目标定理').locator('option').allTextContents(), [
         'swap_sum',
-        'identity_sum',
+        'zero_power',
       ]);
       await page.getByRole('button', { name: '生成初稿', exact: true }).click();
       await page.getByRole('dialog').getByLabel('API Key').waitFor();
@@ -1177,11 +1177,11 @@ try {
     assert.equal(await more.evaluate((node: HTMLDetailsElement) => node.open), false);
     mark(`${width}: transient read failure preserves the readable solution and retry recovers in place`);
     await nextAnswerWithKeyboard(page);
-    await answer.locator('[data-chat-answer-document="identity_sum"]').waitFor({ timeout: 15_000 });
-    assert.match(await answer.innerText(), /零是自然数加法的右单位元/u);
-    assert.equal(await answer.locator('.chat-answer-uses code').innerText(), 'Nat.add_zero');
+    await answer.locator('[data-chat-answer-document="zero_power"]').waitFor({ timeout: 15_000 });
+    assert.match(await answer.innerText(), /自然数的零次幂等于一/u);
+    assert.equal(await answer.locator('.chat-answer-uses code').innerText(), 'Nat.pow_zero');
     assert.equal(await answer.locator('[data-chat-answer-document="swap_sum"]').count(), 0);
-    await answerOrder(page, 'identity_sum');
+    await answerOrder(page, 'zero_power');
     await answer.locator('h3').scrollIntoViewIfNeeded();
     await fit(page);
     await screenshot(page, `${width}-second-target.png`);
@@ -1202,7 +1202,7 @@ try {
     assert.equal(selectedExplanation.searchParams.get('run'), accepted.id);
     assert.equal(
       selectedExplanation.searchParams.get('target'),
-      'identity_sum',
+      'zero_power',
       'the details link follows the current canonical target',
     );
     for (const selector of [
@@ -1451,7 +1451,7 @@ try {
         ),
       );
       assert.equal(
-        await document.getByRole('heading', { name: '加法右单位元', exact: true }).isVisible(),
+        await document.getByRole('heading', { name: '零次幂', exact: true }).isVisible(),
         true,
         'another saved target keeps its visible name even when the selector names the current target',
       );
@@ -1662,7 +1662,7 @@ try {
     assert.equal(await summary.locator('[data-chat-math-summary-checked] h4').innerText(), '已检查的引理与目标（4）');
     assert.equal(await summary.locator('[data-chat-math-summary-status="running"]').innerText(), '正在证明');
     for (const text of [
-      '已检查：加上零不改变自然数。',
+      '已检查：自然数的零次幂等于一。',
       '已检查：自然数加法满足结合律。',
       '已暂停的引理',
       '先使用结合律，再应用交换律',
@@ -1769,16 +1769,16 @@ try {
     await more.locator(':scope > summary').click();
     assert.equal(await acceptedDescription.isVisible(), false);
     assert.equal(await acceptedMetadata.isVisible(), false);
-    await answer.locator('[data-chat-answer-select]').selectOption('identity_sum');
-    await answer.locator('[data-chat-answer-document="identity_sum"]').waitFor({ timeout: 15_000 });
-    await answerOrder(page, 'identity_sum');
+    await answer.locator('[data-chat-answer-select]').selectOption('zero_power');
+    await answer.locator('[data-chat-answer-document="zero_power"]').waitFor({ timeout: 15_000 });
+    await answerOrder(page, 'zero_power');
     assert.equal(await answer.locator('[data-chat-answer-document="swap_sum"]').count(), 0);
     assert.equal(await input.inputValue(), simpleFollowup);
     assert.equal(
       new URL((await more.locator('[data-chat-explain]').getAttribute('href')) ?? '', page.url()).searchParams.get(
         'target',
       ),
-      'identity_sum',
+      'zero_power',
     );
     assert.equal(await acceptedDescription.count(), 1);
     assert.equal(await acceptedMetadata.count(), 1);
@@ -1940,7 +1940,7 @@ try {
       assert.equal(await acceptedMetadata.isVisible(), false);
       assert.equal(await input.inputValue(), englishFollowup);
       await nextAnswerWithKeyboard(page, 'en');
-      await answerOrder(page, 'identity_sum', 'en');
+      await answerOrder(page, 'zero_power', 'en');
       assert.equal(await input.inputValue(), englishFollowup);
       assert.deepEqual(writes, []);
       assert.deepEqual(forbiddenCalls, []);

@@ -11,7 +11,7 @@
   <meta property="og:description" content="TheoremOS 数学研究与 Lean 证明工作台：输入自然语言、TeX 或单文件 Lean 草稿，核对陈述、探索证明，查看源码与独立验收记录。目前为白名单内测，平台免费，需自备模型 API Key。">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:image" content="https://theoremos.huggingmath.com/assets/social-preview.png">
+  <meta property="og:image" content="https://theoremos.huggingmath.com/assets/social-preview.png?v=cantor">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" hreflang="zh-CN" href="https://theoremos.huggingmath.com/">
   <link rel="alternate" hreflang="en" href="https://theoremos.huggingmath.com/en/">
@@ -46,7 +46,7 @@
           <div class="hero-details">
             <p class="hero-description">写下数学题，让 TheoremOS 尝试用 Lean 证明。已有 Lean 代码？在<a href="https://app.huggingmath.com/?mode=proof&amp;lang=zh">「读证明」</a>里导入代码，逐步对照讲解。</p>
             <div class="hero-actions"><a class="button button-dark" href="#start" data-umami-event="request-access-hero">申请内测<i data-lucide="arrow-up-right"></i></a><a class="button button-outline" href="https://app.huggingmath.com/" data-umami-event="open-workbench-hero">已有资格？打开工作台</a></div>
-            <div class="hero-meta"><p class="hero-practice"><a class="text-link" href="https://app.huggingmath.com/guide.html?lang=zh">查看使用说明<i data-lucide="arrow-up-right"></i></a></p><p class="hero-practice"><a class="text-link" data-research-practice href="https://app.huggingmath.com/practice.html?lang=zh">练习证明「自然数加零」<i data-lucide="arrow-up-right"></i></a></p><p class="hero-terms">白名单内测期间平台免费，自备模型 API Key。</p></div>
+            <div class="hero-meta"><p class="hero-practice"><a class="text-link" href="https://app.huggingmath.com/guide.html?lang=zh">查看使用说明<i data-lucide="arrow-up-right"></i></a></p><p class="hero-practice"><a class="text-link" data-research-practice href="https://app.huggingmath.com/practice.html?lang=zh">练习证明康托尔定理<i data-lucide="arrow-up-right"></i></a></p><p class="hero-terms">白名单内测期间平台免费，自备模型 API Key。</p></div>
           </div>
         </div></div>
         </div>
@@ -125,7 +125,7 @@
 <div class="research-scenarios" aria-labelledby="research-entry-title">
           <div class="scenario-intro"><h3 id="research-entry-title">从已有的想法或草稿开始</h3><p>网页适合条件清楚、目标明确的单文件任务。</p></div>
           <ul class="scenario-list">
-            <li><h4>写下数学命题</h4><p>用自然语言或 TeX 写明数学对象、假设和结论，再核对生成的 Lean 陈述。</p><a class="text-link" data-research-entry="statement" href="https://app.huggingmath.com/?entry=statement&amp;template=add-zero&amp;environment=standard&amp;lang=zh">准备命题草稿<i data-lucide="arrow-up-right"></i></a></li>
+            <li><h4>写下数学命题</h4><p>用自然语言或 TeX 写明数学对象、假设和结论，再核对生成的 Lean 陈述。</p><a class="text-link" data-research-entry="statement" href="https://app.huggingmath.com/?entry=statement&amp;template=cantor&amp;environment=mathlib&amp;lang=zh">准备命题草稿<i data-lucide="arrow-up-right"></i></a></li>
             <li><h4>继续 Lean 草稿</h4><p>保留 import、定理声明和未完成的证明，在固定的 Mathlib 环境中继续补全、检查。</p><a class="text-link" data-research-entry="lean" href="https://app.huggingmath.com/?entry=lean&amp;template=polynomial&amp;environment=mathlib&amp;lang=zh">打开 Lean 模板<i data-lucide="arrow-up-right"></i></a></li>
           </ul>
           <details class="entry-scope"><summary>自定义依赖与多文件工程<i data-lucide="chevron-down"></i></summary><p class="scenario-boundary">需要自定义依赖、多文件 Lake 工程或特定工具链时，可先与团队<a href="mailto:liuzhenhao@westlake.edu.cn?subject=TheoremOS%20%E7%A0%94%E7%A9%B6%E5%90%88%E4%BD%9C">讨论适配</a>。<a href="https://github.com/HuggingMath/TheoremOS/blob/main/docs/CAPABILITIES.zh-CN.md" target="_blank" rel="noreferrer">查看当前能力范围</a>。</p></details>

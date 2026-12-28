@@ -79,7 +79,7 @@ const card = (
   tokens: share === undefined ? undefined : { label: share > 0.5 ? '182K' : '41K', share, detail: '' },
 });
 const cards = [
-  card('T1', 'lemma', 'integrated', 'checked', 'Prove Nat.add_zero for the inductive step.', 'prover-1', false, 0.22),
+  card('T1', 'lemma', 'integrated', 'checked', 'Prove succ a + b = succ (a + b) by induction on b.', 'prover-1', false, 0.22),
   card('T2', 'lemma', 'running', 'none', 'Show a + succ b = succ (a + b) from the recursor.', 'prover-2', true, 1),
   card('G', 'goal', 'pending', 'none', "Assemble add_comm' from T1 and T2.", 'lead'),
 ];
@@ -128,7 +128,7 @@ const config = [
   { label: t('Lean 版本'), value: '4.19.0', mono: true },
 ];
 const proofText = lean(
-  '  induction b with\n  | zero => simp\n  | succ n ih =>\n    -- T2 closes the step\n    rw [Nat.add_succ, ih]\n    rfl',
+  '  induction b with\n  | zero => simp\n  | succ n ih =>\n    -- T2 closes the step\n    rw [Nat.add_succ, ih, Nat.succ_add]',
 );
 /** The result tab of an accepted run, a live run with a candidate and a run stopped by its provider. */
 const result = (kind: 'passed' | 'live' | 'failed'): ResultPanelProps => ({

@@ -17,10 +17,10 @@ const port = await freePort();
 const origin = `http://127.0.0.1:${port}`;
 const address = 'community-entry@example.org';
 const problemId = 'res_0123456789abcdef01234567';
-const statement = 'For every natural number n, prove that n + 0 = n.';
-const leanSource = 'import Mathlib\n\ntheorem communityPinned (n : ℕ) : n + 0 = n := by\n  sorry\n';
+const statement = 'For every natural number n, prove that n ^ 0 = 1.';
+const leanSource = 'import Mathlib\n\ntheorem communityPinned (n : ℕ) : n ^ 0 = 1 := by\n  sorry\n';
 const leanSha256 = createHash('sha256').update(leanSource).digest('hex');
-const replacementSource = 'theorem alternative (n : Nat) : n + 0 = n := by simp\n';
+const replacementSource = 'theorem alternative (n : Nat) : n ^ 0 = 1 := by simp\n';
 const replacementSha256 = createHash('sha256').update(replacementSource).digest('hex');
 const entry = (version: number, lean?: number) =>
   `${origin}/?communityProblem=${problemId}&communityVersion=${version}${lean ? `&communityLean=${lean}` : ''}&lang=en`;
@@ -113,7 +113,7 @@ try {
           schema: 'huggingmath-problem-statement/1',
           problem_id: problemId,
           version: 1,
-          title: 'Addition of zero',
+          title: 'The zeroth power',
           statement,
           sources: 'HuggingMath fixture source',
           content_sha256: 'a'.repeat(64),
@@ -186,7 +186,7 @@ try {
   await page.waitForURL(entry(1));
 
   const dialog = page.locator('#huggingmath-entry');
-  await dialog.getByRole('heading', { name: 'Addition of zero' }).waitFor();
+  await dialog.getByRole('heading', { name: 'The zeroth power' }).waitFor();
   assert.equal(await dialog.locator('[data-statement]').textContent(), statement);
   assert.match(
     (await dialog.getByRole('link', { name: /Statement v1/u }).getAttribute('href'))!,

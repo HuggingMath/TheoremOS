@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { cantorExample } from '../problemExamples';
 import { Icon } from './ui/Icon';
 import { MathFormula } from './ui/MathFormula';
 import { researchEntryQuery, type ResearchEntry } from './researchEntry';
@@ -22,7 +23,7 @@ import {
 } from './researchPracticeModel';
 
 export type ResearchPracticeProps = { language?: 'zh' | 'en'; onExit?(): void; onPrepare?(entry: ResearchEntry): void };
-type Panel = 'plan' | 'right' | 'left' | 'evidence';
+type Panel = 'plan' | 'diagonal' | 'injection' | 'evidence';
 
 export function ResearchPractice({ language = 'zh', onExit, onPrepare }: ResearchPracticeProps) {
   const tx = (zh: string, en: string) => (language === 'en' ? en : zh);
@@ -38,8 +39,8 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
   });
   const { state, storageError } = persisted;
   const [draft, setDraft] = useState<PracticePlan>({ ...state.plan });
-  const [panel, setPanel] = useState<Panel>(state.savedReceipt ? 'evidence' : state.approvedRevision ? 'left' : 'plan');
-  const [instruction, setInstruction] = useState<PracticeInstruction>('use-lemma'),
+  const [panel, setPanel] = useState<Panel>(state.savedReceipt ? 'evidence' : state.approvedRevision ? 'injection' : 'plan');
+  const [instruction, setInstruction] = useState<PracticeInstruction>('swap-arguments'),
     [note, setNote] = useState('');
   const [message, setMessage] = useState('');
   const content = useRef<HTMLDivElement>(null),
@@ -49,7 +50,7 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
   const guidance = currentPracticeGuidance(state);
   const dirty = draft.route !== state.plan.route || draft.note.trim() !== state.plan.note;
   const date = (at: string) => new Date(at).toLocaleString(language === 'en' ? 'en-US' : 'zh-CN');
-  const entry: ResearchEntry = { kind: 'statement', template: 'add-zero', environment: 'standard', language };
+  const entry: ResearchEntry = { kind: 'statement', template: cantorExample.id, environment: cantorExample.environment, language };
   function setState(next: PracticeState) {
     try {
       localStorage.setItem(practiceStorageKey, JSON.stringify(next));
@@ -85,7 +86,7 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
     setState(next);
     setDraft({ ...next.plan });
     setPanel('plan');
-    setInstruction('use-lemma');
+    setInstruction('swap-arguments');
     setNote('');
     setMessage(tx('练习已重置。', 'The exercise has been reset.'));
   }
@@ -103,18 +104,18 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
   const nodes: { id: Panel; title: string; detail: string; disabled: boolean }[] = [
     { id: 'plan', title: tx('确认研究计划', 'Review the plan'), detail: `v${state.revision}`, disabled: false },
     {
-      id: 'right',
+      id: 'diagonal',
       title:
         state.plan.route === 'direct'
           ? tx('查看首次尝试', 'Inspect the first attempt')
-          : tx('先证明右加零', 'Prove right addition first'),
-      detail: state.plan.route === 'direct' ? tx('两个目标尝试 rfl', 'Try rfl on both goals') : 'n + 0 = n',
+          : tx('先排除满射', 'Rule out a surjection first'),
+      detail: state.plan.route === 'direct' ? tx('查看两段证明', 'Review both proofs') : 'no_surjection',
       disabled: !approved,
     },
     {
-      id: 'left',
-      title: tx('指导左加零修复', 'Guide the left-addition repair'),
-      detail: repaired ? 'exact Nat.zero_add n' : '0 + n = n',
+      id: 'injection',
+      title: tx('修正单射证明', 'Repair the injection argument'),
+      detail: repaired ? 'inj q p hq' : 'inj p q hq',
       disabled: !approved,
     },
     {
@@ -129,7 +130,7 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
     <article class="research-practice" data-research-practice data-practice-revision={state.revision}>
       <div class="practice-heading">
         <div>
-          <h1>{tx('练习证明「自然数加零」', 'Prove that adding zero leaves a number unchanged')}</h1>
+          <h1>{tx('练习证明康托尔定理', 'Practise proving Cantor’s theorem')}</h1>
           <p>
             {tx(
               '选择计划后点击「批准计划」。如果改过计划，请先保存。接着查看 Lean 的检查结果，选择怎样补全证明。',
@@ -154,21 +155,21 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
         </p>
       </div>
       <section class="practice-problem" aria-labelledby="practice-problem-title">
-        <h2 id="practice-problem-title">{tx('自然数加零', 'Adding zero to a natural number')}</h2>
+        <h2 id="practice-problem-title">{tx('集合与幂集', 'A set and its power set')}</h2>
         <p>
           {tx(
-            '对任意自然数 n，左右加零都不改变结果。两个目标都属于原题。',
-            'For every natural number n, adding zero on either side leaves n unchanged. Both goals belong to the original problem.',
+            '用 𝒫(α) 表示集合 α 的所有子集组成的集合。证明从 α 到 𝒫(α) 没有满射，从 𝒫(α) 到 α 也没有单射。',
+            'Let 𝒫(α) be the set of all subsets of α. Prove that there is no surjection from α onto 𝒫(α) and no injection from 𝒫(α) into α.',
           )}
         </p>
         <div class="practice-targets">
           <div>
-            <code>Tutorial.add_zero</code>
-            <MathFormula source="n + 0 = n" />
+            <code>no_surjection</code>
+            <MathFormula source="\nexists f : \alpha \twoheadrightarrow \mathcal{P}(\alpha)" />
           </div>
           <div>
-            <code>Tutorial.zero_add</code>
-            <MathFormula source="0 + n = n" />
+            <code>no_injection</code>
+            <MathFormula source="\nexists g : \mathcal{P}(\alpha) \hookrightarrow \alpha" />
           </div>
         </div>
       </section>
@@ -192,12 +193,12 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
         <p>
           {state.plan.route === 'split'
             ? tx(
-                '当前路线：先保留右加零的结果，再修复左加零，最后核对完整原题。',
-                'Current route: keep the right-addition result, repair left addition, then inspect whole-problem verification.',
+                '先核对对角线论证，再修正第二个目标中的参数顺序，最后查看两个目标的回执。',
+                'Check the diagonal argument, correct the argument order in the second proof, then inspect both receipts.',
               )
             : tx(
-                '当前路线：检查两个 rfl 候选，保留已通过部分，再依据诊断修复。',
-                'Current route: inspect both rfl candidates, keep the valid part, then repair the failed goal.',
+                '查看完整候选，对照 Lean 需要的等式和已有的等式来修正证明。',
+                'Inspect the whole candidate and compare the equality Lean expects with the one in the proof.',
               )}
         </p>
       </nav>
@@ -225,8 +226,8 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
                     <strong>{tx('先看直接尝试', 'Inspect a direct attempt')}</strong>
                     <span>
                       {tx(
-                        '对两个目标先尝试 rfl，根据检查结果决定修复。',
-                        'Try rfl on both goals, then decide on a repair from the check results.',
+                        '查看两个目标的候选证明，找出 Lean 拒绝的那一步。',
+                        'Inspect the candidate for both goals and locate the step Lean rejects.',
                       )}
                     </span>
                   </span>
@@ -243,8 +244,8 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
                     <strong>{tx('分开处理两个目标', 'Handle the goals separately')}</strong>
                     <span>
                       {tx(
-                        '先检查 n + 0 = n，再把注意力放到 0 + n = n。',
-                        'Check n + 0 = n first, then focus on 0 + n = n.',
+                        '先用对角线法排除满射，再看假设有单射会导致什么矛盾。',
+                        'Rule out surjectivity by diagonalization, then derive a contradiction from injectivity.',
                       )}
                     </span>
                   </span>
@@ -259,8 +260,8 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
                   value={draft.note}
                   onInput={event => setDraft({ ...draft, note: event.currentTarget.value })}
                   placeholder={tx(
-                    '例如：保留已经检查的右加零，左加零优先查标准库。',
-                    'For example: keep the right-addition result and look for a standard-library lemma for left addition.',
+                    '例如，先检查对角集的定义，再核对单射性用到了哪条等式。',
+                    'Check the definition of the diagonal set and the equality used for injectivity.',
                   )}
                 />
               </label>
@@ -275,7 +276,7 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
                   disabled={dirty || approved}
                   onClick={() => {
                     setState(approvePracticePlan(state));
-                    setPanel('right');
+                    setPanel('diagonal');
                     setMessage(tx(`已批准计划 v${state.revision}。`, `Plan v${state.revision} is approved.`));
                   }}
                 >
@@ -298,29 +299,29 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
             </p>
           </section>
         )}
-        {panel === 'right' && (
-          <section aria-labelledby="practice-right-title">
-            <h2 id="practice-right-title">{tx('同一种写法，两个结果', 'One tactic, two different results')}</h2>
+        {panel === 'diagonal' && (
+          <section aria-labelledby="practice-diagonal-title">
+            <h2 id="practice-diagonal-title">{tx('第二段证明卡在哪里？', 'Where does the second proof fail?')}</h2>
             <div class="practice-deductions">
               <div>
                 <h3>
-                  <code>n + 0 = n</code>
+                  <code>no_surjection</code>
                 </h3>
                 <p>
                   {tx(
-                    '自然数加法对第二个参数递归定义；第二项是零时，表达式按定义化简为 n，因此 rfl 可以完成目标。',
-                    'Natural-number addition recurses on its second argument. With zero as that argument, the expression reduces to n, so rfl closes the goal.',
+                    '给定 f，取对角集 D = {a | a ∉ f(a)}。若 f(x) = D，则 x ∈ D 当且仅当 x ∉ D，产生矛盾。',
+                    'Take D = {a | a ∉ f(a)}. If f(x) = D, then x ∈ D exactly when x ∉ D, a contradiction.',
                   )}
                 </p>
               </div>
               <div>
                 <h3>
-                  <code>0 + n = n</code>
+                  <code>inj p q hq</code>
                 </h3>
                 <p>
                   {tx(
-                    '这里第二项是任意 n，不能直接按定义化简。rfl 无法完成这个目标，需要已有引理或归纳证明。',
-                    'Here the second argument is an arbitrary n, so definition reduction alone does not close the goal. rfl cannot finish it; a lemma or induction is needed.',
+                    '假设 g 是单射，把映到同一点的子集取并，就能构造上一步已排除的满射。要证明这个构造成立，需从 hq : g q = g p 推出 q = p。当前写法要求的等式方向相反。',
+                    'Assume g is injective. Taking the union of all subsets mapped to each point would give the surjection just ruled out. This needs q = p from hq : g q = g p. The current call expects the reverse equality.',
                   )}
                 </p>
               </div>
@@ -331,19 +332,19 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
                 <code>{practiceFailedSource}</code>
               </pre>
             </details>
-            <button type="button" class="button primary" data-practice-next onClick={() => setPanel('left')}>
+            <button type="button" class="button primary" data-practice-next onClick={() => setPanel('injection')}>
               {tx('给出修复指导', 'Give repair guidance')}
               <Icon name="arrow-right" />
             </button>
           </section>
         )}
-        {panel === 'left' && (
-          <section aria-labelledby="practice-left-title">
-            <h2 id="practice-left-title">{tx('你的指导会改变哪一步', 'See what your guidance changes')}</h2>
+        {panel === 'injection' && (
+          <section aria-labelledby="practice-injection-title">
+            <h2 id="practice-injection-title">{tx('你的指导会改变哪一步', 'See what your guidance changes')}</h2>
             <p>
               {tx(
-                `计划 v${state.revision} 保留原题的两个目标。右加零已有可用证明；左加零仍需要修复。`,
-                `Plan v${state.revision} keeps both original goals. Right addition already has a valid proof; left addition still needs a repair.`,
+                `计划 v${state.revision} 中第一个目标已通过。第二段证明里的 hq 是 g q = g p，而 inj p q 要求 g p = g q。`,
+                `Plan v${state.revision} proves the first goal. In the second proof, hq gives g q = g p, but inj p q expects g p = g q.`,
               )}
             </p>
             {guidance.map(item => (
@@ -359,12 +360,12 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
                 <p>
                   {item.accepted
                     ? tx(
-                        '保留 add_zero，用 Nat.zero_add n 补全左加零。后续路线改为“修复左加零 → 核对两个目标的检查回执”。',
-                        'Keep add_zero and complete left addition with Nat.zero_add n. The route now continues through the left-addition repair to the check receipts for both goals.',
+                        '交换参数后，inj q p hq 给出 q = p。代入后即可完成证明，核对两个目标的回执。',
+                        'Swapping the arguments gives q = p by inj q p hq. Substitute this equality to finish the proof and inspect both receipts.',
                       )
                     : tx(
-                        '只提交 add_zero 会漏掉原题中的 zero_add。不能用删去目标的方式完成原题；路线保留在左加零修复，等待新的指导。',
-                        'Submitting only add_zero would omit the original zero_add goal. Dropping a goal does not solve the original problem. The route stays at the repair and awaits further guidance.',
+                        '原题还要求排除从幂集到原集合的单射。请保留两个目标，重新选择修复方法。',
+                        'The problem also asks you to rule out an injection from the power set. Keep both goals and choose a repair.',
                       )}
                 </p>
                 {item.note && <blockquote>{item.note}</blockquote>}
@@ -380,7 +381,7 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
                   setState(sendPracticeGuidance(state, instruction, note, new Date().toISOString()));
                   setNote('');
                   setMessage(
-                    instruction === 'use-lemma'
+                    instruction === 'swap-arguments'
                       ? tx('指导已采纳，路线已更新。', 'The guidance was accepted and the route changed.')
                       : tx(
                           '指导未采纳，请查看理由并重新选择。',
@@ -395,14 +396,14 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
                     <input
                       type="radio"
                       name="practice-guidance"
-                      value="use-lemma"
-                      checked={instruction === 'use-lemma'}
-                      onChange={() => setInstruction('use-lemma')}
+                      value="swap-arguments"
+                      checked={instruction === 'swap-arguments'}
+                      onChange={() => setInstruction('swap-arguments')}
                     />
                     <span>
                       {tx(
-                        '保留右加零，用 Nat.zero_add 修复左加零。',
-                        'Keep right addition and repair left addition with Nat.zero_add.',
+                        '交换 p 和 q，改用 inj q p hq。',
+                        'Swap p and q and use inj q p hq.',
                       )}
                     </span>
                   </label>
@@ -416,8 +417,8 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
                     />
                     <span>
                       {tx(
-                        '只提交已通过的右加零，略去左加零。',
-                        'Submit only the proved right-addition goal and omit left addition.',
+                        '只提交对角线证明，略去第二个目标。',
+                        'Submit only the diagonal argument and omit the second goal.',
                       )}
                     </span>
                   </label>
@@ -479,7 +480,7 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
               </div>
               <div>
                 <dt>{tx('范围', 'Scope')}</dt>
-                <dd>{tx('自然数加零教程', 'The addition-by-zero tutorial')}</dd>
+                <dd>{tx(cantorExample.name, cantorExample.nameEn)}</dd>
               </div>
             </dl>
             <ul class="practice-receipts">
@@ -542,8 +543,8 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
               <h3>{tx('准备自己的题目', 'Prepare your own problem')}</h3>
               <p>
                 {tx(
-                  '带入自然数加零模板后，可以改成自己的题目。真实提交前再配置模型和预算。',
-                  'Start from the addition-by-zero template and replace it with your own problem. Configure a model and budget before making a real submission.',
+                  '可将康托尔定理带入工作台，编辑题目后再配置模型和预算。',
+                  'Open Cantor’s theorem in the workbench, edit the problem and configure a model and budget before submitting.',
                 )}
               </p>
               {onPrepare ? (
@@ -590,9 +591,9 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
               {state.guidance.map(item => (
                 <li key={item.id}>
                   v{item.revision} ·{' '}
-                  {item.instruction === 'use-lemma'
-                    ? tx('引用 Nat.zero_add', 'Use Nat.zero_add')
-                    : tx('略去左加零', 'Omit left addition')}{' '}
+                  {item.instruction === 'swap-arguments'
+                    ? tx('交换参数顺序', 'Swap the arguments')
+                    : tx('略去第二个目标', 'Omit the second goal')}{' '}
                   · {item.accepted ? tx('已采纳', 'Accepted') : tx('未采纳', 'Declined')}
                   {item.note && <blockquote>{item.note}</blockquote>}
                 </li>

@@ -10,7 +10,7 @@ const item = (
   patch: Partial<WebFormalization> = {},
 ): WebFormalization => ({
   id: 'statement-progress',
-  original: 'Prove n + 0 = n.',
+  original: 'Prove n ^ 0 = 1.',
   environment: 'standard',
   model: 'fixture',
   effort: 'max',
@@ -30,7 +30,7 @@ const compile = (sequence: number, state: 'started' | 'failed' | 'passed'): WebF
     step: 'compile',
     state,
     ...(state === 'started'
-      ? { source: 'theorem addition (n : Nat) : n + 0 = n := by sorry' }
+      ? { source: 'theorem power_id (n : Nat) : n ^ 0 = 1 := by sorry' }
       : {
           lean: {
             passed: state === 'passed',
@@ -96,7 +96,7 @@ describe('formalization progress overview', () => {
   });
 
   it('keeps saved code ready through every independent background review state', () => {
-    const report = { statement: 'theorem addition (n : Nat) : n + 0 = n := by sorry' } as WebFormalizationReport;
+    const report = { statement: 'theorem power_id (n : Nat) : n ^ 0 = 1 := by sorry' } as WebFormalizationReport;
     for (const status of ['queued', 'running', 'changes_requested', 'error', 'approved'] as const) {
       const value = progress(
         item('finishing', {

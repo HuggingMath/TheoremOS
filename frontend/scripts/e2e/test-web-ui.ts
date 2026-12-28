@@ -693,7 +693,7 @@ try {
 
   const requestsBeforeEditing = creationRequests;
   await selectConfig(page, 'template', 'polynomial');
-  const imported = 'import Mathlib\r\n\r\ntheorem imported_sum (x : ℝ) : x + 0 = x := by\r\n  sorry\r\n';
+  const imported = 'import Mathlib\r\n\r\ntheorem imported_power (x : ℝ) : x ^ 0 = 1 := by\r\n  sorry\r\n';
   await page
     .locator('#source-file')
     .setInputFiles({ name: 'sample.LEAN', mimeType: 'text/plain', buffer: Buffer.from(imported) });
@@ -783,9 +783,9 @@ try {
   );
 
   await selectConfig(page, 'environment', 'standard');
-  const standardAddition = webTemplates.find(item => item.id === 'addition')!;
-  await fillConfig(page, 'source', standardAddition.source);
-  await fillConfig(page, 'task', standardAddition.task);
+  const standardCantor = webTemplates.find(item => item.id === 'cantor')!;
+  await fillConfig(page, 'source', standardCantor.source);
+  await fillConfig(page, 'task', standardCantor.task);
   await openHistory(page);
   await page.locator('#run-filter').selectOption('error');
   await page.locator('#run-search').fill('not-a-current-run');

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { agentNames, agentRoutes, mergeAgentActions, taskNames } from '../apps/web/client/agentRoute';
-import { loadWebSample } from '../apps/web/sample';
+import { loadCooperativeSample } from './helpers/cooperativeSample';
 import type { WebAgentAction, WebEvent } from '../apps/web/shared';
 
 let sequence = 0,
@@ -109,8 +109,8 @@ describe('agent routes', () => {
     ).toEqual(['read::', 'write:superseded:', 'read::again', 'write::', 'check::']);
   });
 
-  test('the shipped sample has a lane for each of its three Agents', () => {
-    const routes = agentRoutes(loadWebSample()!.run.events);
+  test('the archived collaboration has a lane for each of its three Agents', () => {
+    const routes = agentRoutes(loadCooperativeSample().run.events);
     expect(routes.map(route => route.workerId)).toEqual(['solver', 'engineer', 'researcher-1']);
     expect(routes[0].steps.at(-1)).toMatchObject({ kind: 'accept', outcome: 'passed' });
   });
@@ -184,7 +184,7 @@ describe('agent routes', () => {
   });
 
   test("the sample's recorded writes sit in the steps that made them", () => {
-    const sample = loadWebSample()!;
+    const sample = loadCooperativeSample();
     expect(sample.run.actions).toEqual({ count: sample.actions!.length });
     const routes = agentRoutes(sample.events, { actions: mergeAgentActions(sample.actions!), lead: 'solver' });
     const writes = routes.map(route => [
@@ -224,13 +224,13 @@ describe('agent routes', () => {
     ]);
     expect([
       ...taskNames([
-        { id: 'goal_1', theorem: 'Tutorial.add_zero' },
-        { id: 'bridge', theorem: 'zero_add' },
+        { id: 'goal_1', theorem: 'Tutorial.pow_zero' },
+        { id: 'bridge', theorem: 'one_pow' },
         { id: 'draft' },
       ]),
     ]).toEqual([
-      ['goal_1', 'add_zero'],
-      ['bridge', 'zero_add'],
+      ['goal_1', 'pow_zero'],
+      ['bridge', 'one_pow'],
     ]);
   });
 });

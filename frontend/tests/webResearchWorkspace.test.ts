@@ -9,7 +9,7 @@ import { WebResearchAssets } from '../apps/web/researchAssets';
 import { WebKnowledgeService } from '../apps/web/knowledgeService';
 import { WebResearchWorkspace } from '../apps/web/researchWorkspace';
 import { WebResearchApi } from '../apps/web/researchApi';
-import { loadWebSample } from '../apps/web/sample';
+import { loadCooperativeSample } from './helpers/cooperativeSample';
 import type { WebJobs } from '../apps/web/jobs';
 import type { WebRunner } from '../apps/web/runner';
 import type { WebConversation } from '../apps/web/conversationTypes';
@@ -41,7 +41,7 @@ function fixture(storage = new WebStorage()) {
   return { storage, projects, assets, knowledge, jobs, workspace, save };
 }
 function run(title = 'Recorded addition', used: number | null = 1200): WebRun {
-  const sample = loadWebSample()!,
+  const sample = loadCooperativeSample(),
     value = structuredClone(sample.run);
   value.id = crypto.randomUUID();
   value.title = title;

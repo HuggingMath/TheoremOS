@@ -9,7 +9,7 @@ import type { AddressInfo } from 'node:net';
 import type { Browser, BrowserContext, Locator, Page } from 'playwright';
 import { readWebConfig } from '../../apps/web/config';
 import type { WebRunner } from '../../apps/web/runner';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { createWebService } from '../../apps/web/server';
 import type { ArchiveCatalog } from '../../docs/web/types';
 import { freePort, settled, startBrowser } from './web-scenario';
@@ -24,7 +24,7 @@ const catalog = JSON.parse(
 ) as ArchiveCatalog;
 const classic = catalog.records.find(record => record.id === 'openai_totient_companion_zero');
 assert.ok(classic, 'Build the classic library before running the layout regressions.');
-const sample = loadWebSample();
+const sample = loadCooperativeSample();
 assert.ok(sample, 'The workbench recording is required; this suite never creates a run.');
 await fs.mkdir(output, { recursive: true });
 

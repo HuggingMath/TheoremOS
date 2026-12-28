@@ -800,7 +800,7 @@ describe('prose segments', () => {
 });
 
 describe('linked prose', () => {
-  const PROSE = '若 $n$ 是自然数，则 $n + 0 = n$，价格 \\$5 与 `double n` 不变。';
+  const PROSE = '若 $n$ 是自然数，则 $n ^ 0 = 1$，价格 \\$5 与 `double n` 不变。';
   const at = (needle: string, length = needle.length) => ({
     start: PROSE.indexOf(needle),
     end: PROSE.indexOf(needle) + length,
@@ -821,9 +821,9 @@ describe('linked prose', () => {
       }, []);
 
   it('widens a link to the whole formula, code span or escape it touches', () => {
-    const runs = linkedProse(PROSE, [at('+ 0', 3), at('\\$', 1), at('double')]);
+    const runs = linkedProse(PROSE, [at('^ 0', 3), at('\\$', 1), at('double')]);
     expect(runs.filter(run => run.link !== undefined)).toEqual([
-      { segments: [{ kind: 'math', text: 'n + 0 = n' }], link: 0 },
+      { segments: [{ kind: 'math', text: 'n ^ 0 = 1' }], link: 0 },
       { segments: [{ kind: 'text', text: '$' }], link: 1 },
       { segments: [{ kind: 'code', text: 'double n' }], link: 2 },
     ]);
@@ -831,7 +831,7 @@ describe('linked prose', () => {
 
   it('keeps a link over text and formulas as one run and drops later overlapping or empty links', () => {
     const runs = linkedProse(PROSE, [
-      at('是自然数，则 $n + 0 = n$'),
+      at('是自然数，则 $n ^ 0 = 1$'),
       at('自然数'),
       { start: 3, end: 3 },
       { start: 500, end: 510 },
@@ -842,7 +842,7 @@ describe('linked prose', () => {
       {
         segments: [
           { kind: 'text', text: '是自然数，则 ' },
-          { kind: 'math', text: 'n + 0 = n' },
+          { kind: 'math', text: 'n ^ 0 = 1' },
         ],
         link: 0,
       },
@@ -853,7 +853,7 @@ describe('linked prose', () => {
     for (const links of [
       [],
       [at('自然数')],
-      [at('+ 0', 3), at('\\$5'), at('不变')],
+      [at('^ 0', 3), at('\\$5'), at('不变')],
       [{ start: 0, end: PROSE.length }],
     ]) {
       expect(flatten(linkedProse(PROSE, links))).toEqual(proseSegments(PROSE));
@@ -863,11 +863,11 @@ describe('linked prose', () => {
   });
 
   it('splits runs where marks begin and end, inside a link too, and marks a formula a mark touches whole', () => {
-    const runs = linkedProse(PROSE, [at('自然数')], [at('是自然'), at('+ 0', 3)]);
+    const runs = linkedProse(PROSE, [at('自然数')], [at('是自然'), at('^ 0', 3)]);
     expect(runs.filter(run => run.marked)).toEqual([
       { segments: [{ kind: 'text', text: '是' }], marked: true },
       { segments: [{ kind: 'text', text: '自然' }], link: 0, marked: true },
-      { segments: [{ kind: 'math', text: 'n + 0 = n' }], marked: true },
+      { segments: [{ kind: 'math', text: 'n ^ 0 = 1' }], marked: true },
     ]);
     expect(runs.filter(run => run.link === 0).map(run => run.segments[0]!.text)).toEqual(['自然', '数']);
   });
@@ -1008,10 +1008,10 @@ describe('quote pieces', () => {
     // A remainder of only spaces and punctuation is not underlined.
     expect(shown(text, [at(text, 'x = y, for'), at(text, 'x = y'), at(text, 'for')])).toEqual(['1:x = y', '2:for']);
     expect(shown(text, [null, at(text, ', '), at(text, 'Prove that', false)])).toEqual(['2:Prove that']);
-    const chinese = '设 n 是自然数，证明 n + 0 = n。';
-    expect(shown(chinese, [at(chinese, '设 n 是自然数，'), at(chinese, 'n + 0 = n。')])).toEqual([
+    const chinese = '设 n 是自然数，证明 n ^ 0 = 1。';
+    expect(shown(chinese, [at(chinese, '设 n 是自然数，'), at(chinese, 'n ^ 0 = 1。')])).toEqual([
       '0:设 n 是自然数',
-      '1:n + 0 = n',
+      '1:n ^ 0 = 1',
     ]);
   });
 
@@ -1026,16 +1026,16 @@ describe('quote pieces', () => {
 
   it('gives every quote of one text to its pieces, also when another quote splits it', () => {
     // Several reviewers' aspects quoting the same words: one click finds all of them.
-    const text = 'For every natural number n, n + 0 = n.';
+    const text = 'For every natural number n, n ^ 0 = 1.';
     expect(
       shown(text, [
-        at(text, 'n + 0 = n'),
+        at(text, 'n ^ 0 = 1'),
         at(text, 'For every natural number n'),
-        at(text, 'n + 0 = n.'),
+        at(text, 'n ^ 0 = 1.'),
         at(text, 'natural number n'),
         at(text, 'For every natural number n,', false),
       ]),
-    ).toEqual(['1+4:For every', '3:natural number n', '0+2:n + 0 = n']);
+    ).toEqual(['1+4:For every', '3:natural number n', '0+2:n ^ 0 = 1']);
   });
 
   // Each piece as `quotes:text`, then each longer quote around it after `>`, shortest first.
@@ -1053,7 +1053,7 @@ describe('quote pieces', () => {
       stepped(text, [at(text, 'For a natural number n, let S(n)'), at(text, 'natural number n'), at(text, 'natural')]),
     ).toEqual(['0:For a', '2:natural>1>0', '1:number n>0', '0:let S(n)']);
     // 'For every natural number n' has no words of its own left; 'x = y, for all' crosses 'that x = y'.
-    const scope = 'For every natural number n, n + 0 = n.';
+    const scope = 'For every natural number n, n ^ 0 = 1.';
     expect(
       stepped(scope, [
         at(scope, 'For every natural number n'),

@@ -1534,7 +1534,7 @@ try {
       await expectMessage(page, webFormalizationStatement);
       await openChatHistory(page);
       const row = page.locator(`[data-chat-row="${saved.id}"]`),
-        title = `History ${width}: additive identity`;
+        title = `History ${width}: power identity`;
       await historyMetadata(page, saved.id);
       await page.clock.install();
       const refreshVisibleHistory = async () => {
@@ -1583,7 +1583,7 @@ try {
       await page.locator('[data-chat-search]').fill('NO MATCHING CONVERSATION');
       await row.waitFor({ state: 'detached' });
       await page.getByText('没有匹配的对话', { exact: true }).waitFor();
-      await page.locator('[data-chat-search]').fill('ADDITIVE IDENTITY');
+      await page.locator('[data-chat-search]').fill('POWER IDENTITY');
       await row.waitFor();
       await page.reload();
       await expectMessage(page, webFormalizationStatement);

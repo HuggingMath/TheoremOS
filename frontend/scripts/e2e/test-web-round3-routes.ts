@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { Browser, Locator, Page } from 'playwright';
 import { createWebService } from '../../apps/web/server';
 import { readWebConfig } from '../../apps/web/config';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { freePort, settled, startBrowser } from './web-scenario';
 
 const root = path.resolve(import.meta.dirname, '../..'),
@@ -32,7 +32,7 @@ const service = createWebService(
       throw new Error('Browsing must never start a model or Lean runner.');
     },
   },
-  { sample: loadWebSample() },
+  { sample: loadCooperativeSample() },
 );
 const checks: object[] = [],
   errors: string[] = [],

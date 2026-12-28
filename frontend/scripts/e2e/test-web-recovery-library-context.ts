@@ -24,7 +24,7 @@ await fs.access(path.join(root, 'out/web/library.html'));
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-browser-library-trials-'));
 const original =
-  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n + 0 = n := by sorry\nend Research';
+  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n ^ 0 = 1 := by sorry\nend Research';
 const commit = 'a'.repeat(40),
   environmentDigest = getLeanTaskEnvironment('standard').dependencyDigest;
 let workerCalls = 0,
@@ -53,9 +53,9 @@ const runner: WebRunner = {
       {
         id: 'target',
         kind: 'goal',
-        objective: 'Prove the addition identity',
+        objective: 'Prove the power identity',
         theorem: 'Research.target',
-        type: '(n : Nat) : n + 0 = n',
+        type: '(n : Nat) : n ^ 0 = 1',
         group: 'main',
         status: 'working',
         control: 'active',
@@ -75,7 +75,7 @@ const runner: WebRunner = {
         {
           id: 'target',
           kind: 'goal',
-          objective: 'Prove the addition identity',
+          objective: 'Prove the power identity',
           dependsOn: [],
           revision: 1,
           proofPath: 'Main.lean',
@@ -145,13 +145,13 @@ const fixtures = new WebResearchAssets(service.storage, {
     return {
       environment: 'standard',
       environmentDigest: getLeanTaskEnvironment('standard').dependencyDigest,
-      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n + 0 = n', file: 'Submission/Library/Shared.lean' }],
+      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n ^ 0 = 1', file: 'Submission/Library/Shared.lean' }],
       pack: {
         schema: 'theorem-os.library-pack.v1',
         modules: [
           {
             file: 'Submission/Library/Shared.lean',
-            source: 'namespace Shared\ntheorem zero (n : Nat) : n + 0 = n := by simp\nend Shared\n',
+            source: 'namespace Shared\ntheorem zero (n : Nat) : n ^ 0 = 1 := by simp\nend Shared\n',
             origin: { kind: 'run', runId: 'browser-publication', commit, file: 'Main.lean' },
           },
         ],
@@ -181,18 +181,18 @@ async function publish(owner: string, id: string) {
   const asset = fixtures.create(owner, {
     requestId: id,
     type: 'mathematics',
-    name: `Addition ${id}`,
+    name: `Power ${id}`,
     content: {
       source: { kind: 'run', runId: 'browser-publication', commit },
       usage: {
         conditions: 'For $n \\in \\mathbb{N}$.',
-        result: 'Conclude $n + 0 = n$.',
+        result: 'Conclude $n ^ 0 = 1$.',
         examples: [
           {
             id: 'universal',
-            title: 'Quantified addition identity',
+            title: 'Quantified power identity',
             declaration: 'Shared.zero',
-            type: '∀ n : Nat, n + 0 = n',
+            type: '∀ n : Nat, n ^ 0 = 1',
             proof: 'by\n  intro n\n  exact Shared.zero n',
             argumentNotes: 'n is an arbitrary natural number.',
           },
@@ -310,7 +310,7 @@ try {
       source => (document.querySelector('#source') as HTMLTextAreaElement)?.value === source,
       passed.source,
     );
-    await page.getByText(`Addition undo-${width} · v1`, { exact: false }).first().waitFor();
+    await page.getByText(`Power undo-${width} · v1`, { exact: false }).first().waitFor();
     const normal = await submit();
     assert.deepEqual(normal.request.researchSelection.libraries, [passed.release]);
     assert.ok(
@@ -398,7 +398,7 @@ try {
     const afterUndo = {
       source: await page.locator('#source').inputValue(),
       task: await page.locator('#task').inputValue(),
-      selectedReleaseVisible: (await page.locator('#run-form').innerText()).includes(`Addition undo-${width}`),
+      selectedReleaseVisible: (await page.locator('#run-form').innerText()).includes(`Power undo-${width}`),
       storage: await page.evaluate(() =>
         Object.fromEntries(
           Object.keys(sessionStorage)

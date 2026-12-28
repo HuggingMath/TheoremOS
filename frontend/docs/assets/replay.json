@@ -1,25 +1,25 @@
 {
   "schema": "theoremos.site-replay-evidence.v1",
-  "runId": "99657f0b-1be9-47b2-b6e2-9e7fcaeb3b2e",
+  "runId": "7faf6858-8fab-4f4f-9778-d1febbb1003c",
   "status": "evaluated_passed",
   "source": "preset-replay",
   "modelInvoked": false,
   "method": "host-lean-kernel-all-targets",
   "official": false,
-  "checkedAt": "2026-10-15T20:07:24.675Z",
+  "checkedAt": "2026-12-28T09:51:10.734Z",
   "targets": [
     {
-      "theorem": "Tutorial.add_zero",
-      "declaration": "Tutorial.add_zero (n : Nat) : n + 0 = n",
+      "theorem": "no_surjection",
+      "declaration": "no_surjection (α : Type) (f : α → α → Prop) : ¬∀ (p : α → Prop), ∃ x, f x = p",
       "status": "kernel_verified",
-      "receiptId": "lean-f3735c5f9d166db3e264f6ef",
+      "receiptId": "lean-a0b0718a9a9525dfc27cffbb",
       "sorryCount": 0
     },
     {
-      "theorem": "Tutorial.zero_add",
-      "declaration": "Tutorial.zero_add (n : Nat) : 0 + n = n",
+      "theorem": "no_injection",
+      "declaration": "no_injection (α : Type) (g : (α → Prop) → α) : ¬∀ (p q : α → Prop), g p = g q → p = q",
       "status": "kernel_verified",
-      "receiptId": "lean-503e5f5851fd50e86569555f",
+      "receiptId": "lean-7982c45e2d9e0e8124efa985",
       "sorryCount": 0
     }
   ]

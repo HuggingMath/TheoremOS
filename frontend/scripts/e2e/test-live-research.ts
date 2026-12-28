@@ -23,10 +23,10 @@ const snapshot = {
   stateDigest: 'a'.repeat(64),
   resultDigest: null,
 };
-const task = '证明对任意自然数 n，都有 n + 0 = n。';
-const source = 'theorem demo (n : Nat) : n + 0 = n := by sorry';
-const latest = '已检查零值情况，接下来核对自然数加法的递归定义。';
-const diagnostic = 'unsolved goals: n + 0 = n';
+const task = '证明对任意自然数 n，都有 n ^ 0 = 1。';
+const source = 'theorem demo (n : Nat) : n ^ 0 = 1 := by sorry';
+const latest = '已检查零值情况，接下来核对自然数幂运算的递归定义。';
+const diagnostic = 'unsolved goals: n ^ 0 = 1';
 const identifier = `Nat.${'recursiveAddition_'.repeat(18)}lemma`;
 const expansion = Array.from({ length: 35 }, (_, index) => `n_{${index}}`).join(' + ');
 const provider = { id: 'fixture', name: 'Local fixture', baseUrl: origin };
@@ -43,7 +43,7 @@ const actions = { count: 2, dropped: 3998 };
 const run: WebRun = {
   ...defaults,
   id: runId,
-  title: '自然数加法的右单位元',
+  title: '自然数的零次幂',
   providerId: provider.id,
   researchMode: 'skill',
   status: 'running',
