@@ -302,20 +302,26 @@ try {
     for (const width of [1440, 390, 320]) {
       await visit(undefined, language, width, '#practice', 'practice', async page => {
         await page.locator('[data-problem="P033"]').waitFor();
-        assert.equal(await page.locator('[data-problem]').count(), 12);
+        assert.equal(await page.locator('[data-problem]').count(), 42);
+        await page.getByRole('searchbox').fill('imo 1988 q6');
+        assert.equal(await page.locator('[data-problem]').count(), 1);
+        await page.locator('[data-problem="P078"] small', { hasText: 'IMO 1988 Q6' }).waitFor();
         await page.getByRole('searchbox').fill('P057');
         assert.equal(await page.locator('[data-problem]').count(), 1);
         await page.getByRole('searchbox').fill('');
         await page.getByRole('combobox').first().selectOption('1800');
-        assert.equal(await page.locator('[data-problem]').count(), 6);
+        assert.equal(await page.locator('[data-problem]').count(), 14);
         await page.locator('[data-problem="P057"]').click();
         await page.locator('.lesson-title').waitFor();
         await page.goBack();
         await page.locator('[data-problem="P057"]:focus').waitFor();
-        assert.equal(await page.locator('[data-problem]').count(), 6);
-        for (const level of ['1800', '2000']) {
+        assert.equal(await page.locator('[data-problem]').count(), 14);
+        for (const [level, count] of [
+          ['1800', 14],
+          ['2000', 28],
+        ] as const) {
           await page.getByRole('combobox').first().selectOption(level);
-          assert.equal(await page.locator('[data-problem]').count(), 6);
+          assert.equal(await page.locator('[data-problem]').count(), count);
         }
         await page.locator('[data-problem="P060"]').waitFor();
         await page.getByRole('combobox').first().selectOption('');
@@ -323,6 +329,12 @@ try {
       });
     }
   }
+  await visit(undefined, 'en', 320, '#problem-P061', 'putnam-source', async page => {
+    await page.locator('.lesson-meta', { hasText: 'Source · Putnam 1993 A2' }).waitFor();
+    await page.locator('.lesson-editor', { hasText: 'Mathlib' }).waitFor();
+    await page.locator('.lesson-hint summary').click();
+    await page.locator('.lesson-hint p', { hasText: 'Cross-multiply' }).waitFor();
+  });
   await visit(undefined, 'zh', 1440, '#practice', 'calibration-detail', async page => {
     await page.getByRole('combobox').first().selectOption('1800');
     assert.equal(await page.locator('[data-problem="P046"]').count(), 0);
@@ -344,7 +356,7 @@ try {
       const order = await page
         .locator('.training-task')
         .evaluateAll(rows => rows.map(row => row.getAttribute('data-problem')));
-      assert.deepEqual(order, ['P045', 'P047', 'P046', 'P048']);
+      assert.deepEqual(order.slice(0, 7), ['P045', 'P047', 'P070', 'P071', 'P072', 'P046', 'P048']);
       await page.locator('[data-problem="P047"]').click();
       await page.locator('.lesson-calibration summary', { hasText: '2000 → 1800' }).click();
       await page.locator('.calibration-rate', { hasText: '85% · 17 / 20' }).waitFor();
@@ -358,11 +370,11 @@ try {
   await visit(undefined, 'en', 320, '#practice', 'training-guest', async page => {
     await page.getByRole('link', { name: 'Training', exact: true }).click();
     await page.getByRole('heading', { name: 'Training tracks' }).waitFor();
-    assert.equal(await page.locator('.training-topics a').count(), 3);
+    assert.equal(await page.locator('.training-topics a').count(), 6);
     assert.equal(await page.locator('.training-week').count(), 0);
     await page.locator('.training-topics a', { hasText: 'Number theory' }).click();
     await page.locator('[data-problem="P045"]').waitFor();
-    assert.equal(await page.locator('.training-task').count(), 4);
+    assert.equal(await page.locator('.training-task').count(), 14);
     assert.equal(new URL(page.url()).hash, '#practice-training-numbertheory');
     await page.locator('[data-problem="P045"]').click();
     const signIn = page.getByRole('link', { name: 'Sign in to submit' });
@@ -373,7 +385,7 @@ try {
   });
   await visit(undefined, 'zh', 1440, '#practice-training-combinatorics', 'expanded-track', async page => {
     await page.locator('.training-topics [aria-current]', { hasText: '组合数学' }).waitFor();
-    assert.equal(await page.locator('.training-task').count(), 4);
+    assert.equal(await page.locator('.training-task').count(), 10);
     await page.locator('[data-problem="P060"]').click();
     await page.locator('.lesson-title', { hasText: '杨辉三角的行和' }).waitFor();
     assert.equal(new URL(page.url()).hash, '#practice-training-P060');
@@ -391,7 +403,7 @@ try {
       await page.locator('.training-topics a', { hasText: 'Number theory' }).click();
       assert.equal(new URL(page.url()).hash, '#practice-training-numbertheory');
       await page.locator('[data-problem="P048"]').waitFor();
-      assert.equal(await page.locator('.training-task').count(), 4);
+      assert.equal(await page.locator('.training-task').count(), 14);
     },
     'dark',
   );
@@ -456,7 +468,7 @@ try {
   await visit(peer, 'zh', 390, '#practice-training', 'insights-empty', async page => {
     await page.getByRole('link', { name: '个人能力画像' }).click();
     await page.getByText('还没有专题首过记录。').waitFor();
-    assert.equal(await page.locator('.insights-track', { hasText: '未尝试' }).count(), 3);
+    assert.equal(await page.locator('.insights-track', { hasText: '未尝试' }).count(), 6);
     await page.getByRole('link', { name: /练习 · P033/u }).click();
     await page.locator('.lesson-title').waitFor();
     assert.equal(new URL(page.url()).hash, '#practice-training-P033');
@@ -1075,9 +1087,9 @@ try {
     await page.getByRole('link', { name: '个人能力画像' }).click();
     await page.getByRole('heading', { name: '个人能力画像' }).waitFor();
     assert.equal(new URL(page.url()).hash, '#practice-insights');
-    assert.equal(await page.locator('.insights-track').count(), 3);
+    assert.equal(await page.locator('.insights-track').count(), 6);
     assert.equal(await page.locator('.insights-level').count(), 2);
-    assert.equal(await page.locator('.insights-level i').count(), 12);
+    assert.equal(await page.locator('.insights-level i').count(), 42);
     assert.equal(await page.locator('.insights-level .is-solved').count(), 7);
     const slider = page.getByRole('slider', { name: '查看日期' });
     await slider.press('Home');

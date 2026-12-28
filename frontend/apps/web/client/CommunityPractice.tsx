@@ -685,7 +685,7 @@ export function CommunityPractice(props: Props) {
       (!level || String(problem.difficulty) === level) &&
       (!topic || problem.topic[language] === topic) &&
       (!status || state(problem) === status) &&
-      `${problem.id} ${problem.title.zh} ${problem.title.en} ${problem.contribution?.author ?? ''}`
+      `${problem.id} ${problem.title.zh} ${problem.title.en} ${problem.source ?? ''} ${problem.contribution?.author ?? ''}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
@@ -733,7 +733,7 @@ export function CommunityPractice(props: Props) {
             type="search"
             value={query}
             aria-label={tx('搜索题目', 'Search problems')}
-            placeholder={tx('搜索题号或标题', 'Search by ID or title')}
+            placeholder={tx('搜索题号、标题或来源', 'Search by ID, title or source')}
             onInput={event => setQuery(event.currentTarget.value)}
           />
         </label>
@@ -775,6 +775,7 @@ export function CommunityPractice(props: Props) {
                 <span>{problem.id}</span>
                 <strong>
                   {problem.title[language]}
+                  {problem.source && <small>{problem.source}</small>}
                   {problem.contribution && (
                     <small>
                       @{problem.contribution.author}
@@ -933,7 +934,9 @@ function PracticeEditor({
           )}
           {!contestId && <DifficultyDetails problem={problem} language={language} />}
           {!problem.contribution && !contestId && (
-            <p class="lesson-meta">{tx('来源 · TheoremOS 原创', 'Source · TheoremOS original')}</p>
+            <p class="lesson-meta">
+              {tx('来源', 'Source')} · {problem.source ?? tx('TheoremOS 原创', 'TheoremOS original')}
+            </p>
           )}
           {problem.contribution && (
             <p class="lesson-meta">
