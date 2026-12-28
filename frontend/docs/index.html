@@ -129,21 +129,21 @@
     </div></section>
 
     <div class="components-shell"><section class="components-section wrap" id="components" aria-labelledby="components-title">
-      <div class="section-heading"><h2 id="components-title">试验你的证明方法</h2><p class="heading-description">固定题目、环境、模型与预算，比较不同策略和协作方式的结果。</p></div>
+      <div class="section-heading"><h2 id="components-title">工作机制与独立验收</h2><p class="heading-description">固定题目、环境、模型与预算，从单智能体或 Codex 团队协作走到独立 Lean 核验。</p></div>
       <div class="component-layout"><div class="component-explorer">
-        <div class="component-tabs" role="tablist" aria-label="五个研究组件" aria-orientation="vertical">
-          <button class="component-tab" type="button" id="tab-m1" role="tab" aria-selected="false" aria-controls="component-panel" tabindex="-1" data-component="m1"><span class="component-number">M1</span><strong>证明构造</strong><i data-lucide="arrow-up-right"></i></button>
-          <button class="component-tab" type="button" id="tab-m2" role="tab" aria-selected="false" aria-controls="component-panel" tabindex="-1" data-component="m2"><span class="component-number">M2</span><strong>检查反馈</strong><i data-lucide="arrow-up-right"></i></button>
-          <button class="component-tab" type="button" id="tab-m3" role="tab" aria-selected="true" aria-controls="component-panel" tabindex="0" data-component="m3"><span class="component-number">M3</span><strong>搜索决策</strong><i data-lucide="arrow-up-right"></i></button>
-          <button class="component-tab" type="button" id="tab-m4" role="tab" aria-selected="false" aria-controls="component-panel" tabindex="-1" data-component="m4"><span class="component-number">M4</span><strong>上下文选择</strong><i data-lucide="arrow-up-right"></i></button>
-          <button class="component-tab" type="button" id="tab-m5" role="tab" aria-selected="false" aria-controls="component-panel" tabindex="-1" data-component="m5"><span class="component-number">M5</span><strong>协作复用</strong><i data-lucide="arrow-up-right"></i></button>
+        <div class="component-tabs" role="tablist" aria-label="研究流程环节" aria-orientation="vertical">
+          <button class="component-tab" type="button" id="tab-m1" role="tab" aria-selected="false" aria-controls="component-panel" tabindex="-1" data-component="m1"><span class="component-number">03</span><strong>证明编写</strong><i data-lucide="arrow-up-right"></i></button>
+          <button class="component-tab" type="button" id="tab-m2" role="tab" aria-selected="false" aria-controls="component-panel" tabindex="-1" data-component="m2"><span class="component-number">04</span><strong>Lean 诊断</strong><i data-lucide="arrow-up-right"></i></button>
+          <button class="component-tab" type="button" id="tab-m3" role="tab" aria-selected="true" aria-controls="component-panel" tabindex="0" data-component="m3"><span class="component-number">01</span><strong>路线规划</strong><i data-lucide="arrow-up-right"></i></button>
+          <button class="component-tab" type="button" id="tab-m4" role="tab" aria-selected="false" aria-controls="component-panel" tabindex="-1" data-component="m4"><span class="component-number">02</span><strong>上下文与库</strong><i data-lucide="arrow-up-right"></i></button>
+          <button class="component-tab" type="button" id="tab-m5" role="tab" aria-selected="false" aria-controls="component-panel" tabindex="-1" data-component="m5"><span class="component-number">团队</span><strong>协作与 Skill</strong><i data-lucide="arrow-up-right"></i></button>
         </div>
 
       </div><div class="module-media"><figure class="module-showcase" aria-labelledby="module-preview-heading">
-        <h3 id="module-preview-heading" class="sr-only">模块图谱</h3>
+        <h3 id="module-preview-heading" class="sr-only">研究流程图谱</h3>
         <div id="module-preview-panel" role="group" aria-labelledby="module-preview-heading">
-          <div class="module-graph" data-ui role="group" aria-label="交互式模块图谱" aria-describedby="module-graph-description">
-            <p class="sr-only" id="module-graph-description">M5 组织协作；研究循环依次经过 M3 搜索、M4 上下文、M1 构造与 M2 检查，再将反馈交回 M3。集成后的证明交给 S3，对完整原题独立验收。</p>
+          <div class="module-graph" data-ui role="group" aria-label="交互式研究流程图谱" aria-describedby="module-graph-description">
+            <p class="sr-only" id="module-graph-description">Codex 团队与 Skill 负责角色分工、工作树隔离与复用；研究循环依次经过 01 路线规划、02 上下文与库、03 证明编写与 04 Lean 诊断，再将反馈交回 01。写者停止后，由宿主在固定 Lean 环境中对完整原题进行独立验收。</p>
             <div class="module-graph-canvas">
               <svg class="module-graph-edges" aria-hidden="true" focusable="false">
                 <defs><marker id="module-graph-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="var(--muted)" stroke-width="1.4"></path></marker><marker id="module-graph-arrow-active" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="var(--accent)" stroke-width="1.4"></path></marker></defs>
@@ -155,29 +155,29 @@
               <path data-graph-from="m2" data-graph-to="m3" marker-end="url(#module-graph-arrow)"></path>
               <path data-graph-from="m2" data-graph-to="s3" marker-end="url(#module-graph-arrow)"></path>
               </svg>
-              <button type="button" class="graph-node graph-node-wide" data-graph-component="m5" aria-pressed="false" aria-controls="component-panel" disabled><span class="graph-node-id">M5</span><strong>协作复用</strong><i data-lucide="arrow-up-right"></i></button>
+              <button type="button" class="graph-node graph-node-wide" data-graph-component="m5" aria-pressed="false" aria-controls="component-panel" disabled><span class="graph-node-id">团队</span><strong>协作与 Skill</strong><i data-lucide="arrow-up-right"></i></button>
               <div class="module-graph-loop">
-                <button type="button" class="graph-node" data-graph-component="m3" aria-pressed="true" aria-controls="component-panel" disabled><span class="graph-node-id">M3</span><strong>选择任务</strong><i data-lucide="arrow-up-right"></i></button>
-                <button type="button" class="graph-node" data-graph-component="m4" aria-pressed="false" aria-controls="component-panel" disabled><span class="graph-node-id">M4</span><strong>整理上下文</strong><i data-lucide="arrow-up-right"></i></button>
-                <button type="button" class="graph-node" data-graph-component="m1" aria-pressed="false" aria-controls="component-panel" disabled><span class="graph-node-id">M1</span><strong>构造证明</strong><i data-lucide="arrow-up-right"></i></button>
-                <button type="button" class="graph-node" data-graph-component="m2" aria-pressed="false" aria-controls="component-panel" disabled><span class="graph-node-id">M2</span><strong>检查候选</strong><i data-lucide="arrow-up-right"></i></button>
+                <button type="button" class="graph-node" data-graph-component="m3" aria-pressed="true" aria-controls="component-panel" disabled><span class="graph-node-id">01</span><strong>路线规划</strong><i data-lucide="arrow-up-right"></i></button>
+                <button type="button" class="graph-node" data-graph-component="m4" aria-pressed="false" aria-controls="component-panel" disabled><span class="graph-node-id">02</span><strong>上下文与库</strong><i data-lucide="arrow-up-right"></i></button>
+                <button type="button" class="graph-node" data-graph-component="m1" aria-pressed="false" aria-controls="component-panel" disabled><span class="graph-node-id">03</span><strong>证明编写</strong><i data-lucide="arrow-up-right"></i></button>
+                <button type="button" class="graph-node" data-graph-component="m2" aria-pressed="false" aria-controls="component-panel" disabled><span class="graph-node-id">04</span><strong>Lean 诊断</strong><i data-lucide="arrow-up-right"></i></button>
               </div>
               <details class="graph-verification">
-                <summary data-graph-terminal="s3"><span class="graph-node-id">S3</span><strong>独立验收</strong><i data-lucide="chevron-down"></i></summary>
-                <p>集成后的证明须在固定环境中通过 Lean 对完整原题的检查。局部检查与模型的完成消息均不构成最终验收。</p>
+                <summary data-graph-terminal="s3"><span class="graph-node-id">Lean</span><strong>独立验收</strong><i data-lucide="chevron-down"></i></summary>
+                <p>集成后的证明须在固定环境中通过宿主独立 Lean 内核对完整原题的检查。局部检查与模型的完成消息均不构成最终验收。</p>
               </details>
             </div>
-            <p class="module-graph-route" id="module-graph-route" aria-live="polite" aria-atomic="true">M3 → M4 · 根据就绪任务，整理下一步所需的上下文。</p>
+            <p class="module-graph-route" id="module-graph-route" aria-live="polite" aria-atomic="true">01 → 02 · 根据当前路线与未解目标，整理下一步所需的上下文与引理库。</p>
           </div>
         </div>
-        <figcaption class="sr-only"><span id="module-preview-caption" aria-live="polite">研究模块与独立验收</span></figcaption>
+        <figcaption class="sr-only"><span id="module-preview-caption" aria-live="polite">研究流程与独立验收</span></figcaption>
       </figure></div>
         <div class="component-panel" id="component-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-m3">
-          <div class="module-details"><div><h3 id="module-title">选择下一步任务</h3><p id="module-description">选择就绪任务，决定继续、重试或停止，结合路线与共享预算安排尝试。</p></div><dl><div><dt>输入</dt><dd id="module-input">研究状态 · 候选操作 · 共享预算</dd></div><div><dt>输出</dt><dd id="module-output">下一步操作 · 有序就绪任务</dd></div></dl><p class="module-contract" id="module-kicker">M3 · 搜索接口</p></div>
-          <div class="independent-check"><i data-lucide="shield-check"></i><span>S3 始终独立验收完整原题。</span></div>
+          <div class="module-details"><div><h3 id="module-title">规划路线与下一步任务</h3><p id="module-description">结合研究路线、人工审批与共享预算，决定继续推进、重试修复或停止探索。</p></div><dl><div><dt>输入</dt><dd id="module-input">研究状态 · 路线约束 · 共享预算</dd></div><div><dt>输出</dt><dd id="module-output">下一步任务 · 审批后路线</dd></div></dl><p class="module-contract" id="module-kicker">01 · 路线与预算</p></div>
+          <div class="independent-check"><i data-lucide="shield-check"></i><span>宿主始终在固定 Lean 环境中独立验收完整原题。</span></div>
         </div>
       </div>
-      <noscript><p class="no-script-note">M5 组织协作；研究循环依次经过 M3 搜索、M4 上下文、M1 构造与 M2 检查，再将反馈交回 M3。集成后的证明交给 S3，对完整原题独立验收。</p></noscript>
+      <noscript><p class="no-script-note">Codex 团队与 Skill 负责角色分工、工作树隔离与复用；研究循环依次经过 01 路线规划、02 上下文与库、03 证明编写与 04 Lean 诊断，再将反馈交回 01。写者停止后，由宿主在固定 Lean 环境中对完整原题进行独立验收。</p></noscript>
     </section></div>
 
     <section class="start-section" id="start" aria-labelledby="start-title"><div class="start-layout wrap">

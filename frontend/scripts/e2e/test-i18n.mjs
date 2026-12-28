@@ -131,6 +131,7 @@ const componentMeaning = {
 };
 const graphOrder = ['m5', 'm3', 'm4', 'm1', 'm2'];
 const graphEdges = ['m5->m3', 'm5->m4', 'm3->m4', 'm4->m1', 'm1->m2', 'm2->m3', 'm2->s3'];
+const componentKicker = { m5: /Team/, m3: /01/, m4: /02/, m1: /03/, m2: /04/ };
 const checkGraphSelection = async (page, id) => {
   assert.equal(await page.locator('[data-component][aria-selected="true"]').getAttribute('data-component'), id);
   assert.equal(
@@ -140,7 +141,7 @@ const checkGraphSelection = async (page, id) => {
   assert.equal(await page.locator('[data-component][aria-selected="true"]').count(), 1);
   assert.equal(await page.locator('[data-graph-component][aria-pressed="true"]').count(), 1);
   assert.equal(await page.locator('#component-panel').getAttribute('aria-labelledby'), `tab-${id}`);
-  assert.match(await page.locator('#module-kicker').innerText(), new RegExp(id.toUpperCase()));
+  assert.match(await page.locator('#module-kicker').innerText(), componentKicker[id]);
   const content = [];
   for (const field of ['title', 'description', 'input', 'output']) {
     const value = (await page.locator(`#module-${field}`).innerText()).trim();
@@ -167,7 +168,7 @@ const checkGraphReadability = async (page, label, interactive = true) => {
   const buttons = graph.locator('[data-graph-component]');
   assert.deepEqual(await buttons.evaluateAll(nodes => nodes.map(node => node.dataset.graphComponent)), graphOrder);
   const description = await graph.locator('#module-graph-description').textContent();
-  for (const id of [...graphOrder, 's3']) assert.match(description, new RegExp(id.toUpperCase()));
+  for (const pattern of [/Team/, /01/, /02/, /03/, /04/, /Lean/]) assert.match(description, pattern);
   for (const button of await buttons.all()) {
     assert.equal(await button.evaluate(node => node.tagName), 'BUTTON');
     assert.equal(await button.getAttribute('aria-controls'), 'component-panel');
@@ -232,7 +233,7 @@ const checkGraphVerification = async page => {
   if (!wasOpen) await summary.click();
   assert.equal(await paragraph.isVisible(), true);
   const explanation = await disclosure.innerText();
-  for (const meaning of [/S3/, /full.*(?:problem|statement)|complete.*(?:problem|statement)/i, /independent/i, /Lean/])
+  for (const meaning of [/full.*(?:problem|statement)|complete.*(?:problem|statement)/i, /independent/i, /Lean/])
     assert.match(explanation, meaning);
   assert.deepEqual(await cjkIn(page), [], 'The expanded English verification disclosure has no Chinese interface copy');
   await summary.focus();
