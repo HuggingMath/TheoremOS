@@ -1,0 +1,69 @@
+name: Repository Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo-integrity:
+    name: Docs, Archive Hashes & Site Export
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Markdown links, archive manifests, and site export
+        run: python3 .github/scripts/check_repo.py
+
+      - name: Verify Dimitrov proof kit file checksums
+        run: python3 proof-kits/dimitrov/verify.py --check-files
+
+  lean-starter-check:
+    name: Starter Lean 4.33.0 Example
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Elan toolchains
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-v4.33.0
+
+      - name: Install Elan and Lean 4.33.0
+        shell: bash
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.33.0
+
+      - name: Verify starter Lean example
+        shell: bash
+        run: |
+          output="$(lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean)"
+          printf '%s\n' "$output"
+          grep -q "Tutorial.add_zero" <<< "$output"
+          grep -q "Tutorial.zero_add" <<< "$output"
+          grep -q "does not depend on any axioms" <<< "$output"
+          if grep -q "sorryAx" <<< "$output"; then
+            echo "Unexpected sorryAx in starter Lean verification" >&2
+            exit 1
+          fi

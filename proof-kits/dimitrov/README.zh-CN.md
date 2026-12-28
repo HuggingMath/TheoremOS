@@ -1,6 +1,6 @@
 # Dimitrov 定理独立复核包（Proof Kit）
 
-[English](./README.md) | [返回仓库首页](https://github.com/LikC1606/TheoremOS/blob/main/README.zh-CN.md) | [独立复核总指南](https://github.com/LikC1606/TheoremOS/blob/main/docs/VERIFY.zh-CN.md)
+[English](./README.md) | [返回仓库首页](https://github.com/HuggingMath/TheoremOS/blob/main/README.zh-CN.md) | [独立复核总指南](https://github.com/HuggingMath/TheoremOS/blob/main/docs/VERIFY.zh-CN.md)
 
 本复核包提供自包含的本地验证工作区，供数学家与形式化研究者在无需 TheoremOS 账号、无需 API Key、也不调用大模型的情况下，在本地 Linux 机器上用 Lean 4 内核与上游固定比较器独立检查 `Submission.dimitrov` 的形式化证明。
 
@@ -19,8 +19,8 @@
 
 您可以从克隆的公开仓库直接执行 `cd proof-kits/dimitrov`，或下载独立发行版压缩包：
 
-- 压缩包：[theoremos-dimitrov-proof-kit-20261108.zip](https://github.com/LikC1606/TheoremOS/releases/download/v0.1.0-preview.1/theoremos-dimitrov-proof-kit-20261108.zip)
-- 校验文件：[theoremos-dimitrov-proof-kit-20261108.zip.sha256](https://github.com/LikC1606/TheoremOS/releases/download/v0.1.0-preview.1/theoremos-dimitrov-proof-kit-20261108.zip.sha256)
+- 压缩包：[theoremos-dimitrov-proof-kit-20261108.zip](https://github.com/HuggingMath/TheoremOS/releases/download/v0.1.0-preview.1/theoremos-dimitrov-proof-kit-20261108.zip)
+- 校验文件：[theoremos-dimitrov-proof-kit-20261108.zip.sha256](https://github.com/HuggingMath/TheoremOS/releases/download/v0.1.0-preview.1/theoremos-dimitrov-proof-kit-20261108.zip.sha256)
 
 将上述两个文件下载到同一目录后，依次校验 SHA256、解压并进入目录：
 
