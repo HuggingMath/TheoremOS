@@ -497,7 +497,7 @@ try {
         dependsOn: ['research'],
         revision: 1,
         ownerId: 'engineer',
-        theoremName: 'ui_fixture_unit_base',
+        theoremName: 'ui_fixture_fifth',
         proofPath: 'Submission.lean',
         type: '(n : Nat) : n ^ 5 % 30 = n % 30',
         premises: ['n : Nat'],
@@ -1302,7 +1302,7 @@ try {
         await thinking
           .locator('[data-thinking-work="plan"]')
           .evaluateAll(nodes => nodes.map(node => node.getAttribute('data-thinking-task')).sort()),
-        ['goal', 'research', 'fifth-mod-thirty'],
+        ['fifth-mod-thirty', 'goal', 'research'],
       );
       const lemma = thinking.locator('[data-thinking-task="cube-mod-six"]');
       assert.equal(await lemma.count(), 1);
