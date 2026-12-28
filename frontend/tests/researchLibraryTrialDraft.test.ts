@@ -9,7 +9,7 @@ import {
 
 const scope: LibraryTrialDraftScope = {
   owner: 'alice',
-  assetId: 'addition',
+  assetId: 'residues',
   releaseDigest: 'release-a',
   trialId: 'candidate-a',
   target: {
@@ -23,8 +23,8 @@ const scope: LibraryTrialDraftScope = {
   },
 };
 const draft: LibraryTrialDraft = {
-  declaration: 'Shared.zero',
-  proof: 'by\n  exact Shared.zero n',
+  declaration: 'Shared.cube_mod_six',
+  proof: 'by\n  exact Shared.cube_mod_six n',
   argumentNotes: 'n is the target natural number',
   missingPremises: 'Verify the ambient order',
 };
@@ -54,7 +54,7 @@ describe('Library trial editing drafts', () => {
     ]) {
       expect(readLibraryTrialDraft(local, other)).toBeUndefined();
     }
-    const revised = { ...draft, proof: 'by\n  simpa using Shared.zero n', argumentNotes: 'Revised derivation' };
+    const revised = { ...draft, proof: 'by\n  simpa using Shared.cube_mod_six n', argumentNotes: 'Revised derivation' };
     writeLibraryTrialDraft(local, scope, revised);
     expect(readLibraryTrialDraft(local, scope)).toEqual(revised);
   });

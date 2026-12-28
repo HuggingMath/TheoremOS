@@ -224,13 +224,13 @@ describe('agent routes', () => {
     ]);
     expect([
       ...taskNames([
-        { id: 'goal_1', theorem: 'Tutorial.pow_zero' },
-        { id: 'bridge', theorem: 'one_pow' },
+        { id: 'goal_1', theorem: 'Tutorial.cube_mod_six' },
+        { id: 'bridge', theorem: 'fifth_mod_thirty' },
         { id: 'draft' },
       ]),
     ]).toEqual([
-      ['goal_1', 'pow_zero'],
-      ['bridge', 'one_pow'],
+      ['goal_1', 'cube_mod_six'],
+      ['bridge', 'fifth_mod_thirty'],
     ]);
   });
 });

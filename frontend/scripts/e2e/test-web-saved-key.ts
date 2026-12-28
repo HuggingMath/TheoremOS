@@ -146,7 +146,7 @@ try {
   );
   assert.equal(await natural.page.locator('#chat-save-key').isDisabled(), true);
   assert.equal(await natural.page.locator('#chat-delete-key').count(), 0);
-  await natural.page.locator('#formalize-original').fill('For every natural number n, n ^ 0 = 1.');
+  await natural.page.locator('#formalize-original').fill('For every natural number n, n ^ 3 % 6 = n % 6.');
   assert.equal(
     await natural.page.locator('#formalize-start').isDisabled(),
     true,

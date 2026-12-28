@@ -129,7 +129,7 @@ async function assertDraft(page: Page, values: Record<string, string>) {
 async function post(page: Page): Promise<WebRun> {
   // New drafts start without a source.
   if (!(await page.locator('#source').inputValue()))
-    await fillConfig(page, 'source', 'theorem recovery_post (a b : Nat) : a + b = b + a := by sorry\n');
+    await fillConfig(page, 'source', 'theorem recovery_post (n : Nat) : n ^ 3 % 6 = n % 6 := by sorry\n');
   await fillConfig(page, 'api-key', credential);
   const response = page.waitForResponse(
     response => new URL(response.url()).pathname === '/api/runs' && response.request().method() === 'POST',

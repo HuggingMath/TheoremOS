@@ -347,10 +347,10 @@ try {
     try {
       if (focusedHome) {
         phase = `home-math/${locale}/${width}`;
-        const partial = await run(page, 'partial', { task: 'partial| Prove $n ^ 0 = 1$ for $n \\in \\mathbb{N}$' });
-        await run(page, 'accepted', { task: 'accepted| Proof of $1 ^ n = 1$ and $n ^ 0 = 1$' });
+        const partial = await run(page, 'partial', { task: 'partial| Prove $n ^ 3 \\equiv n \\pmod{6}$ for $n \\in \\mathbb{N}$' });
+        await run(page, 'accepted', { task: 'accepted| Proof of $n ^ 5 \\equiv n \\pmod{30}$ and $n ^ 3 \\equiv n \\pmod{6}$' });
         plan = await run(page, 'plan', {
-          task: 'plan| Check $\\forall n \\in \\mathbb{N},\\;n ^ 0 = 1$',
+          task: 'plan| Check $\\forall n \\in \\mathbb{N},\\;n ^ 3 \\equiv n \\pmod{6}$',
           source: '-- separate mathematical title fixture\n' + sample.run.source,
           planApproval: true,
         });
@@ -438,7 +438,7 @@ try {
         unknown = await run(page, 'unknown');
       const helper = partial.observation!.inspection.tasks.find(item => item.id === 'goal_1')!;
       const mismatch = await run(page, 'changed-statement', {
-        source: sample.run.source.replace('n ^ 0 = 1', 'n ^ 1 = n'),
+        source: sample.run.source.replace('n ^ 3 % 6 = n % 6', 'n ^ 7 % 42 = n % 42'),
         continueFrom: {
           runId: partial.id,
           taskId: helper.id,
@@ -498,7 +498,7 @@ try {
         /暂无记录|Not recorded/u,
         'Missing plan rationale stays explicitly unknown',
       );
-      await summary.locator('.decision-summary-tasks button').filter({ hasText: 'Tutorial.one_pow' }).first().click();
+      await summary.locator('.decision-summary-tasks button').filter({ hasText: 'Tutorial.fifth_mod_thirty' }).first().click();
       await page.locator('[data-roadmap-node="task:goal_2"][aria-pressed="true"]').waitFor();
       await shot(page, `plan-task-node-${locale}-${width}`);
       await visitRun(page, plan.id);
@@ -563,7 +563,7 @@ try {
       await visitRun(page, partial.id);
       await page.locator('[data-chat-recovery="continue-checked"]').click();
       await page.locator('#run-settings[open]').waitFor();
-      assert.match(await page.locator('#settings-continuation').innerText(), /pow_zero/u);
+      assert.match(await page.locator('#settings-continuation').innerText(), /cube_mod_six/u);
       assert.equal(await page.locator('#source').inputValue(), partial.source);
       await closeSettings(page);
       assert.equal(await page.locator('[data-continuation-preview] code').innerText(), helper.proof.commit);
@@ -730,7 +730,7 @@ try {
       assert.ok(shown.includes(expectedReceipt.id));
       assert.equal(
         await page.getByRole('textbox', { name: locale === 'zh' ? '名称' : 'Name', exact: true }).inputValue(),
-        'Tutorial.pow_zero',
+        'Tutorial.cube_mod_six',
       );
       assert.equal(
         (await libraryList(page)).length,

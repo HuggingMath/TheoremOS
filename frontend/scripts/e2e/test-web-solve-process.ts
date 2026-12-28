@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import { clickWorkbenchAction, openAdvancedChatSettings, openChatResultDetails } from './web-ui-controls';
 // The solving process: the checklist under the task's status, and the live workspace beside it on a wide screen.
 // Local fixtures only: a formalization and a run are replayed through a runner. No model, no Lean.
@@ -27,7 +28,7 @@ await fs.access(path.join(root, 'out/web/app.js')).catch(() => {
 });
 await fs.mkdir(output, { recursive: true });
 const original = webFormalizationStatement;
-const statement = 'theorem addition (n : Nat) : n + 1 = 1 + n := by\n  sorry';
+const statement = 'theorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by\n  sorry';
 // Both versions must be long enough to retain a stale scroll offset when switching checks.
 const sourceTail = '\n-- proof context'.repeat(120);
 const leanBin = globalThis.process.env.LEAN_TEST_BIN;
@@ -48,7 +49,7 @@ let sameLineChecks = false;
 let shortTrace = false;
 const checkedText = statement.replace('sorry', 'unknown_tactic') + sourceTail;
 const latestError = diagnostic(checkedText, 'error', 2, 'unknown tactic');
-const failing = 'theorem addition (n : Nat) : n + 1 = 1 + n := by\n  exact Nat.add_comm n 1';
+const solved = statement.replace('sorry', cubeTactic);
 const lean = (passed: boolean, line?: number) => ({
   passed,
   messages: passed ? [] : [{ severity: 'error' as const, text: 'unknown tactic', ...(line ? { line } : {}) }],
@@ -183,7 +184,7 @@ const runner: WebRunner = {
     });
     const finalSource = shortTrace ? statement.replace('sorry', 'exact true') : checkedText;
     const finalError = shortTrace
-      ? diagnostic(finalSource, 'error', 2, 'Type mismatch\n  true\nhas type\n  Bool\nbut is expected to have type\n  n + 1 = 1 + n')
+      ? diagnostic(finalSource, 'error', 2, 'Type mismatch\n  true\nhas type\n  Bool\nbut is expected to have type\n  n ^ 3 % 6 = n % 6')
       : latestError;
     action({
       workerId: 'solver',
@@ -227,7 +228,7 @@ const runner: WebRunner = {
     progress('evaluation_finished', '验收通过', { status: 'passed' });
     send({
       type: 'result',
-      result: { status: 'evaluated_passed', proof: failing, report: { status: 'evaluated_passed' } },
+      result: { status: 'evaluated_passed', proof: solved, report: { status: 'evaluated_passed' } },
     } as WorkerMessage);
   },
 };
@@ -470,7 +471,7 @@ try {
       const message = mismatch.locator('.pm-trace-message pre');
       assert.ok(await message.isHidden());
       await disclosure.press('Enter');
-      assert.match(await message.innerText(), /Bool[\s\S]+n \+ 1 = 1 \+ n/u);
+      assert.match(await message.innerText(), /Bool[\s\S]+n \^ 3 % 6 = n % 6/u);
       assert.match(await check.locator('.pm-trace-error').innerText(), /type mismatch/iu);
       assert.ok(await message.evaluate(body => body.scrollWidth <= body.clientWidth + 1));
       await lane.screenshot({ path: path.join(output, 'trace-diagnostic-375.png') });
@@ -645,7 +646,7 @@ try {
       await warningCheck.click();
       assert.equal(await fileOutcome.innerText(), '含 sorry');
       assert.ok(await fileOutcome.locator('svg').isVisible());
-      await live(page).locator('.live-code .lean-line[data-marked]').filter({ hasText: 'theorem addition' }).waitFor({ timeout: 5000 });
+      await live(page).locator('.live-code .lean-line[data-marked]').filter({ hasText: 'theorem cube_mod_six' }).waitFor({ timeout: 5000 });
       await planTab.click();
       assert.ok(await warningCheck.evaluate(button => button === document.activeElement));
       assert.equal(await warningCheck.getAttribute('aria-current'), 'true');
@@ -1357,7 +1358,7 @@ try {
           await outcome.evaluate((label, text) => { label.firstChild!.nodeValue = text; }, originalOutcome);
         }
         await panel.locator('[data-live-check]').filter({ has: english.locator('[data-live-sorry]') }).click();
-        await panel.locator('.lean-line[data-marked]').filter({ hasText: 'theorem addition' }).waitFor();
+        await panel.locator('.lean-line[data-marked]').filter({ hasText: 'theorem cube_mod_six' }).waitFor();
         assert.match(await outcome.innerText(), /sorry/i);
         assert.equal(await panel.locator('[data-live-history]').innerText(), 'History');
         assert.ok(await labelFits(), 'The English sorry warning fits the history tab');
@@ -1540,7 +1541,7 @@ try {
     await savedWorkspace.click();
     await live(page).waitFor();
     await live(page).locator('.live-code .lean-line').first().waitFor();
-    assert.match(await live(page).locator('.live-code').innerText(), /theorem addition/u);
+    assert.match(await live(page).locator('.live-code').innerText(), /theorem cube_mod_six/u);
     await page.locator('#close-research-output').click();
     await page.waitForFunction(() => document.body.dataset.chatArtifact !== 'live');
     assert.equal(await live(page).isVisible(), false);

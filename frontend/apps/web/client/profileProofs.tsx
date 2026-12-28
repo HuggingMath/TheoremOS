@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { locale } from '../i18n';
-import { leanModules, localResults, localResultsFile, verificationExamples, verificationReport } from './localProofs';
+import { leanModules, localResults, localResultsFile } from './localProofs';
 import { tx } from './researchShared';
 import { Icon } from './ui/Icon';
 
@@ -244,21 +244,6 @@ function ProofResources() {
             </li>
           ))}
         </ul>
-      </details>
-      <details>
-        <summary>
-          {tx('程序验证样例', 'Verification examples')}
-          <span>{tx(verificationExamples.length + ' 项通过', verificationExamples.length + ' passed')}</span>
-          <Icon name="chevron-down" />
-        </summary>
-        <ul>
-          {verificationExamples.map(example => (
-            <li key={example.en}>{tx(example.zh, example.en)}</li>
-          ))}
-        </ul>
-        <a href={verificationReport} target="_blank" rel="noopener noreferrer">
-          {tx('查看评测报告', 'Evaluation report')} <Icon name="arrow-up-right" />
-        </a>
       </details>
     </div>
   );

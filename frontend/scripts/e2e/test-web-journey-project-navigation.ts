@@ -51,18 +51,18 @@ const runner: WebRunner = {
     observation.sources = observation.sources.filter(
       item => item.taskId !== source.taskId || item.commit !== source.commit || item.taskVersion === source.taskVersion,
     );
-    task.informalStatement = 'For natural numbers $n$, prove $n^0=1$.';
-    task.informalProof = 'Unfold the zero case of exponentiation. The remaining goal is $1=1$, which reflexivity proves.';
+    task.informalStatement = 'For natural numbers $n$, prove $n^3\\equiv n\\pmod{6}$.';
+    task.informalProof = 'Reduce the base modulo six and check the six possible residues.';
     const reduction = structuredClone(task);
     reduction.id = 'journey-reduction';
     reduction.kind = 'research';
     reduction.theorem = undefined;
     reduction.version = 'journey-reduction-version';
-    reduction.objective = 'Reduce exponentiation at zero';
+    reduction.objective = 'Reduce the base modulo six';
     reduction.plannedDependencies = [];
     reduction.informalProof =
-      'The defining equation of exponentiation gives $n^0=1$. Substitute this into the closing equality.';
-    reduction.finding = 'The next step is the reflexive equality $1=1$.';
+      'Reduction modulo six commutes with cubing. It suffices to check the six remainders.';
+    reduction.finding = 'Each of the six residues is fixed by cubing.';
     reduction.proof = { status: 'not-started' };
     reduction.status = 'completed';
     task.plannedDependencies = [reduction.id];
@@ -204,7 +204,7 @@ try {
       project = service.research.projects.addVersion(owner, project.id, {
         requestId: 'navigation-v1',
         expectedRevision: project.revision,
-        statement: 'Exponentiation at zero',
+        statement: 'Reduction modulo six',
         source: input.source,
         environment: input.environment,
       });

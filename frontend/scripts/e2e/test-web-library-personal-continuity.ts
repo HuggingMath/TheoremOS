@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 // Disposable loopback service and recorded runner only. No real models, Lean, mail or production accounts.
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -25,7 +26,7 @@ const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-library-pers
   port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 const original =
-  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n ^ 0 = 1 := by sorry\nend Research';
+  'theorem preserved (a b : Nat) : Nat.gcd a b * Nat.lcm a b = a * b := Nat.gcd_mul_lcm a b\nnamespace Research\ntheorem target (n : Nat) : n ^ 3 % 6 = n % 6 := by sorry\nend Research';
 const commit = 'a'.repeat(40),
   environmentDigest = getLeanTaskEnvironment('standard').dependencyDigest;
 let workers = 0,
@@ -48,9 +49,9 @@ const runner: WebRunner = {
       {
         id: 'target',
         kind: 'goal',
-        objective: 'Prove power',
+        objective: 'Prove congruence',
         theorem: 'Research.target',
-        type: '(n : Nat) : n ^ 0 = 1',
+        type: '(n : Nat) : n ^ 3 % 6 = n % 6',
         group: 'main',
         status: 'working',
         control: 'active',
@@ -70,7 +71,7 @@ const runner: WebRunner = {
         {
           id: 'target',
           kind: 'goal',
-          objective: 'Prove power',
+          objective: 'Prove congruence',
           dependsOn: [],
           revision: 1,
           proofPath: 'Main.lean',
@@ -136,13 +137,13 @@ const assets = new WebResearchAssets(service.storage, {
     return {
       environment: 'standard',
       environmentDigest: getLeanTaskEnvironment('standard').dependencyDigest,
-      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n ^ 0 = 1', file: 'Submission/Library/Shared.lean' }],
+      declarations: [{ name: 'Shared.cube_mod_six', type: '(n : Nat) : n ^ 3 % 6 = n % 6', file: 'Submission/Library/Shared.lean' }],
       pack: {
         schema: 'theorem-os.library-pack.v1',
         modules: [
           {
             file: 'Submission/Library/Shared.lean',
-            source: 'namespace Shared\ntheorem zero (n : Nat) : n ^ 0 = 1 := by simp\nend Shared\n',
+            source: `namespace Shared\ntheorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by ${cubeTactic}\nend Shared\n`,
             origin: { kind: 'run', runId: 'fixed-browser-library', commit, file: 'Main.lean' },
           },
         ],
@@ -204,7 +205,7 @@ try {
           effort: 'high',
           environment: 'standard',
           source,
-          task: `Personal power attempt ${index + 1}`,
+          task: `Personal congruence attempt ${index + 1}`,
           maxTurns: 1,
           maxRunSeconds: 60,
           workers: 1,
@@ -243,7 +244,7 @@ try {
       project = service.research.projects.addVersion(owner, project.id, {
         requestId: `version-${run!.id}`,
         expectedRevision: project.revision,
-        statement: 'Power identity',
+        statement: 'Cubic congruence',
         source: run!.source,
         environment: 'standard',
       });
@@ -295,7 +296,7 @@ try {
     const asset = assets.create(owner, {
       requestId: `library-${language}`,
       type: 'mathematics',
-      name: 'Fixed power library',
+      name: 'Fixed congruence library',
       content: { source: { kind: 'run', runId: 'fixed-browser-library', commit } },
     });
     const preview = await assets.preview(owner, asset.id),
@@ -315,8 +316,8 @@ try {
         requestId: id,
         releaseDigest: release.digest,
         target: target.ref,
-        declaration: 'Shared.zero',
-        proof: 'by\n  exact Shared.zero n',
+        declaration: 'Shared.cube_mod_six',
+        proof: 'by\n  exact Shared.cube_mod_six n',
         argumentNotes: 'Use the same natural number n.',
         missingPremises: '',
       });
@@ -335,7 +336,7 @@ try {
     await page.locator(`[data-trial-history-item="${passed.id}"] [data-open-trial-history]`).click();
     const reader = page.locator(`[data-trial-history-reader="${passed.id}"]`);
     await reader.locator('[data-trial-frozen-receipt]').waitFor();
-    assert.match(await reader.locator('[data-trial-frozen-source]').innerText(), /exact Shared.zero n/);
+    assert.match(await reader.locator('[data-trial-frozen-source]').innerText(), /exact Shared.cube_mod_six n/);
     assert.match(await reader.locator('[data-trial-frozen-receipt]').innerText(), /not-assessed/);
     await page.reload();
     await reader.locator('[data-trial-frozen-receipt]').waitFor();

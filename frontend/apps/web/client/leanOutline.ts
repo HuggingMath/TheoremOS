@@ -96,8 +96,8 @@ export function headingLine(headings: readonly LeanHeading[], name: string): num
 }
 
 /**
- * How the file itself writes each declaration: `Counting.sum_odds` declared inside `namespace Tutorial` reads as
- * `sum_odds`. A name the file does not declare, or one written the same way twice, stays in full.
+ * How the file itself writes each declaration: `Cantor.no_injection` declared inside `namespace Cantor` reads as
+ * `no_injection`. A name the file does not declare, or one written the same way twice, stays in full.
  */
 export function writtenNames(headings: readonly LeanHeading[]): (name: string) => string {
   const written = new Map<string, string>(),

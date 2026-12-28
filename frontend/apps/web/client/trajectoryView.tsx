@@ -1670,7 +1670,7 @@ export class TrajectoryView {
     );
   }
   /**
-   * 详细: a task's consecutive attempts as one line, 「sum_odds · 第 1–3 次 · 第 3 次通过」, opening to each attempt. The run
+   * 详细: a task's consecutive attempts as one line, 「no_injection · 第 1–3 次 · 第 3 次通过」, opening to each attempt. The run
    * folds once its last attempt passed, unless an Agent is on the task again; the reader's own choice wins.
    */
   private retries(ctx: Omit<Ctx, 'key' | 'index'>, run: readonly Item[], working: ReadonlySet<string>) {

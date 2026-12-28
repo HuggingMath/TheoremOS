@@ -186,7 +186,7 @@ try {
             await page.locator('body[data-entry=lean]').waitFor({ state: 'attached' });
             assert.equal(await page.locator('#source').inputValue(), draft.source);
             assert.equal(await page.locator('#environment').inputValue(), 'mathlib');
-            assert.equal(await page.locator('#template').inputValue(), 'polynomial');
+            assert.equal(await page.locator('#template').inputValue(), 'cauchy-schwarz');
             await page.waitForFunction(
               () => {
                 const input = document.querySelector<HTMLTextAreaElement>('#source');
@@ -264,7 +264,7 @@ try {
         },
       }),
     );
-    await page.goto(`${origin}/?entry=lean&template=polynomial&environment=mathlib&lang=en`);
+    await page.goto(`${origin}/?entry=lean&template=cauchy-schwarz&environment=mathlib&lang=en`);
     await page.waitForFunction(() => !new URL(location.href).searchParams.has('entry'));
     await page.locator('body[data-entry=lean]').waitFor({ state: 'attached' });
     await expectLanguage(page, 'en');

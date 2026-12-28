@@ -15,7 +15,7 @@ const fixture = loadWebSample()!.run;
 const at = (sequence: number) => new Date(Date.UTC(2026, 9, 1, 1, 0, sequence)).toISOString();
 const sample = {
   id: fixture.id,
-  source: 'theorem demo (n : Nat) : n ^ 0 = 1 := by sorry',
+  source: 'theorem demo (n : Nat) : n ^ 3 % 6 = n % 6 := by sorry',
   researchMode: 'skill',
   nativeTeamCapacity: 4,
   status: 'running',
@@ -41,7 +41,7 @@ for (let sequence = 1; sequence <= 3000; sequence++)
       ? ({
           kind: 'message',
           textSource: 'commentary',
-          text: `检查幂运算的递归定义，第 ${sequence / 40} 次记录。`,
+          text: `检查各个余数的立方，第 ${sequence / 40} 次记录。`,
         } as const)
       : ({ kind: 'reasoning', text: 'internal-only' } as const)),
   });
@@ -52,7 +52,7 @@ storage.saveResearchTail('local', sample.id, {
   at: at(3999),
   kind: 'command',
   status: 'failed',
-  lean: { passed: false, messages: [{ severity: 'error', file: 'Trial.lean', text: 'unsolved goals: n ^ 0 = 1' }] },
+  lean: { passed: false, messages: [{ severity: 'error', file: 'Trial.lean', text: 'unsolved goals: n ^ 3 % 6 = n % 6' }] },
 });
 storage.saveResearchTail('local', sample.id, {
   ...base,
@@ -61,7 +61,7 @@ storage.saveResearchTail('local', sample.id, {
   at: at(4000),
   kind: 'message',
   textSource: 'commentary',
-  text: '已检查零值情况。接下来会核对自然数幂运算的递归定义，确认能否直接处理一般情形。',
+  text: '已检查零值情况。接下来会核对自然数各个余数的立方，确认能否直接处理一般情形。',
 });
 const service = new WebTrajectories(storage);
 const browser = await chromium.launch({ headless: true });

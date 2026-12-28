@@ -344,7 +344,7 @@ async function prepareDraft(page: Page) {
   });
   await page.locator('#task').fill(`Unsent task ${injection}`);
   await showExamples(page);
-  await page.locator('[data-chat-template="logic"]').click();
+  await page.locator('[data-chat-template="schur-cubic"]').click();
   await withSettings(page, () => page.locator('#api-key').fill(credential));
   await openHistory(page);
   await page.locator('#run-filter').selectOption('passed');

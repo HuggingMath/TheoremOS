@@ -50,7 +50,7 @@ describe('web trajectory index', () => {
     );
     expect(page.context).toEqual({
       workers: expect.arrayContaining([{ id: 'engineer', role: 'engineer' }]),
-      targets: ['Tutorial.pow_zero', 'Tutorial.one_pow'],
+      targets: ['Tutorial.cube_mod_six', 'Tutorial.fifth_mod_thirty'],
     });
     const zero = page.versions.filter(version => version.taskId === 'goal_2');
     expect(zero.length).toBeGreaterThan(0);
@@ -189,7 +189,7 @@ describe('web trajectory index', () => {
       { task: 'goal_1', commit: '../x' },
     ])
       expect(trajectoryVersionQuery(new URLSearchParams(params))).toBeUndefined();
-    expect(checkHeadline({ stdoutPreview: 'noise\nSubmission.lean:4:44: error: unsolved goals\n⊢ 1 ^ n = 1' })).toBe(
+    expect(checkHeadline({ stdoutPreview: 'noise\nSubmission.lean:4:44: error: unsolved goals\n⊢ n ^ 5 % 30 = n % 30' })).toBe(
       'unsolved goals',
     );
     expect(checkHeadline({ stdoutPreview: 'a.lean:1:2: error: The rfl tactic failed. Possible reasons:\n- …' })).toBe(
@@ -275,8 +275,8 @@ describe('web trajectory steps', () => {
     expect(stepTasks(list[1]!)).toEqual(['goal_1', 'goal_2']);
     expect(trajectoryTaskNames(mergeTrajectory(emptyTrajectory(), first()))).toEqual(
       new Map([
-        ['goal_1', 'pow_zero'],
-        ['goal_2', 'one_pow'],
+        ['goal_1', 'cube_mod_six'],
+        ['goal_2', 'fifth_mod_thirty'],
       ]),
     );
     // The host's fixed proof note repeats the Lean outcome, so no attempt quotes it.
@@ -290,8 +290,8 @@ describe('web trajectory steps', () => {
       ),
     ).toEqual(
       new Map([
-        ['goal_1', 'pow_zero'],
-        ['goal_2', 'one_pow'],
+        ['goal_1', 'cube_mod_six'],
+        ['goal_2', 'fifth_mod_thirty'],
       ]),
     );
   });
@@ -323,7 +323,7 @@ describe('web trajectory steps', () => {
             passed: false,
             originalProblemPassed: false,
             headline: 'Failure in the second target',
-            theorems: ['Tutorial.one_pow'],
+            theorems: ['Tutorial.fifth_mod_thirty'],
           },
         },
       },

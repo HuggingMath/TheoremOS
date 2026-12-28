@@ -40,7 +40,7 @@ function fixture(storage = new WebStorage()) {
   };
   return { storage, projects, assets, knowledge, jobs, workspace, save };
 }
-function run(title = 'Recorded addition', used: number | null = 1200): WebRun {
+function run(title = 'Recorded congruences', used: number | null = 1200): WebRun {
   const sample = loadCooperativeSample(),
     value = structuredClone(sample.run);
   value.id = crypto.randomUUID();
@@ -71,7 +71,7 @@ function share(f: ReturnType<typeof fixture>, value: WebRun) {
   project = f.projects.addVersion(alice, project.id, {
     requestId: 'version',
     expectedRevision: project.revision,
-    statement: 'Prove the recorded addition',
+    statement: 'Prove the recorded congruences',
     source: value.source,
     environment: value.environment,
   });
@@ -89,7 +89,7 @@ describe('personal research search and accounting', () => {
     const f = fixture(),
       value = run();
     const task = value.observation!.inspection.tasks[0]!;
-    task.informalProof = 'Unique telescoping derivation: $a + b = b + a$.';
+    task.informalProof = 'Unique telescoping derivation: $\\sum_{i=1}^n (i^3-(i-1)^3)=n^3$.';
     f.save(alice, value);
     const conversation: WebConversation = {
       id: crypto.randomUUID(),
@@ -496,8 +496,8 @@ describe('evidence-based research brief', () => {
 
 describe('internal login destinations', () => {
   it('keeps fixed entry choices, language and exact record locations while dropping arbitrary URLs and content', () => {
-    expect(workbenchReturn('?entry=lean&template=polynomial&environment=mathlib&lang=en&source=private')).toBe(
-      '?entry=lean&template=polynomial&environment=mathlib&lang=en',
+    expect(workbenchReturn('?entry=lean&template=cauchy-schwarz&environment=mathlib&lang=en&source=private')).toBe(
+      '?entry=lean&template=cauchy-schwarz&environment=mathlib&lang=en',
     );
     expect(workbenchReturn('?entry=lean&template=wrong&lang=en')).toBe('?lang=en');
     expect(workbenchReturn('?returnTo=https://evil.invalid&lang=xx')).toBe('');

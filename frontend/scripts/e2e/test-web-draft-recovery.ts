@@ -430,7 +430,7 @@ try {
       'initialization must not create a replacement backup',
     );
     // Templates share the same environment and keep one replacement backup.
-    await selectConfig(page, 'template', 'polynomial');
+    await selectConfig(page, 'template', 'cauchy-schwarz');
     await dismiss(page);
     const defaults = await snapshot(page);
     await fillConfig(page, 'api-key', credential);
@@ -443,7 +443,7 @@ try {
     await dismiss(page);
     const cantor = await snapshot(page);
     assert.equal(cantor.templateId, 'cantor');
-    await selectConfig(page, 'template', 'logic');
+    await selectConfig(page, 'template', 'schur-cubic');
     await assertBackup(page, cantor, 'template');
     await fillConfig(page, 'model', 'edited-after-switch');
     await page.locator('#task').fill('Edited task after replacement');
@@ -460,19 +460,19 @@ try {
       await cleanDraft(page);
       await fillConfig(page, 'api-key', credential);
       await showExamples(page);
-      await page.locator('[data-chat-template="polynomial"]').click();
-      const polynomial = webTemplates.find(template => template.id === 'polynomial')!;
+      await page.locator('[data-chat-template="cauchy-schwarz"]').click();
+      const cauchy = webTemplates.find(template => template.id === 'cauchy-schwarz')!;
       assert.equal(await page.locator('#environment').inputValue(), 'mathlib');
-      assert.equal(await page.locator('#source').inputValue(), polynomial.source);
+      assert.equal(await page.locator('#source').inputValue(), cauchy.source);
       await assertBackup(page, original, 'template');
       await showExamples(page);
-      await page.locator('[data-chat-template="polynomial"]').click();
+      await page.locator('[data-chat-template="cauchy-schwarz"]').click();
       await assertBackup(page, original, 'template');
       await screenshot(page, 'chat-template-backup.png');
       await restore(page, original);
       await noInjection(page);
       await showExamples(page);
-      await page.locator('[data-chat-template="logic"]').click();
+      await page.locator('[data-chat-template="schur-cubic"]').click();
       const current = await snapshot(page);
       await page.locator('#dismiss-draft-recovery').click();
       await assertDraft(page, current);
@@ -665,7 +665,7 @@ try {
       assert.equal(await paste('先证明 theorem helper 再推出主定理'), false);
       await assertDraft(page, original);
       assert.equal(await recovery(page), null);
-      const pasted = 'import Mathlib\r\ntheorem pasted_recovery (a b : Nat) : a + b = b + a := by\r\n  sorry\r\n';
+      const pasted = 'import Mathlib\r\ntheorem pasted_recovery (n : Nat) : n ^ 3 % 6 = n % 6 := by\r\n  sorry\r\n';
       assert.equal(await paste(pasted), true);
       await assertDraft(page, { ...original, source: pasted.replace(/\r\n/gu, '\n') });
       await assertBackup(page, original, 'paste');

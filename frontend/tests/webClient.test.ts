@@ -137,7 +137,7 @@ describe('web research history filtering', () => {
 
   it('lists the runs continued from a run, oldest first, and only those', () => {
     const from = (runId: string, createdAt: string) => ({
-      continueFrom: { runId, taskId: 'goal_2', commit: 'abc', label: 'one_pow · 第 2 次' },
+      continueFrom: { runId, taskId: 'goal_2', commit: 'abc', label: 'fifth_mod_thirty · 第 2 次' },
       createdAt,
     });
     const runs = [
@@ -176,16 +176,16 @@ describe('local Lean source file reading', () => {
 
   it.each([
     'import Mathlib\n\ntheorem t (x : ℝ) : x ^ 2 ≥ 0 := by\n  sorry',
-    'theorem my_comm (a b : Nat) : a + b = b + a := by\n  sorry\n',
-    'namespace Demo\n\n@[simp] lemma l : 1 + 1 = 2 := rfl\nend Demo',
+    'theorem residue (n : Nat) : n ^ 3 % 6 = n % 6 := by\n  sorry\n',
+    'namespace Demo\n\n@[simp] lemma l (m n : Nat) : Nat.gcd m n * Nat.lcm m n = m * n := Nat.gcd_mul_lcm m n\nend Demo',
     '-- 我的题目\nprivate theorem p : True :=\n  trivial',
   ])('takes pasted Lean source for the original problem: %#', text => {
     expect(looksLikeLeanSource(text)).toBe(true);
   });
   it.each([
-    '证明加法交换律，可以用 Nat.add_comm。',
+    '证明立方同余，可以用 Nat.pow_mod。',
     '先证明 theorem helper 再推出主定理',
-    'Use the lemma add_comm := ... as a hint',
+    'Use the lemma pow_mod := ... as a hint',
     'Prove that every theorem in the file compiles.',
   ])('keeps a pasted description as the task: %s', text => {
     expect(looksLikeLeanSource(text)).toBe(false);

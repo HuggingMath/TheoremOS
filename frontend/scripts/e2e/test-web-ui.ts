@@ -110,10 +110,10 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(origin);
   await ready(page);
-  // A new Lean draft starts blank in Mathlib; the suite then loads the polynomial template.
+  // A new Lean draft starts blank in Mathlib; the suite then loads the Cauchy–Schwarz template.
   assert.equal(await page.locator('#environment').inputValue(), 'mathlib');
   assert.equal(await page.locator('#source').inputValue(), '');
-  const template = webTemplates.find(template => template.id === 'polynomial')!;
+  const template = webTemplates.find(template => template.id === 'cauchy-schwarz')!;
   await selectConfig(page, 'template', template.id);
   assert.equal(await page.locator('#source').inputValue(), template.source);
   const initialWidths = [1440, 375, 320];
@@ -334,7 +334,7 @@ try {
   assert.equal((await page.locator('#draft-preview').innerText()).includes('NaN'), false);
   assert.equal((await page.locator('#draft-preview').innerHTML()).includes(credential), false);
   await withSettings(page, () => page.locator('#reset-form').click());
-  // 重置 returns to the blank Mathlib draft; the suite loads the polynomial template again for the runs below.
+  // 重置 returns to the blank Mathlib draft; the suite loads the Cauchy–Schwarz template again for the runs below.
   assert.equal(await page.locator('#source').inputValue(), '');
   assert.equal(await page.locator('#environment').inputValue(), 'mathlib');
   assert.equal(await page.locator('#api-key').inputValue(), '');
@@ -362,7 +362,7 @@ try {
     'draft preview mirrors source, task, model, environment and budget, handles empty numbers, excludes the API key and resets without POST requests',
   );
 
-  await page.locator('#task').fill('实数平方展开\n保留原始题目，使用 Mathlib 构造并验证证明。');
+  await page.locator('#task').fill('有限维柯西–施瓦茨不等式\n保留原始题目，使用 Mathlib 构造并验证证明。');
   const task = await page.locator('#task').inputValue();
   await withSettings(page, async () => {
     await page.locator('#max-turns').fill('3');
@@ -457,7 +457,7 @@ try {
   const control = controls.get(primary.id)!;
   control.progress('solve_started');
   const firstCandidate = primary.source.replace('by sorry', 'by\n  sorry') + '-- First live candidate\n';
-  const latestCandidate = primary.source.replace('by sorry', 'by\n  ring') + '-- <img data-artifact-injection src=x>\n';
+  const latestCandidate = primary.source.replace('by sorry', 'by\n  exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ a b') + '-- <img data-artifact-injection src=x>\n';
   await page.locator('#detail-tab-source').click();
   control.artifact(firstCandidate);
   await page.waitForFunction(
@@ -571,7 +571,7 @@ try {
   assert.ok(stored.timings?.preparing && stored.timings.solving && stored.timings.evaluating);
   mark('phase clocks survive 200-event rotation and page reload; evaluation freezes solving time');
 
-  const proof = primary.source.replace('by sorry', 'by ring');
+  const proof = primary.source.replace('by sorry', 'by exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ a b');
   assert.notEqual(proof, primary.source);
   control.finish({
     status: 'evaluated_passed',
@@ -692,8 +692,8 @@ try {
   mark('reuse restores original task, environment and budget, clears the key and does not submit a run');
 
   const requestsBeforeEditing = creationRequests;
-  await selectConfig(page, 'template', 'polynomial');
-  const imported = 'import Mathlib\r\n\r\ntheorem imported_power (x : ℝ) : x ^ 0 = 1 := by\r\n  sorry\r\n';
+  await selectConfig(page, 'template', 'cauchy-schwarz');
+  const imported = 'import Mathlib\r\n\r\ntheorem imported_cube (x : ℝ) : x ^ 3 % 6 = x % 6 := by\r\n  sorry\r\n';
   await page
     .locator('#source-file')
     .setInputFiles({ name: 'sample.LEAN', mimeType: 'text/plain', buffer: Buffer.from(imported) });

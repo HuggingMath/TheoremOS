@@ -36,14 +36,14 @@ const controls = new Map<string, Control>();
 const commands: { runId: string; input: WebGuidanceInput }[] = [];
 let loseNextCommandReceipt = false;
 const reply = [
-  '下面讨论 Tutorial.one_pow 的证明。',
+  '下面讨论 Tutorial.fifth_mod_thirty 的证明。',
   '',
   ...Array.from(
     { length: 12 },
-    (_, index) => `第 ${index + 1} 段：已记录的目标是一的自然数次幂等于一，可以查看这个目标的路线图与检查记录。`,
+    (_, index) => `第 ${index + 1} 段：已记录的目标是自然数与其五次幂模三十同余，可以查看这个目标的路线图与检查记录。`,
   ),
   '',
-  '相关任务：Tutorial.one_pow。',
+  '相关任务：Tutorial.fifth_mod_thirty。',
 ].join('\n\n');
 const providerCalls: unknown[] = [];
 const provider = Bun.serve({
@@ -171,7 +171,7 @@ try {
     await page.goto(`${origin}/?run=${run.id}`);
     await page.waitForURL(url => url.searchParams.has('chat'));
     const chatId = new URL(page.url()).searchParams.get('chat')!;
-    await page.locator('#formalize-original').fill('请讨论 Tutorial.one_pow 的具体证明任务。');
+    await page.locator('#formalize-original').fill('请讨论 Tutorial.fifth_mod_thirty 的具体证明任务。');
     await clickWorkbenchAction(page, '#open-settings');
     await page.locator('#formalize-key').fill('sk-local-chat-artifact-fixture');
     await page.locator('#formalize-start:enabled').click();
@@ -217,11 +217,11 @@ try {
       ) + '\n',
     );
     assert.equal(await node.getAttribute('data-solution-node'), 'task:goal_2');
-    assert.match(await node.innerText(), /one_pow/u);
-    assert.equal(task.theorem, 'Tutorial.one_pow');
+    assert.match(await node.innerText(), /fifth_mod_thirty/u);
+    assert.equal(task.theorem, 'Tutorial.fifth_mod_thirty');
     assert.equal(await detail.locator('header h4').innerText(), task.theorem);
     assert.equal(await leanName.innerText(), task.theorem);
-    assert.match(await page.locator('.roadmap-detail-summary').innerText(), /1 \^ n = 1/u);
+    assert.match(await page.locator('.roadmap-detail-summary').innerText(), /n \^ 5 % 30 = n % 30/u);
     assert.equal(
       await page.locator('.research-conversation-status').getAttribute('data-accepted'),
       'false',
@@ -252,7 +252,7 @@ try {
         .observation.sources.some(source => source.taskId === 'goal_2' && source.source === recordedSource),
       'The task source is an exact recorded snapshot for the linked theorem',
     );
-    assert.match(recordedSource, /theorem one_pow/u);
+    assert.match(recordedSource, /theorem fifth_mod_thirty/u);
     assert.match(await page.locator('[data-task-source-identities]').innerText(), /goal_2/u);
     await page.screenshot({ path: path.join(output, `task-source-${width}.png`) });
     await page.locator('#close-research-output').click();
@@ -272,7 +272,7 @@ try {
       `${width}px: a theorem mention opens its exact roadmap task and recorded Lean source, then returns to the same message, focus and draft`,
     );
 
-    const instruction = '证明 Tutorial.one_pow 时请优先使用 Nat.one_pow，并保留原题声明。';
+    const instruction = '证明 Tutorial.fifth_mod_thirty 时请优先使用 Nat.mod_lt，并保留原题声明。';
     const callsBefore = providerCalls.length,
       commandsBefore = commands.length;
     await page.locator('[data-chat-guidance-mode-open]').click();
@@ -323,7 +323,7 @@ try {
     );
 
     const uncertainText = '请保留这条证明要求，待实际投递记录确认。';
-    const nextText = '下一条要求：说明幂运算定理的参数与当前任务的对应关系。';
+    const nextText = '下一条要求：说明同余定理的参数与当前任务的对应关系。';
     const beforeUncertain = commands.length;
     await page.locator('[data-chat-guidance-mode-open]').click();
     await page.locator('[data-chat-guidance-target]').selectOption('goal_2');

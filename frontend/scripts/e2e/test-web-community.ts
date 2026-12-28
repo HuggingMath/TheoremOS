@@ -7,6 +7,8 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium, type Page } from 'playwright';
+import { practiceProofs } from '../../tests/communityPracticeProofs';
+import { cubeTactic, fifthTactic } from '../../tests/helpers/residueFixture';
 import { WebCommunity } from '../../apps/web/community';
 import { WebStorage } from '../../apps/web/storage';
 import { readWebConfig } from '../../apps/web/config';
@@ -21,12 +23,14 @@ const output = process.env.THEOREMOS_TEST_OUTPUT ?? path.join(root, 'out/product
 assert.ok(fs.existsSync(path.join(staticRoot, 'community.html')), 'Run bun run build:web first.');
 fs.mkdirSync(output, { recursive: true });
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'theoremos-community-'));
+const cubeProof = 'intro n\n' + cubeTactic;
+const fifthProof = 'intro n\n' + fifthTactic;
+const normalizeProof = (proof: string) => proof.replace(/\s+/gu, ' ').trim();
+const acceptedProofs = [...Object.values(practiceProofs), cubeProof, fifthProof].map(normalizeProof);
 const check: WebPrecheckRunner = async input =>
   !input.candidateTarget
     ? { output: '', exitCode: 0, timedOut: false }
-    : input.source.includes('trivial') ||
-        input.source.includes('exact pair.left') ||
-        input.source.includes('exact equal.symm')
+    : acceptedProofs.some(proof => normalizeProof(input.source).includes(proof))
       ? { output: '', exitCode: 0, timedOut: false, checkedTarget: input.candidateTarget.name }
       : {
           output: JSON.stringify({
@@ -66,14 +70,14 @@ const config = {
 };
 const samples = new WebCommunity(new WebStorage(data), check, { now: () => Date.now() - 60 * 86_400_000 });
 for (const [taskId, passed] of [
-  ['P029', 4],
-  ['P030', 17],
+  ['P046', 4],
+  ['P047', 17],
 ] as const) {
   const { digest } = samples.practice().problems.find(task => task.id === taskId)!;
   for (let index = 0; index < 20; index++) {
     samples.submitPractice(
       { key: (index + 100).toString(16).padStart(64, '0') },
-      { taskId, digest, proof: index < passed ? 'trivial' : 'simp' },
+      { taskId, digest, proof: index < passed ? practiceProofs[taskId]! : 'simp' },
     );
   }
   await samples.settled();
@@ -112,9 +116,9 @@ try {
   const admin = await login('admin@example.org'),
     bob = await login('bob@example.org');
   for (const [title, statement] of [
-    ['Addition commutes on two numbers', '∀ a b : Nat, a + b = b + a'],
-    ['A warm-up', 'True'],
-    ['Doubling is adding', '∀ n : Nat, 2 * n = n + n'],
+    ['Coprime consecutive powers', '∀ n : Nat, Nat.gcd (n ^ 2) ((n + 1) ^ 3) = 1'],
+    ['Cubes modulo six', '∀ n : Nat, n ^ 3 % 6 = n % 6'],
+    ['Squares modulo four', '∀ n : Nat, n ^ 2 % 4 = 0 ∨ n ^ 2 % 4 = 1'],
   ] as const)
     assert.equal(
       (
@@ -123,7 +127,7 @@ try {
           environment: 'standard',
           statement,
           description: 'Prove the goal in Lean core.',
-          tags: ['warm-up'],
+          tags: ['number theory'],
         })
       ).status,
       201,
@@ -211,7 +215,11 @@ try {
     await page.locator('.community-submissions .is-rejected').waitFor({ timeout: 20_000 });
     await page
       .locator('.community-work textarea')
-      .fill('import TheoremOSCommunity.T2\n\ntheorem solution : TheoremOSCommunity.T2.Goal := by\n  trivial\n');
+      .fill(
+        'import TheoremOSCommunity.T2\n\ntheorem solution : TheoremOSCommunity.T2.Goal := by\n  intro n\n  ' +
+          cubeTactic +
+          '\n',
+      );
     await page.getByRole('button', { name: '提交校验' }).click();
     await page.locator('.community-submissions .is-accepted').waitFor({ timeout: 20_000 });
     assert.match(await page.locator('.community-submissions').innerText(), /simp made no progress/u);
@@ -228,7 +236,7 @@ try {
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /THEOREMOS_COMMUNITY_TOKEN/u);
     assert.match(await page.locator('.community-latest').innerText(), /Latest check[\s\S]*Accepted[\s\S]*T2 · bob/u);
     await page.locator('.community-latest').click();
-    await page.getByRole('heading', { name: 'A warm-up' }).waitFor();
+    await page.getByRole('heading', { name: 'Cubes modulo six' }).waitFor();
   });
   for (const width of [1440, 390]) {
     await visit(undefined, 'zh', width, '#boards', 'boards', async page => {
@@ -274,7 +282,7 @@ try {
     await page.getByRole('tab', { name: 'Activity', selected: true }).and(page.locator(':focus')).waitFor();
     assert.equal(new URL(page.url()).hash, '#activity');
     await page.locator('.community-activity .community-link', { hasText: 'T2' }).first().click();
-    await page.getByRole('heading', { name: 'A warm-up' }).waitFor();
+    await page.getByRole('heading', { name: 'Cubes modulo six' }).waitFor();
     await page.goBack();
     await page.locator('.community-activity').waitFor();
     await page.goBack();
@@ -284,27 +292,27 @@ try {
   });
   await visit(admin, 'zh', 1440, '#join', 'admin', async page => {
     await page.locator('.community-publish').waitFor();
-    await page.getByLabel('标题').fill('The zeroth power');
-    await page.getByLabel('目标命题（Goal : Prop 的右边）').fill('∀ n : Nat, n ^ 0 = 1');
+    await page.getByLabel('标题').fill('Seventh powers modulo 42');
+    await page.getByLabel('目标命题（Goal : Prop 的右边）').fill('∀ n : Nat, n ^ 7 % 42 = n % 42');
     await page.getByRole('button', { name: '编译并发布' }).click();
-    await page.getByRole('heading', { name: 'The zeroth power' }).waitFor({ timeout: 20_000 });
+    await page.getByRole('heading', { name: 'Seventh powers modulo 42' }).waitFor({ timeout: 20_000 });
     assert.equal(new URL(page.url()).hash, '#task-T4');
   });
   for (const language of ['zh', 'en']) {
     for (const width of [1440, 390, 320]) {
       await visit(undefined, language, width, '#practice', 'practice', async page => {
-        await page.locator('[data-problem="P001"]').waitFor();
-        assert.equal(await page.locator('[data-problem]').count(), 60);
-        await page.getByRole('searchbox').fill('P003');
+        await page.locator('[data-problem="P033"]').waitFor();
+        assert.equal(await page.locator('[data-problem]').count(), 12);
+        await page.getByRole('searchbox').fill('P057');
         assert.equal(await page.locator('[data-problem]').count(), 1);
         await page.getByRole('searchbox').fill('');
-        await page.getByRole('combobox').first().selectOption('1000');
-        assert.equal(await page.locator('[data-problem]').count(), 12);
-        await page.locator('[data-problem="P003"]').click();
+        await page.getByRole('combobox').first().selectOption('1800');
+        assert.equal(await page.locator('[data-problem]').count(), 6);
+        await page.locator('[data-problem="P057"]').click();
         await page.locator('.lesson-title').waitFor();
         await page.goBack();
-        await page.locator('[data-problem="P003"]:focus').waitFor();
-        assert.equal(await page.locator('[data-problem]').count(), 12);
+        await page.locator('[data-problem="P057"]:focus').waitFor();
+        assert.equal(await page.locator('[data-problem]').count(), 6);
         for (const level of ['1800', '2000']) {
           await page.getByRole('combobox').first().selectOption(level);
           assert.equal(await page.locator('[data-problem]').count(), 6);
@@ -316,56 +324,56 @@ try {
     }
   }
   await visit(undefined, 'zh', 1440, '#practice', 'calibration-detail', async page => {
-    await page.getByRole('combobox').first().selectOption('1400');
-    assert.equal(await page.locator('[data-problem="P029"]').count(), 0);
-    await page.getByRole('combobox').first().selectOption('1600');
-    const row = page.locator('[data-problem="P029"]');
-    await row.locator('.lesson-level', { hasText: '1600 ↑' }).waitFor();
+    await page.getByRole('combobox').first().selectOption('1800');
+    assert.equal(await page.locator('[data-problem="P046"]').count(), 0);
+    await page.getByRole('combobox').first().selectOption('2000');
+    const row = page.locator('[data-problem="P046"]');
+    await row.locator('.lesson-level', { hasText: '2000 ↑' }).waitFor();
     await row.click();
-    await page.locator('.lesson-calibration summary', { hasText: '1400 → 1600' }).click();
+    await page.locator('.lesson-calibration summary', { hasText: '1800 → 2000' }).click();
     await page.locator('.calibration-rate', { hasText: '20% · 4 / 20' }).waitFor();
   });
   await visit(
     undefined,
     'en',
     320,
-    '#practice-training-algebra',
+    '#practice-training-numbertheory',
     'calibration-mobile',
     async page => {
-      await page.locator('[data-problem="P030"]').waitFor();
+      await page.locator('[data-problem="P047"]').waitFor();
       const order = await page
         .locator('.training-task')
         .evaluateAll(rows => rows.map(row => row.getAttribute('data-problem')));
-      assert.deepEqual(order.slice(4, 6), ['P030', 'P029']);
-      await page.locator('[data-problem="P030"]').click();
-      await page.locator('.lesson-calibration summary', { hasText: '1400 → 1200' }).click();
+      assert.deepEqual(order, ['P045', 'P047', 'P046', 'P048']);
+      await page.locator('[data-problem="P047"]').click();
+      await page.locator('.lesson-calibration summary', { hasText: '2000 → 1800' }).click();
       await page.locator('.calibration-rate', { hasText: '85% · 17 / 20' }).waitFor();
     },
     'dark',
   );
-  await visit(undefined, 'zh', 390, '#problem-P025', 'calibration-pending', async page => {
+  await visit(undefined, 'zh', 390, '#problem-P033', 'calibration-pending', async page => {
     await page.locator('.lesson-calibration summary', { hasText: '样本不足' }).click();
     assert.equal(await page.locator('.calibration-rate').count(), 0);
   });
   await visit(undefined, 'en', 320, '#practice', 'training-guest', async page => {
     await page.getByRole('link', { name: 'Training', exact: true }).click();
     await page.getByRole('heading', { name: 'Training tracks' }).waitFor();
-    assert.equal(await page.locator('.training-topics a').count(), 9);
+    assert.equal(await page.locator('.training-topics a').count(), 3);
     assert.equal(await page.locator('.training-week').count(), 0);
-    await page.locator('.training-topics a', { hasText: 'Equality' }).click();
-    await page.locator('[data-problem="P004"]').waitFor();
-    assert.equal(await page.locator('.training-task').count(), 2);
-    assert.equal(new URL(page.url()).hash, '#practice-training-equality');
-    await page.locator('[data-problem="P004"]').click();
+    await page.locator('.training-topics a', { hasText: 'Number theory' }).click();
+    await page.locator('[data-problem="P045"]').waitFor();
+    assert.equal(await page.locator('.training-task').count(), 4);
+    assert.equal(new URL(page.url()).hash, '#practice-training-numbertheory');
+    await page.locator('[data-problem="P045"]').click();
     const signIn = page.getByRole('link', { name: 'Sign in to submit' });
-    assert.match(decodeURIComponent((await signIn.getAttribute('href'))!), /#practice-training-P004/u);
+    assert.match(decodeURIComponent((await signIn.getAttribute('href'))!), /#practice-training-P045/u);
     await page.getByRole('link', { name: 'Back to track' }).click();
-    await page.locator('[data-problem="P004"]:focus').waitFor();
+    await page.locator('[data-problem="P045"]:focus').waitFor();
     await page.getByRole('link', { name: 'Sign in to see your progress' }).waitFor();
   });
   await visit(undefined, 'zh', 1440, '#practice-training-combinatorics', 'expanded-track', async page => {
     await page.locator('.training-topics [aria-current]', { hasText: '组合数学' }).waitFor();
-    assert.equal(await page.locator('.training-task').count(), 12);
+    assert.equal(await page.locator('.training-task').count(), 4);
     await page.locator('[data-problem="P060"]').click();
     await page.locator('.lesson-title', { hasText: '杨辉三角的行和' }).waitFor();
     assert.equal(new URL(page.url()).hash, '#practice-training-P060');
@@ -383,7 +391,7 @@ try {
       await page.locator('.training-topics a', { hasText: 'Number theory' }).click();
       assert.equal(new URL(page.url()).hash, '#practice-training-numbertheory');
       await page.locator('[data-problem="P048"]').waitFor();
-      assert.equal(await page.locator('.training-task').count(), 12);
+      assert.equal(await page.locator('.training-task').count(), 4);
     },
     'dark',
   );
@@ -394,7 +402,7 @@ try {
     assert.equal(await page.locator('.home-problems > a').count(), 5);
     await page.locator('.home-problems > a').first().click();
     await page.locator('.lesson-title').waitFor();
-    assert.equal(new URL(page.url()).hash, '#problem-P001');
+    assert.equal(new URL(page.url()).hash, '#problem-P033');
     await page.goBack();
     await page.locator('.home-problems').waitFor();
   });
@@ -402,12 +410,12 @@ try {
     const link = page.getByRole('link', { name: '登录查看通知' });
     assert.match(decodeURIComponent((await link.getAttribute('href'))!), /#practice-inbox/u);
   });
-  await visit('sign-in', 'en', 320, '#problem-P003', 'guest-proof', async page => {
-    await page.getByLabel('My proof').fill('intro P Q R');
+  await visit('sign-in', 'en', 320, '#problem-P057', 'guest-proof', async page => {
+    await page.getByLabel('My proof').fill('intro k n');
     await page.reload();
     const login = page.getByRole('link', { name: 'Sign in to submit' });
-    assert.match(decodeURIComponent((await login.getAttribute('href'))!), /#problem-P003/u);
-    assert.equal(await page.getByLabel('My proof').inputValue(), 'intro P Q R');
+    assert.match(decodeURIComponent((await login.getAttribute('href'))!), /#problem-P057/u);
+    assert.equal(await page.getByLabel('My proof').inputValue(), 'intro k n');
     await login.click();
     await page.locator('#send-code:enabled').waitFor();
     await page.locator('#login-email').fill('learner@example.org');
@@ -416,23 +424,23 @@ try {
     await page.locator('#code-step:not([hidden])').waitFor();
     await page.locator('#login-code').fill(mail.at(-1)!.text.match(/\b\d{6}\b/u)![0]!);
     await page.locator('#login-code').press('Enter');
-    await page.waitForURL(`${origin}/community.html?lang=en#problem-P003`);
+    await page.waitForURL(`${origin}/community.html?lang=en#problem-P057`);
     await page.getByRole('button', { name: 'Submit proof' }).waitFor();
-    assert.equal(await page.getByLabel('My proof').inputValue(), 'intro P Q R');
+    assert.equal(await page.getByLabel('My proof').inputValue(), 'intro k n');
     assert.equal(await page.locator('.lesson-history').count(), 0);
   });
   for (const client of [bob, admin]) {
     await visit(client, 'zh', client === bob ? 1440 : 390, '#practice', 'practice-solved', async page => {
-      await page.locator('[data-problem="P001"]').click();
+      await page.locator('[data-problem="P033"]').click();
       const submit = page.getByRole('button', { name: '提交校验' });
       await page.getByLabel('我的证明').fill('simp');
       await submit.click();
       await page.locator('.lesson-feedback', { hasText: '第 1 行：simp made no progress' }).waitFor();
-      await page.getByLabel('我的证明').fill('intro P Q pair\nexact pair.left');
+      await page.getByLabel('我的证明').fill(practiceProofs.P033!);
       await submit.click();
       await page.getByRole('link', { name: /下一题/u }).waitFor();
       await page.locator('.lesson-history summary').first().click();
-      await page.locator('.lesson-history pre', { hasText: 'exact pair.left' }).waitFor();
+      await page.locator('.lesson-history pre', { hasText: 'Nat.mul_comm q' }).waitFor();
     });
   }
   const practice = await (await api('/api/community/practice')).json();
@@ -448,37 +456,37 @@ try {
   await visit(peer, 'zh', 390, '#practice-training', 'insights-empty', async page => {
     await page.getByRole('link', { name: '个人能力画像' }).click();
     await page.getByText('还没有专题首过记录。').waitFor();
-    assert.equal(await page.locator('.insights-track', { hasText: '未尝试' }).count(), 9);
-    await page.getByRole('link', { name: /练习 · P001/u }).click();
+    assert.equal(await page.locator('.insights-track', { hasText: '未尝试' }).count(), 3);
+    await page.getByRole('link', { name: /练习 · P033/u }).click();
     await page.locator('.lesson-title').waitFor();
-    assert.equal(new URL(page.url()).hash, '#practice-training-P001');
+    assert.equal(new URL(page.url()).hash, '#practice-training-P033');
     await page.goBack();
     await page.getByRole('heading', { name: '个人能力画像' }).waitFor();
   });
-  await visit(peer, 'en', 320, '#problem-P001', 'discussion-mobile', async page => {
+  await visit(peer, 'en', 320, '#problem-P033', 'discussion-mobile', async page => {
     await page.getByRole('button', { name: 'Bookmark', exact: true }).click();
     await page.getByRole('button', { name: 'Bookmarked', exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Write solution' }).isDisabled(), true);
-    await page.getByLabel('Public post').fill('Can I use a projection?');
+    await page.getByLabel('Public post').fill('Can I induct on the number of terms?');
     await page.getByRole('button', { name: 'Post discussion' }).click();
-    await page.locator('.post-body', { hasText: 'Can I use a projection?' }).waitFor();
+    await page.locator('.post-body', { hasText: 'Can I induct on the number of terms?' }).waitFor();
   });
-  await visit(bob, 'zh', 1440, '#problem-P001', 'discussion-solution', async page => {
+  await visit(bob, 'zh', 1440, '#problem-P033', 'discussion-solution', async page => {
     await page.getByRole('button', { name: '点赞 0' }).click();
     await page.getByRole('button', { name: '已赞 1' }).waitFor();
     await page.getByRole('button', { name: '回复', exact: true }).click();
-    await page.getByLabel('公开内容').fill('可以，先看合取假设的类型。');
+    await page.getByLabel('公开内容').fill('可以，先展开等比和的递推定义。');
     await page.getByRole('button', { name: '发布回复' }).click();
     await page.locator('.post-replies .post-body').waitFor();
     await page.getByRole('button', { name: '写题解' }).click();
-    await page.getByLabel('公开内容').fill('引入假设，再取合取的左项。');
+    await page.getByLabel('公开内容').fill('展开末项，再用归纳假设消去前面的和。');
     await page.getByRole('button', { name: '公开发布题解' }).click();
     await page.locator('.solution-post summary').waitFor();
     assert.equal(await page.locator('.solution-post .post-body').isVisible(), false);
   });
-  await visit(undefined, 'zh', 390, '#problem-P001', 'discussion-guest', async page => {
+  await visit(undefined, 'zh', 390, '#problem-P033', 'discussion-guest', async page => {
     await page.locator('.solution-post summary').click();
-    await page.getByText('引入假设，再取合取的左项。').waitFor();
+    await page.getByText('展开末项，再用归纳假设消去前面的和。').waitFor();
     await page.getByRole('link', { name: '登录参与讨论' }).waitFor();
     assert.equal(await page.locator('.discussion textarea').count(), 0);
   });
@@ -487,7 +495,7 @@ try {
     assert.equal(await page.locator('.home-event').count(), 3);
     assert.equal(await page.locator('.home-problems strong').innerText(), '2');
     assert.equal(await page.locator('.home-author').count(), 2);
-    assert.doesNotMatch(await page.locator('.practice-home').innerText(), /引入假设|pair.left|example.org/u);
+    assert.doesNotMatch(await page.locator('.practice-home').innerText(), /展开末项|Nat.mul_comm|example.org/u);
     await page.getByRole('button', { name: '题解', exact: true }).click();
     assert.equal(await page.locator('.home-event').count(), 1);
     await page.locator('.home-event').click();
@@ -527,9 +535,13 @@ try {
     await page.getByText(/暂无收藏/u).waitFor();
   });
   await visit(bob, 'zh', 1440, '#practice-new', 'author', async page => {
-    await page.getByRole('button', { name: '使用入门模板' }).click();
+    await page.getByLabel('标题').fill('五次幂模三十');
+    await page.getByLabel('题意').fill('证明任意自然数与它的五次幂模三十同余。');
+    await page.getByLabel('主题').fill('数论');
+    await page.getByLabel('来源与许可').fill('原创，允许公开使用');
+    await page.getByLabel(/目标命题/u).fill('∀ n : Nat, n ^ 5 % 30 = n % 30');
     await page.getByLabel('预估难度').selectOption('1800');
-    await page.getByLabel(/私有参考证明/u).fill('intro a b equal\nexact equal.symm -- private-example');
+    await page.getByLabel(/私有参考证明/u).fill(fifthProof + ' -- private-example');
     await page.getByRole('button', { name: '保存草稿' }).click();
     await page.getByText('已保存到我的出题').waitFor();
     assert.equal(new URL(page.url()).hash, '#practice-edit-P1001');
@@ -583,7 +595,7 @@ try {
   for (const solver of [peer, admin]) {
     await visit(solver, 'en', solver === peer ? 320 : 1440, '#practice-shared', 'community-solve', async page => {
       await page.locator('[data-problem="P1001"]').click();
-      await page.getByLabel('My proof').fill('intro a b equal\nexact equal.symm');
+      await page.getByLabel('My proof').fill(fifthProof);
       await page.getByRole('button', { name: 'Submit proof' }).click();
       await page.locator('.lesson-feedback', { hasText: 'Accepted' }).waitFor();
       if (solver === peer) {
@@ -613,10 +625,10 @@ try {
     'dark',
   );
   assert.equal(published.problems.at(-1).solvers, 2);
-  assert.doesNotMatch(JSON.stringify(published), /private-example|exact equal|example\.org/u);
+  assert.doesNotMatch(JSON.stringify(published), /private-example|Nat.pow_mod|example\.org/u);
   await visit(bob, 'zh', 1440, '#practice', 'featured-author', async page => {
     await page.locator('[data-problem="P1001"]').waitFor();
-    assert.equal(await page.locator('.lesson-intro progress').getAttribute('max'), '60');
+    assert.equal(await page.locator('.lesson-intro progress').getAttribute('max'), '12');
   });
   await visit(peer, 'zh', 390, '#practice-board', 'practice-board', async page => {
     await page.getByRole('button', { name: '最近 7 天' }).click();
@@ -628,7 +640,7 @@ try {
     await page.getByRole('button', { name: '确认撤下' }).click();
     await page.getByText(/已撤下 · P1001/u).waitFor();
   });
-  assert.equal((await (await api('/api/community/practice')).json()).problems.length, 60);
+  assert.equal((await (await api('/api/community/practice')).json()).problems.length, 12);
   assert.equal((await api('/api/community/profile', admin, { handle: 'host' })).status, 200);
   await visit(peer, 'zh', 390, '#practice-ratings', 'ratings-empty', async page => {
     await page.getByText('暂无已结算的计分周赛。').waitFor();
@@ -636,16 +648,16 @@ try {
     assert.equal(await page.locator('.rating-rules li').count(), 6);
   });
   const created = await api('/api/community/practice/drafts', admin, {
-    title: 'Contest conjunction',
-    description: 'Combine three true propositions.',
-    topic: 'Logic',
-    difficulty: 800,
+    title: 'Cubic residues',
+    description: 'Prove that cubing preserves every residue modulo six.',
+    topic: 'Number theory',
+    difficulty: 1800,
     source: 'Original',
     environment: 'standard',
     prelude: '',
-    statement: 'True ∧ True ∧ True',
-    proof: 'trivial -- contest-private',
-    hint: 'Nested pairs',
+    statement: '∀ n : Nat, n ^ 3 % 6 = n % 6',
+    proof: cubeProof + ' -- contest-private',
+    hint: 'Reduce the base modulo six',
   });
   const { draft } = await created.json();
   assert.equal(
@@ -655,7 +667,7 @@ try {
   await visit(admin, 'zh', 1440, '#practice-contests', 'scheduled', async page => {
     await page.getByRole('button', { name: '安排周赛' }).click();
     await page.getByLabel('比赛名称').fill('Lean Weekly');
-    await page.getByLabel(/Contest conjunction/u).check();
+    await page.getByLabel(/Cubic residues/u).check();
     assert.equal(await page.getByLabel(/计入个人等级分/u).isChecked(), false);
     await page.getByLabel(/计入个人等级分/u).check();
     await page.getByLabel(/我确认有权发布/u).check();
@@ -672,10 +684,10 @@ try {
   assert.deepEqual(upcoming.problems, []);
   assert.equal(upcoming.rated, true);
   await visit(peer, 'en', 320, '#practice-contest-C1', 'contest-standings', async page => {
-    await page.getByRole('link', { name: /Contest conjunction/u }).click({ timeout: 20000 });
+    await page.getByRole('link', { name: /Cubic residues/u }).click({ timeout: 20000 });
     assert.equal(await page.locator('.discussion').count(), 0);
     assert.equal(await page.locator('.lesson-hint').count(), 0);
-    await page.getByLabel('My proof').fill('trivial');
+    await page.getByLabel('My proof').fill(cubeProof);
     await page.getByRole('button', { name: 'Submit to contest' }).click();
     await page.getByRole('link', { name: 'Contest overview' }).click();
     await page.locator('.lesson-standings tr.is-mine').waitFor();
@@ -689,15 +701,15 @@ try {
   });
   assert.doesNotMatch(
     await (await api('/api/community/contests/C1')).text(),
-    /contest-private|Nested pairs|example\.org/u,
+    /contest-private|Reduce the base modulo six|example\.org/u,
   );
-  assert.equal((await (await api('/api/community/practice')).json()).problems.length, 60);
+  assert.equal((await (await api('/api/community/practice')).json()).problems.length, 12);
   const live = await (await api('/api/community/contests/C1')).json();
   await visit(undefined, 'zh', 390, '#practice-home', 'home-contest', async page => {
     await page.locator('.home-contests a', { hasText: '进行中' }).waitFor();
     assert.doesNotMatch(
       await page.locator('.practice-home').innerText(),
-      /P1001|Contest conjunction|contest-private|P1002/u,
+      /P1001|Cubic residues|contest-private|P1002/u,
     );
     assert.equal(await page.locator('.home-contests > a').getAttribute('href'), '#practice-contest-C1');
   });
@@ -763,10 +775,10 @@ try {
       await page.waitForURL(`${origin}/community.html?lang=zh#practice-virtual-C1`);
       await page.getByRole('timer').waitFor();
       assert.equal(await page.locator('.lesson-standings').count(), 0);
-      await page.getByRole('link', { name: /Contest conjunction/u }).click();
+      await page.getByRole('link', { name: /Cubic residues/u }).click();
       assert.equal(await page.getByLabel('我的证明').inputValue(), '');
       assert.equal(await page.locator('.discussion,.lesson-hint').count(), 0);
-      await page.getByLabel('我的证明').fill('trivial');
+      await page.getByLabel('我的证明').fill(cubeProof);
       await page.getByRole('button', { name: '提交虚拟赛' }).click();
       await page.getByRole('link', { name: '返回虚拟赛' }).click();
       await page.locator('.virtual-score', { hasText: '通过 1 / 1' }).waitFor();
@@ -796,7 +808,7 @@ try {
       assert.equal(await page.locator('.lesson-standings tbody tr').count(), 2);
       assert.equal(await page.getByRole('timer').count(), 0);
       await page.locator('.lesson-history summary').first().click();
-      await page.locator('.lesson-history pre', { hasText: 'trivial' }).waitFor();
+      await page.locator('.lesson-history pre', { hasText: 'Nat.pow_mod' }).waitFor();
     });
     assert.deepEqual((await (await api('/api/community/contests/C1')).json()).standings, original.standings);
     assert.deepEqual(await (await api('/api/community/ratings')).json(), beforeReplay);
@@ -804,18 +816,18 @@ try {
     Date.now = realNow;
   }
   await visit(peer, 'zh', 1440, '#practice-training', 'training-progress', async page => {
-    await page.locator('.training-picks section').first().getByRole('link', { name: /P001/u }).click();
-    await page.getByLabel('我的证明').fill('intro P Q pair\nexact pair.left');
+    await page.locator('.training-picks section').first().getByRole('link', { name: /P033/u }).click();
+    await page.getByLabel('我的证明').fill(practiceProofs.P033!);
     await page.getByRole('button', { name: '提交校验' }).click();
-    await page.getByRole('link', { name: /下一题 · P002/u }).click();
-    await page.locator('.lesson-title', { hasText: '交换合取的两项' }).waitFor();
-    assert.equal(new URL(page.url()).hash, '#practice-training-P002');
+    await page.getByRole('link', { name: /下一题 · P034/u }).click();
+    await page.locator('.lesson-title', { hasText: '平方和的下界' }).waitFor();
+    assert.equal(new URL(page.url()).hash, '#practice-training-P034');
     await page.getByRole('link', { name: '返回专题' }).click();
-    await page.locator('.training-topics [aria-current]', { hasText: '1/8' }).waitFor();
+    await page.locator('.training-topics [aria-current]', { hasText: '1/4' }).waitFor();
     assert.equal(await page.locator('.training-week strong').last().innerText(), '1');
-    assert.equal(await page.locator('.training-level').count(), 7);
+    assert.equal(await page.locator('.training-level').count(), 2);
     await page.reload();
-    await page.locator('.training-picks section').first().getByText(/P002/u).waitFor();
+    await page.locator('.training-picks section').first().getByText(/P034/u).waitFor();
     await page.getByText('连续 1 天').waitFor();
   });
   await visit(
@@ -830,7 +842,7 @@ try {
       const href = await link.getAttribute('href');
       assert.match(href!, /^#practice-training-P0\d\d$/u);
       await link.click();
-      await page.getByLabel('My proof').fill('trivial');
+      await page.getByLabel('My proof').fill(practiceProofs[href!.split('-').at(-1)!]!);
       await page.getByRole('button', { name: 'Submit proof' }).click();
       await page.locator('.lesson-feedback .lesson-success').waitFor();
       await page.getByText(/Completed today/u).waitFor();
@@ -840,29 +852,29 @@ try {
     },
     'dark',
   );
-  await visit(peer, 'zh', 390, '#practice-training-lists', 'training-lists', async page => {
-    await page.locator('.training-topics [aria-current]', { hasText: '列表' }).waitFor();
+  await visit(peer, 'zh', 390, '#practice-training-combinatorics', 'training-combinatorics', async page => {
+    await page.locator('.training-topics [aria-current]', { hasText: '组合数学' }).waitFor();
     assert.deepEqual(
       await page.locator('.training-task').evaluateAll(rows => rows.map(row => row.getAttribute('data-problem'))),
-      ['P014', 'P017', 'P018'],
+      ['P057', 'P058', 'P059', 'P060'],
     );
-    await page.locator('.training-topics a', { hasText: '归纳' }).click();
-    await page.locator('[data-problem="P024"]').waitFor();
+    await page.locator('.training-topics a', { hasText: '代数' }).click();
+    await page.locator('[data-problem="P036"]').waitFor();
     await page.goBack();
-    await page.locator('[data-problem="P014"]').waitFor();
+    await page.locator('[data-problem="P057"]').waitFor();
   });
   let listHash = '';
   await visit(bob, 'zh', 1440, '#practice-lists', 'list-editor', async page => {
     await page.getByRole('link', { name: '新建题单' }).click();
-    await page.getByLabel('题单名称').fill('逻辑与等式入门');
-    await page.getByLabel('简介').fill('从合取的投影开始，练习等式对称与命题逻辑。');
-    for (const id of ['P001', 'P002', 'P004', 'P003']) {
+    await page.getByLabel('题单名称').fill('代数与数论');
+    await page.getByLabel('简介').fill('练习等比和、平方和估计和模运算。');
+    for (const id of ['P033', 'P034', 'P045', 'P057']) {
       await page.getByLabel('搜索题目').fill(id);
       await page.locator('.list-choice', { hasText: id }).click();
       assert.equal(await page.locator('.list-choice', { hasText: id }).isDisabled(), true);
     }
-    await page.getByRole('button', { name: '移除 P003' }).click();
-    await page.getByRole('button', { name: '上移 P004' }).click();
+    await page.getByRole('button', { name: '移除 P057' }).click();
+    await page.getByRole('button', { name: '上移 P045' }).click();
     await page.getByRole('button', { name: '保存私有题单' }).click();
     await page.getByText(/仅自己可见/u).waitFor();
     listHash = new URL(page.url()).hash;
@@ -870,10 +882,10 @@ try {
     assert.equal((await api(`/api/community/practice/lists/${listHash.split('-')[2]}`)).status, 404);
     await page.getByRole('link', { name: '全部题单' }).click();
     await page.getByRole('button', { name: '我的题单' }).click();
-    await page.getByRole('link', { name: /逻辑与等式入门/u }).click();
+    await page.getByRole('link', { name: /代数与数论/u }).click();
     await page.getByRole('link', { name: '编辑题单' }).click();
-    await page.getByRole('button', { name: '上移 P002' }).waitFor();
-    assert.match(await page.locator('.list-order li').nth(1).innerText(), /P004/u);
+    await page.getByRole('button', { name: '上移 P034' }).waitFor();
+    assert.match(await page.locator('.list-order li').nth(1).innerText(), /P045/u);
   });
   await visit(
     bob,
@@ -890,32 +902,32 @@ try {
     'dark',
   );
   await visit(undefined, 'en', 320, '#practice-lists', 'list-guest', async page => {
-    await page.getByRole('searchbox').fill('P004');
+    await page.getByRole('searchbox').fill('P045');
     await page.locator('.list-entry').click();
     await page.getByRole('link', { name: 'Sign in to see your progress' }).waitFor();
     assert.equal(await page.getByRole('link', { name: 'Edit list' }).count(), 0);
     assert.equal(await page.getByRole('button', { name: /Bookmark list|Make private copy/u }).count(), 0);
-    await page.locator('[data-problem="P001"]').click();
+    await page.locator('[data-problem="P033"]').click();
     const login = await page.locator('.lesson-submit a').getAttribute('href');
-    assert.ok(decodeURIComponent(login!).includes(`${listHash}-P001`));
+    assert.ok(decodeURIComponent(login!).includes(`${listHash}-P033`));
     await page.getByRole('link', { name: 'Back to list' }).click();
-    await page.locator('[data-problem="P004"]').waitFor();
+    await page.locator('[data-problem="P045"]').waitFor();
   });
   await visit(peer, 'zh', 390, listHash, 'list-progress', async page => {
     await page.getByText('已通过 1 / 3').waitFor();
-    await page.getByRole('link', { name: /继续练习 · P004/u }).click();
-    await page.getByLabel('我的证明').fill('intro a b equal\nexact equal.symm');
+    await page.getByRole('link', { name: /继续练习 · P045/u }).click();
+    await page.getByLabel('我的证明').fill(practiceProofs.P045!);
     await page.getByRole('button', { name: '提交校验' }).click();
-    await page.getByRole('link', { name: /下一题 · P002/u }).click();
-    await page.locator('.lesson-title', { hasText: '交换合取的两项' }).waitFor();
-    assert.equal(new URL(page.url()).hash, `${listHash}-P002`);
+    await page.getByRole('link', { name: /下一题 · P034/u }).click();
+    await page.locator('.lesson-title', { hasText: '平方和的下界' }).waitFor();
+    assert.equal(new URL(page.url()).hash, `${listHash}-P034`);
     await page.getByRole('link', { name: '返回题单' }).click();
     await page.getByText('已通过 2 / 3').waitFor();
     await page.reload();
     await page.getByText('已通过 2 / 3').waitFor();
     assert.deepEqual(
       await page.locator('.training-task').evaluateAll(rows => rows.map(row => row.getAttribute('data-problem'))),
-      ['P001', 'P004', 'P002'],
+      ['P033', 'P045', 'P034'],
     );
   });
   await visit(peer, 'zh', 390, listHash, 'list-bookmarked', async page => {
@@ -929,7 +941,7 @@ try {
     assert.equal(new URL(page.url()).hash, '#practice-lists-saved');
     await page.reload();
     await page.locator('.list-entry').click();
-    await page.getByRole('link', { name: /继续练习 · P002/u }).waitFor();
+    await page.getByRole('link', { name: /继续练习 · P034/u }).waitFor();
   });
   await visit(
     peer,
@@ -949,10 +961,10 @@ try {
       assert.notEqual(duplicate, listHash);
       assert.equal((await api(`/api/community/practice/lists/${duplicate.split('-')[2]}`, bob)).status, 404);
       await page.getByRole('link', { name: 'Edit list' }).click();
-      await page.getByLabel('List title').fill('My logic review');
-      await page.getByRole('button', { name: 'Remove P001' }).click();
+      await page.getByLabel('List title').fill('My algebra review');
+      await page.getByRole('button', { name: 'Remove P033' }).click();
       await page.getByRole('button', { name: 'Save privately' }).click();
-      await page.getByRole('heading', { name: 'My logic review' }).waitFor();
+      await page.getByRole('heading', { name: 'My algebra review' }).waitFor();
       await page.getByText('1 / 2 solved').waitFor();
       await page.getByRole('link', { name: 'Library', exact: true }).click();
       await page.locator('.practice-library .list-entry', { hasText: '2 / 3' }).waitFor();
@@ -960,14 +972,14 @@ try {
     'dark',
   );
   await visit(peer, 'zh', 1440, '#practice-lists-saved', 'list-private-copy', async page => {
-    await page.locator('.list-entry', { hasText: '逻辑与等式入门' }).click();
+    await page.locator('.list-entry', { hasText: '代数与数论' }).click();
     await page.getByRole('button', { name: '已收藏', pressed: true }).click();
     await page.getByRole('button', { name: '收藏题单', pressed: false }).waitFor();
     await page.getByRole('link', { name: '全部题单' }).click();
     await page.getByRole('button', { name: '已收藏' }).click();
     await page.getByText('暂无收藏的题单。').waitFor();
     await page.getByRole('button', { name: '我的题单' }).click();
-    await page.locator('.list-entry', { hasText: 'My logic review' }).click();
+    await page.locator('.list-entry', { hasText: 'My algebra review' }).click();
     await page.getByText('已通过 1 / 2').waitFor();
   });
   await visit(undefined, 'en', 320, '#practice-review', 'review-guest', async page => {
@@ -976,50 +988,50 @@ try {
     assert.ok(decodeURIComponent((await signIn.getAttribute('href'))!).includes('#practice-review'));
     assert.equal(await page.locator('.review-row').count(), 0);
   });
-  await visit(peer, 'zh', 1440, '#problem-P003', 'review-queue', async page => {
+  await visit(peer, 'zh', 1440, '#problem-P057', 'review-queue', async page => {
     const proof = page.getByLabel('我的证明');
     const submit = page.getByRole('button', { name: '提交校验' });
     const failed = page.locator('.lesson-feedback', { hasText: '第 1 行：simp made no progress' });
     await proof.fill('simp');
     await submit.click();
     await failed.waitFor();
-    await page.goto(`${origin}/community.html?lang=zh#problem-P001`);
-    await page.locator('.lesson-title', { hasText: '从合取推出左项' }).waitFor();
+    await page.goto(`${origin}/community.html?lang=zh#problem-P033`);
+    await page.locator('.lesson-title', { hasText: '等比和的错位相消' }).waitFor();
     await proof.fill('simp');
     await submit.click();
     await failed.waitFor();
     await page.goto(`${origin}/community.html?lang=zh#practice-training`);
     await page.getByRole('link', { name: '错题本', exact: true }).click();
-    await page.locator('.review-row[data-problem="P001"]').waitFor();
-    await page.locator('.review-row[data-problem="P003"]').waitFor();
-    await page.getByLabel('筛选专题').selectOption({ label: '命题逻辑' });
-    assert.equal(await page.locator('.review-row[data-problem="P003"]').count(), 0);
+    await page.locator('.review-row[data-problem="P033"]').waitFor();
+    await page.locator('.review-row[data-problem="P057"]').waitFor();
+    await page.getByLabel('筛选专题').selectOption({ label: '代数' });
+    assert.equal(await page.locator('.review-row[data-problem="P057"]').count(), 0);
     await page.getByLabel('筛选专题').selectOption('');
-    await page.getByRole('link', { name: /开始复习 · P001/u }).waitFor();
+    await page.getByRole('link', { name: /开始复习 · P033/u }).waitFor();
   });
   await visit(peer, 'zh', 390, '#practice-review', 'review-scheduled', async page => {
-    await page.getByRole('link', { name: /开始复习 · P001/u }).click();
+    await page.getByRole('link', { name: /开始复习 · P033/u }).click();
     const proof = page.getByLabel('我的证明');
     const diagnostic = page.locator('.review-diagnostic');
     await diagnostic.locator('summary').click();
     await diagnostic.getByText('第 1 行：simp made no progress').waitFor();
     assert.equal(await page.getByRole('link', { name: /下一题/u }).count(), 0);
     assert.equal(await proof.inputValue(), '');
-    const answer = 'intro P Q pair\nexact pair.left';
+    const answer = practiceProofs.P033!;
     await proof.fill(answer);
-    await page.goto(`${origin}/community.html?lang=zh#problem-P001`);
+    await page.goto(`${origin}/community.html?lang=zh#problem-P033`);
     await diagnostic.waitFor({ state: 'detached' });
     assert.equal(await proof.inputValue(), '');
-    await page.goto(`${origin}/community.html?lang=zh#practice-review-P001`);
+    await page.goto(`${origin}/community.html?lang=zh#practice-review-P033`);
     await diagnostic.waitFor();
     assert.equal(await proof.inputValue(), answer);
     await page.getByRole('button', { name: '提交校验' }).click();
-    await page.getByRole('link', { name: /下一题 · P003/u }).click();
-    await page.locator('.lesson-title', { hasText: '串联两个蕴含' }).waitFor();
-    assert.equal(new URL(page.url()).hash, '#practice-review-P003');
+    await page.getByRole('link', { name: /下一题 · P057/u }).click();
+    await page.locator('.lesson-title', { hasText: '杨辉三角的斜线和' }).waitFor();
+    assert.equal(new URL(page.url()).hash, '#practice-review-P057');
     await page.getByRole('link', { name: '返回错题本' }).click();
     await page.getByRole('button', { name: /已安排/u }).click();
-    await page.locator('.review-row[data-problem="P001"]', { hasText: /下次复习/u }).waitFor();
+    await page.locator('.review-row[data-problem="P033"]', { hasText: /下次复习/u }).waitFor();
   });
   await visit(
     peer,
@@ -1028,12 +1040,12 @@ try {
     '#practice-review',
     'review-mobile',
     async page => {
-      await page.locator('.review-row[data-problem="P003"]', { hasText: 'Retry' }).waitFor();
-      assert.equal(await page.locator('.review-row[data-problem="P001"]').count(), 0);
+      await page.locator('.review-row[data-problem="P057"]', { hasText: 'Retry' }).waitFor();
+      assert.equal(await page.locator('.review-row[data-problem="P033"]').count(), 0);
       await page.getByRole('button', { name: /Upcoming/u }).click();
-      await page.locator('.review-row[data-problem="P001"]').waitFor();
+      await page.locator('.review-row[data-problem="P033"]').waitFor();
       await page.getByRole('button', { name: /Today/u }).click();
-      await page.getByRole('link', { name: /Start review · P003/u }).waitFor();
+      await page.getByRole('link', { name: /Start review · P057/u }).waitFor();
     },
     'dark',
   );
@@ -1041,15 +1053,19 @@ try {
   const today = realNow();
   try {
     for (const [taskId, ago] of [
-      ['P005', 24],
-      ['P007', 18],
-      ['P009', 17],
-      ['P014', 9],
-      ['P016', 5],
+      ['P035', 24],
+      ['P036', 18],
+      ['P047', 17],
+      ['P048', 9],
+      ['P058', 5],
     ] as const) {
       Date.now = () => today - ago * 86_400_000;
       const { digest } = snapshot.problems.find((problem: { id: string }) => problem.id === taskId);
-      const response = await api('/api/community/practice/submissions', peer, { taskId, digest, proof: 'trivial' });
+      const response = await api('/api/community/practice/submissions', peer, {
+        taskId,
+        digest,
+        proof: practiceProofs[taskId]!,
+      });
       assert.equal(response.status, 202);
     }
   } finally {
@@ -1059,9 +1075,9 @@ try {
     await page.getByRole('link', { name: '个人能力画像' }).click();
     await page.getByRole('heading', { name: '个人能力画像' }).waitFor();
     assert.equal(new URL(page.url()).hash, '#practice-insights');
-    assert.equal(await page.locator('.insights-track').count(), 9);
-    assert.equal(await page.locator('.insights-level').count(), 7);
-    assert.equal(await page.locator('.insights-level i').count(), 60);
+    assert.equal(await page.locator('.insights-track').count(), 3);
+    assert.equal(await page.locator('.insights-level').count(), 2);
+    assert.equal(await page.locator('.insights-level i').count(), 12);
     assert.equal(await page.locator('.insights-level .is-solved').count(), 7);
     const slider = page.getByRole('slider', { name: '查看日期' });
     await slider.press('Home');
@@ -1070,16 +1086,16 @@ try {
     await page.locator('.insights-growth output', { hasText: /累计 7/u }).waitFor();
     await slider.press('ArrowLeft');
     await page.locator('.insights-growth output', { hasText: /累计 5/u }).waitFor();
-    await page.getByRole('link', { name: /重做 · P003/u }).click();
+    await page.getByRole('link', { name: /重做 · P057/u }).click();
     await page.locator('.review-diagnostic').waitFor();
-    assert.equal(new URL(page.url()).hash, '#practice-review-P003');
+    assert.equal(new URL(page.url()).hash, '#practice-review-P057');
     await page.goBack();
     await page.locator('.insights-next').waitFor();
   });
   await visit(peer, 'zh', 390, '#practice-insights', 'insights-topics', async page => {
-    await page.locator('.insights-track', { hasText: '命题逻辑' }).click();
-    await page.locator('.training-topics [aria-current]', { hasText: '命题逻辑' }).waitFor();
-    assert.equal(new URL(page.url()).hash, '#practice-training-logic');
+    await page.locator('.insights-track', { hasText: '代数' }).click();
+    await page.locator('.training-topics [aria-current]', { hasText: '代数' }).waitFor();
+    assert.equal(new URL(page.url()).hash, '#practice-training-algebra');
     await page.goBack();
     await page.locator('.insights-level').first().waitFor();
   });
@@ -1090,7 +1106,7 @@ try {
     '#practice-insights',
     'insights-mobile',
     async page => {
-      await page.getByRole('link', { name: /Retry · P003/u }).waitFor();
+      await page.getByRole('link', { name: /Retry · P057/u }).waitFor();
       await page.getByRole('heading', { name: 'By difficulty' }).waitFor();
       assert.match(await page.locator('.insights-track').first().innerText(), /1 failed attempt\b/u);
       await page.getByRole('link', { name: 'Back to training' }).click();
@@ -1106,24 +1122,24 @@ try {
   });
   await visit(peer, 'zh', 390, '#practice-insights', 'plan-settings', async page => {
     await page.getByRole('link', { name: '本周计划' }).click();
-    await page.getByLabel('难度上限').selectOption('1400');
+    await page.getByLabel('难度上限').selectOption('1800');
     await page.getByLabel('每日题量').selectOption('3');
     assert.equal(new URL(page.url()).hash, '#practice-plan');
   });
   await visit(peer, 'zh', 1440, '#practice-training', 'plan-week', async page => {
     await page.getByRole('link', { name: '本周计划' }).click();
-    await page.getByLabel('难度上限').selectOption('1400');
+    await page.getByLabel('难度上限').selectOption('1800');
     await page.getByLabel('每日题量').selectOption('3');
     await page.getByRole('button', { name: '生成本周计划' }).click();
     await page.locator('.plan-week [aria-current="date"]').waitFor();
     assert.equal(await page.locator('.plan-week button').count(), 7);
     assert.equal(await page.locator('.plan-day .review-row').count(), 3);
-    const retry = page.locator('.plan-day [data-problem="P003"]');
+    const retry = page.locator('.plan-day [data-problem="P057"]');
     await retry.getByText(/重做/u).waitFor();
-    await page.getByRole('link', { name: /继续练习 · P003/u }).click();
+    await page.getByRole('link', { name: /继续练习 · P057/u }).click();
     await page.locator('.lesson-title').waitFor();
-    assert.equal(new URL(page.url()).hash, '#practice-plan-P003');
-    await page.getByLabel('我的证明').fill('trivial');
+    assert.equal(new URL(page.url()).hash, '#practice-plan-P057');
+    await page.getByLabel('我的证明').fill(practiceProofs.P057!);
     await page.getByRole('button', { name: '提交校验' }).click();
     await page.getByRole('link', { name: /下一题 · P/u }).waitFor();
     await page.getByRole('link', { name: '返回周计划' }).click();
@@ -1144,12 +1160,12 @@ try {
     'plan-mobile',
     async page => {
       await page.getByRole('button', { name: 'Edit goals' }).click();
-      assert.equal(await page.getByLabel('Difficulty limit').inputValue(), '1400');
+      assert.equal(await page.getByLabel('Difficulty limit').inputValue(), '1800');
       await page.getByLabel('Difficulty limit').selectOption('2000');
       await page.getByLabel('Problems per day').selectOption('2');
       await page.getByRole('button', { name: 'Update plan' }).click();
       await page.locator('.plan-summary', { hasText: 'Up to 2 per day' }).waitFor();
-      await page.locator('.plan-day [data-problem="P003"]').getByText('Done').waitFor();
+      await page.locator('.plan-day [data-problem="P057"]').getByText('Done').waitFor();
       assert.equal(await page.locator('.plan-day .review-row').count(), 2);
     },
     'dark',
@@ -1165,7 +1181,7 @@ try {
     await toggle.waitFor();
     assert.equal(await toggle.isChecked(), false);
     await toggle.check();
-    await page.locator('.member-solves a', { hasText: 'P001' }).waitFor();
+    await page.locator('.member-solves a', { hasText: 'P033' }).waitFor();
     await page.reload();
     await page.locator('.member-tracks button').first().waitFor();
     assert.equal(await toggle.isChecked(), true);
@@ -1187,15 +1203,15 @@ try {
     memberHash,
     'member-mobile',
     async page => {
-      await page.locator('.member-tracks button', { hasText: 'Logic' }).click();
+      await page.locator('.member-tracks button', { hasText: 'Algebra' }).click();
       assert.equal(await page.locator('.member-visibility').count(), 0);
-      assert.equal(await page.locator('.member-solves a[href="#problem-P009"]').count(), 0);
+      assert.equal(await page.locator('.member-solves a[href="#problem-P047"]').count(), 0);
       await page.getByRole('button', { name: 'Show all' }).click();
-      await page.locator('.member-solves a[href="#problem-P009"]').click();
+      await page.locator('.member-solves a[href="#problem-P047"]').click();
       await page.locator('.lesson-title').waitFor();
       await page.goBack();
       await page.locator('.rating-chart svg').waitFor();
-      await page.locator('.member-solves a[href="#problem-P009"]').waitFor();
+      await page.locator('.member-solves a[href="#problem-P047"]').waitFor();
     },
     'dark',
   );
@@ -1219,13 +1235,13 @@ try {
     await page.getByRole('button', { name: '取消关注', exact: true }).waitFor();
     await page.getByRole('link', { name: '关注', exact: true }).click();
     await page.locator('.following-event a[href="#practice-contest-C1"]').waitFor();
-    assert.equal(await page.locator('.following-event a[href^="#problem-P001-d"]').count(), 0);
+    assert.equal(await page.locator('.following-event a[href^="#problem-P033-d"]').count(), 0);
     assert.equal(await page.locator('.following-event .rating-up').innerText(), '+32');
   });
   await visit(peer, 'zh', 1440, '#practice-following', 'following-solutions', async page => {
-    const solution = page.locator('.following-event a[href^="#problem-P001-d"]');
+    const solution = page.locator('.following-event a[href^="#problem-P033-d"]');
     await solution.waitFor();
-    assert.doesNotMatch(await page.locator('.following').innerText(), /引入假设|pair.left|example.org/u);
+    assert.doesNotMatch(await page.locator('.following').innerText(), /展开末项|Nat.mul_comm|example.org/u);
     await page.locator('.following-filters').getByText('题解', { exact: true }).click();
     assert.equal(await page.locator('.following-event').count(), 1);
     await solution.click();
@@ -1251,13 +1267,13 @@ try {
     'hosted-form',
     async page => {
       await page.getByRole('button', { name: 'Host a contest' }).click();
-      await page.getByLabel('Contest title').fill('Logic practice');
+      await page.getByLabel('Contest title').fill('Algebra practice');
       await page.locator('.hosted-schedule select').selectOption('private');
       await page.getByLabel('Invitee handles').fill('bob');
-      await page.getByLabel('Find problems').fill('P001');
+      await page.getByLabel('Find problems').fill('P033');
       await page.locator('.hosted-picker input').check();
-      await page.getByLabel('Find problems').fill('P002');
-      await page.getByRole('button', { name: 'Remove P001' }).waitFor();
+      await page.getByLabel('Find problems').fill('P034');
+      await page.getByRole('button', { name: 'Remove P033' }).waitFor();
     },
     'dark',
   );
@@ -1265,10 +1281,10 @@ try {
   await visit(peer, 'zh', 1440, '#practice-contests', 'hosted-invitation', async page => {
     await page.getByRole('link', { name: '自办赛', exact: true }).click();
     await page.getByRole('button', { name: '创建比赛' }).click();
-    await page.getByLabel('比赛名称').fill('逻辑训练赛');
+    await page.getByLabel('比赛名称').fill('代数训练赛');
     await page.locator('.hosted-schedule select').selectOption('private');
     await page.getByLabel('受邀成员的公开名称').fill('bob');
-    for (const task of ['P001', 'P002']) {
+    for (const task of ['P033', 'P034']) {
       await page.getByLabel('搜索题库').fill(task);
       await page.locator('.hosted-picker input').check();
     }
@@ -1313,9 +1329,9 @@ try {
     Date.now = () => Date.parse(hostedRound.startsAt) + 120000;
     await visit(bob, 'zh', 390, '#practice-hosted', 'hosted-live', async page => {
       await page.getByRole('button', { name: '受邀参赛' }).click();
-      await page.locator('.contest-row', { hasText: '逻辑训练赛' }).click();
+      await page.locator('.contest-row', { hasText: '代数训练赛' }).click();
       await page.locator('.contest-problems .contest-row').first().click();
-      await page.getByLabel('我的证明').fill('trivial');
+      await page.getByLabel('我的证明').fill(practiceProofs.P033!);
       const submitted = page.waitForResponse(
         response => new URL(response.url()).pathname === `${hostedPath}/submissions`,
       );
@@ -1359,9 +1375,9 @@ try {
   }
   let groupHash = '';
   await visit(peer, 'zh', 1440, '#practice-groups', 'groups-create', async page => {
-    await page.getByLabel('小组名称').fill('逻辑研习社');
+    await page.getByLabel('小组名称').fill('代数研习社');
     await page.getByRole('button', { name: '创建小组' }).click();
-    await page.getByRole('heading', { name: '逻辑研习社' }).waitFor();
+    await page.getByRole('heading', { name: '代数研习社' }).waitFor();
     groupHash = new URL(page.url()).hash;
     for (const name of ['bob', 'host']) {
       await page.getByLabel('邀请成员').fill(name);
@@ -1369,13 +1385,13 @@ try {
       await page.locator('.group-line', { hasText: name }).getByRole('button', { name: '撤回邀请' }).waitFor();
     }
     await page.getByRole('button', { name: '新建组内题单' }).click();
-    await page.getByLabel('题单名称').fill('合取与蕴含');
-    for (const task of ['P001', 'P002']) {
+    await page.getByLabel('题单名称').fill('等比和与平方和');
+    for (const task of ['P033', 'P034']) {
       await page.getByLabel('搜索题库').fill(task);
       await page.locator('.hosted-picker input').check();
     }
     await page.getByRole('button', { name: '发布题单' }).click();
-    await page.locator('.group-sheet a[href="#problem-P002"]').waitFor();
+    await page.locator('.group-sheet a[href="#problem-P034"]').waitFor();
   });
   await visit(bob, 'zh', 390, '#practice-inbox', 'groups-joined', async page => {
     await page.locator('.inbox-row a', { hasText: '邀请你加入小组' }).click();
@@ -2705,7 +2721,9 @@ try {
       await page.getByRole('link', { name: 'Back to map' }).click();
       const select = page.getByLabel('Selected proposition');
       await select.waitFor();
-      const ids = await select.locator('option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
+      const ids = await select
+        .locator('option')
+        .evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
       assert.equal(ids.length, 149);
       for (const id of ids) {
         await select.selectOption(id);
@@ -2818,7 +2836,7 @@ try {
   let researchHash = '';
   const title = 'Erdős–Straus 猜想的素数情形';
   await visit(peer, 'zh', 1440, '#research', 'research-question', async page => {
-    assert.equal(await page.getByText('逻辑研习社').count(), 0);
+    assert.equal(await page.getByText('代数研习社').count(), 0);
     await page.getByLabel('研究组名称').fill('解析数论讨论组');
     await page.getByRole('button', { name: '创建研究组' }).click();
     await page.getByLabel('邀请成员').fill('bob');

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { repairedCandidate } from '../../../scripts/mathematics/proofReplay';
 import { locale } from '../i18n';
 import { proofReadingMaxBytes, type WebExplanation, type WebProofReadingSummary, type WebEnvironment } from '../shared';
 import { droppedFolders, readDroppedProject } from './leanDrop';
@@ -14,22 +15,6 @@ import { Icon } from './ui/Icon';
 
 const tx = (zh: string, en: string) => (locale === 'zh' ? zh : en);
 const languageNames = { zh: '中文', en: 'English' };
-const sample = [
-  'namespace Counting',
-  '',
-  'lemma double_add (n : Nat) : n + n = 2 * n := by',
-  '  omega',
-  '',
-  'theorem sum_odds (n : Nat) : (∑ i ∈ Finset.range n, (2 * i + 1)) = n ^ 2 := by',
-  '  induction n with',
-  '  | zero => simp',
-  '  | succ n ih =>',
-  '    rw [Finset.sum_range_succ, ih, ← double_add]',
-  '    ring',
-  '',
-  'end Counting',
-].join('\n');
-const example = 'import Mathlib\n\n' + sample + '\n';
 const href = (id: string, target: string, language: string) =>
   'explain.html?' + new URLSearchParams({ run: id, target, language, lang: locale });
 const labels: Record<WebExplanation['status'], string> = {
@@ -464,13 +449,10 @@ export function ProofReader({ access }: { access: ReadingAccess }) {
                 type="button"
                 onClick={() => {
                   setEnvironment('mathlib');
-                  replace(example, 'Counting.lean');
+                  replace(repairedCandidate, 'Cantor.lean', 'no_injection');
                 }}
               >
-                {tx(
-                  '载入示例「前 n 个正奇数的和等于 n²」',
-                  'Load example · The first n positive odd numbers sum to n²',
-                )}
+                {tx('载入示例「康托尔定理」', 'Load example · Cantor’s theorem')}
                 <Icon name="arrow-right" />
               </button>
             </div>

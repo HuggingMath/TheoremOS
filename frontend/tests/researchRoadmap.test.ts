@@ -130,12 +130,12 @@ describe('research roadmap', () => {
   it('projects the sample as assignments, the current planned dependency, integration, review and independent acceptance', () => {
     const { roadmap, steps } = sampleProject();
     expect(roadmap.nodes.find(node => node.id === 'task:goal_1')).toMatchObject({
-      title: 'pow_zero',
+      title: 'cube_mod_six',
       status: 'passed',
       workerId: 'engineer',
     });
     expect(roadmap.nodes.find(node => node.id === 'task:goal_2')).toMatchObject({
-      title: 'one_pow',
+      title: 'fifth_mod_thirty',
       status: 'passed',
       workerId: 'engineer',
     });
@@ -291,15 +291,15 @@ describe('research roadmap', () => {
 
   it('keeps the objective once when the recorded informal statement repeats it and retains the guidance text verbatim', () => {
     const data = emptyTrajectory();
-    const objective = 'Prove\n  n ^ 0 = 1.';
+    const objective = 'Prove\n  n ^ 3 % 6 = n % 6.';
     const taskDetails: NonNullable<ResearchRoadmapInput['taskDetails']> = [
       {
         id: 'a',
         kind: 'goal',
-        theorem: 'Tutorial.pow_zero',
+        theorem: 'Tutorial.cube_mod_six',
         objective,
-        informalStatement: '  Prove n ^ 0 = 1. ',
-        type: '(n : Nat) : n ^ 0 = 1',
+        informalStatement: '  Prove n ^ 3 % 6 = n % 6. ',
+        type: '(n : Nat) : n ^ 3 % 6 = n % 6',
       },
     ];
     data.plans.set(1, plan(1, [item('a')]));

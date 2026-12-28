@@ -443,20 +443,6 @@ function ProblemForm({ initial, language, handle, checker, call, refresh }: Stud
       setBusy(false);
     }
   };
-  const template = () =>
-    update({
-      ...empty,
-      title: tx('等式的对称性', 'Symmetry of equality'),
-      topic: tx('等式', 'Equality'),
-      description: tx(
-        '已知两个自然数相等，证明交换等号两侧后仍然相等。',
-        'For natural numbers a and b, prove that a = b implies b = a.',
-      ),
-      statement: '∀ a b : Nat, a = b → b = a',
-      hint: tx('尝试使用 Eq.symm。', 'Try Eq.symm.'),
-      proof: 'intro a b equal\nexact equal.symm',
-      source: tx('TheoremOS 入门模板', 'TheoremOS starter template'),
-    });
   return (
     <section class="lesson-studio">
       <div class="lesson-intro">
@@ -465,11 +451,6 @@ function ProblemForm({ initial, language, handle, checker, call, refresh }: Stud
           {draft && <small>{draft.id}</small>}
         </h2>
         <div class="lesson-controls">
-          {!draft && !dirty && !preview && (
-            <button class="community-link" onClick={template}>
-              {tx('使用入门模板', 'Use starter template')}
-            </button>
-          )}
           <button class="button" onClick={() => setPreview(!preview)}>
             <Icon name={preview ? 'square-pen' : 'eye'} />
             {preview ? tx('返回编辑', 'Edit') : tx('预览题面', 'Preview')}

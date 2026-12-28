@@ -4,7 +4,7 @@ import { loadClassicPreparation, readClassicId } from '../apps/web/client/classi
 import { decodeTaskDraft, encodeTaskDraft, type TaskDraft } from '../apps/web/client/draft';
 import { DraftRecovery } from '../apps/web/client/draftRecovery';
 
-const source = 'import Mathlib\n\ntheorem original (n : ℕ) : n ^ 0 = 1 := by\n  sorry\n';
+const source = 'import Mathlib\n\ntheorem original (n : ℕ) : n ^ 3 % 6 = n % 6 := by\n  sorry\n';
 const sourceSha256 = createHash('sha256').update(source).digest('hex');
 const record = {
   id: 'original-one',

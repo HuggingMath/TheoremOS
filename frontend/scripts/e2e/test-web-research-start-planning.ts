@@ -148,7 +148,7 @@ try {
     const rates = await page.evaluate(async () => (await (await fetch('/api/research/workspace/rates')).json()).items);
     assert.deepEqual(rates, [{ providerId: 'fixture', model: 'planned-model', currency: 'USD', perMillion: 10 }]);
     phase = `formula-preview-${language}`;
-    const formula = String.raw`Prove $n^0=1$.\n\n$$\sum_{k=1}^{n} k=\frac{n(n+1)}{2}$$`.replaceAll('\\n', '\n');
+    const formula = String.raw`Prove $n^3\equiv n\pmod{6}$.\n\n$$n^5\equiv n\pmod{30}$$`.replaceAll('\\n', '\n');
     await page.locator('#formalize-original').fill(formula);
     const writeCount = writes.length;
     await page.locator('[data-input-view=preview]').click();
@@ -177,7 +177,7 @@ try {
     await cost.locator('[data-start-rate-value]').fill('');
     await cost.locator('[data-cost-unavailable]').waitFor();
     phase = `lean-planning-${language}`;
-    await page.goto(`${origin}/?entry=lean&template=polynomial&environment=mathlib&lang=${language}`);
+    await page.goto(`${origin}/?entry=lean&template=cauchy-schwarz&environment=mathlib&lang=${language}`);
     await page.locator('#research-run-cost [data-start-cost]').waitFor();
     const leanCost = page.locator('#research-run-cost');
     await leanCost.locator('[data-start-rate] > summary').click();

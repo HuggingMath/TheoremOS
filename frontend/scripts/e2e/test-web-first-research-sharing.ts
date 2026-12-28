@@ -226,7 +226,7 @@ try {
             ? /自动开始证明/u
             : /automatically/u,
       );
-      await page.locator('#formalize-original').fill('Prove $n^0=1$ for every natural number $n$.');
+      await page.locator('#formalize-original').fill('Prove $n^3\\equiv n\\pmod{6}$ for every natural number $n$.');
       assert.equal(await page.locator('#formalize-start').isEnabled(), true, 'Model-list checks are optional');
       assert.match(
         (await page.locator('#formalize-start').getAttribute('aria-label')) ?? '',

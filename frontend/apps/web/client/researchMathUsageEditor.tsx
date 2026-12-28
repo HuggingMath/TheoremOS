@@ -92,7 +92,6 @@ export function MathUsageEditor({
             rows={3}
             required
             maxLength={4000}
-            placeholder="∀ m n : Nat, m + n = n + m"
           />
           <Field
             label={tx('示例 Lean 证明体', 'Example Lean proof body')}
@@ -103,7 +102,6 @@ export function MathUsageEditor({
             rows={5}
             required
             maxLength={12000}
-            placeholder={'by\n  intro n\n  exact Shared.zero n'}
           />
           <Field
             label={tx('示例的参数与前提', 'Example arguments and premises')}

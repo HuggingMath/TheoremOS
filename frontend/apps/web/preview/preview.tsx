@@ -1,3 +1,4 @@
+import { failedCandidate, repairedCandidate, replayTask } from '../../../scripts/mathematics/proofReplay';
 import { render, type ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { locale, localeStorageKey, t } from '../i18n';
@@ -53,7 +54,6 @@ function Specimen(props: { id: string; title: string; note: string; children: Co
 }
 
 const at = '2026-10-26T09:41:07.000Z';
-const lean = (body: string) => `theorem add_comm' (a b : Nat) : a + b = b + a := by\n${body}`;
 const card = (
   id: string,
   kind: string,
@@ -79,9 +79,9 @@ const card = (
   tokens: share === undefined ? undefined : { label: share > 0.5 ? '182K' : '41K', share, detail: '' },
 });
 const cards = [
-  card('T1', 'lemma', 'integrated', 'checked', 'Prove succ a + b = succ (a + b) by induction on b.', 'prover-1', false, 0.22),
-  card('T2', 'lemma', 'running', 'none', 'Show a + succ b = succ (a + b) from the recursor.', 'prover-2', true, 1),
-  card('G', 'goal', 'pending', 'none', "Assemble add_comm' from T1 and T2.", 'lead'),
+  card('T1', 'lemma', 'integrated', 'checked', 'Use a diagonal predicate to rule out surjections.', 'prover-1', false, 0.22),
+  card('T2', 'lemma', 'running', 'none', 'Recover each predicate from its image under the assumed injection.', 'prover-2', true, 1),
+  card('G', 'goal', 'pending', 'none', 'Rule out an injection from the power set into the original type.', 'lead'),
 ];
 const graphEdges = [
   { from: 'T1', to: 'G', kind: 'and' as const },
@@ -95,7 +95,7 @@ const tabs = [
   ['events', t('活动')],
 ] as const;
 const header = (sample: boolean, active: boolean): RunHeaderProps => ({
-  title: "add_comm'",
+  title: 'no_injection',
   id: 'run-7c1d0e2a',
   updated: at,
   error: '',
@@ -125,11 +125,9 @@ const facts = [
 ];
 const config = [
   { label: t('Agent 数量'), value: '3', mono: false },
-  { label: t('Lean 版本'), value: '4.19.0', mono: true },
+  { label: t('Lean 版本'), value: '4.37.1', mono: true },
 ];
-const proofText = lean(
-  '  induction b with\n  | zero => simp\n  | succ n ih =>\n    -- T2 closes the step\n    rw [Nat.add_succ, ih, Nat.succ_add]',
-);
+const proofText = repairedCandidate;
 /** The result tab of an accepted run, a live run with a candidate and a run stopped by its provider. */
 const result = (kind: 'passed' | 'live' | 'failed'): ResultPanelProps => ({
   verdict:
@@ -184,7 +182,7 @@ const result = (kind: 'passed' | 'live' | 'failed'): ResultPanelProps => ({
                 label: t('独立验收'),
                 status: t('通过'),
                 tone: 'passed',
-                targets: [{ name: "add_comm'", status: t('通过'), tone: 'passed', sorryCount: 0, diagnostics: [] }],
+                targets: [{ name: 'no_injection', status: t('通过'), tone: 'passed', sorryCount: 0, diagnostics: [] }],
                 omittedTargets: 0,
               },
             ],
@@ -193,7 +191,7 @@ const result = (kind: 'passed' | 'live' | 'failed'): ResultPanelProps => ({
       : kind === 'live'
         ? { kind: 'empty', active: true }
         : { kind: 'error', error: '401 Unauthorized' },
-  task: "Prove add_comm' for natural numbers without using Nat.add_comm.",
+  task: replayTask,
   facts,
   config,
 });
@@ -205,7 +203,7 @@ function drawResult(kind: 'passed' | 'live' | 'failed') {
       planned: kind === 'failed' ? 0 : 2,
       graph: 'elsewhere',
       time: () => '09:34',
-      tasks: new Map([['T2', 'add_succ']]),
+      tasks: new Map([['T2', 'recover_predicate']]),
       routes:
         kind === 'failed'
           ? []
@@ -231,8 +229,8 @@ function drawResult(kind: 'passed' | 'live' | 'failed') {
   };
 }
 
-const before = lean('  induction b with\n  | zero => simp\n  | succ n ih => sorry'),
-  after = lean('  induction b with\n  | zero => simp\n  | succ n ih => omega');
+const before = failedCandidate,
+  after = repairedCandidate;
 const comparison = compareSources(before, after);
 const layout = layoutTaskGraph(
   cards.map(item => item.id),
@@ -312,14 +310,14 @@ function drawCollaboration(root: HTMLElement) {
       proof: 'none',
       historical: false,
       objective:
-        'Show a + succ b = succ (a + b) from the recursor, then rewrite with the induction hypothesis so the goal closes without Nat.add_comm.',
+        'Build a left inverse by taking the union of predicates in each fiber. Show that every predicate occurs in its range.',
       facts: [
         { name: 'Owner', value: 'prover-2' },
         { name: 'Commit', value: '3f2a91c' },
       ],
-      type: '∀ (a b : Nat), a + Nat.succ b = Nat.succ (a + b)',
+      type: '∀ p : α → Prop, f (g p) = p',
       details: [
-        { title: t('前提'), value: ['Nat.rec', 'T1'], id: 'premises-T2' },
+        { title: t('前提'), value: ['congrFun', 'propext'], id: 'premises-T2' },
         { title: t('检查反馈'), value: { status: 'pending' }, id: 'feedback-T2' },
       ],
       artifacts: [
@@ -525,8 +523,8 @@ function Preview() {
               draw={root =>
                 renderConversation(root, {
                   firstRun: true,
-                  sample: { title: 'Commutativity of Nat addition' },
-                  templates: [{ id: 'add', name: "add_comm'", environment: 'Lean 4.19' }],
+                  sample: { title: 'Cantor’s theorem' },
+                  templates: [{ id: 'cantor', name: 'Cantor’s theorem', environment: 'Mathlib' }],
                 })
               }
             />
@@ -535,7 +533,7 @@ function Preview() {
               draw={root =>
                 renderConversation(root, {
                   firstRun: false,
-                  templates: [{ id: 'add', name: "add_comm'", environment: 'Lean 4.19' }],
+                  templates: [{ id: 'cantor', name: 'Cantor’s theorem', environment: 'Mathlib' }],
                 })
               }
             />
@@ -549,7 +547,7 @@ function Preview() {
                 renderRunMonitor(root, [
                   {
                     id: 'a',
-                    title: "add_comm'",
+                    title: 'no_injection',
                     description: t('构造证明'),
                     tone: 'running',
                     symbol: 'refresh-cw',
@@ -560,7 +558,7 @@ function Preview() {
                   },
                   {
                     id: 'b',
-                    title: "mul_comm'",
+                    title: 'no_surjection',
                     description: t('完整原题通过'),
                     tone: 'passed',
                     symbol: 'circle-check',

@@ -46,7 +46,7 @@ const searched = (queries: [string, number, string[]][]) =>
     })),
   });
 const source = (first: string, second: string) =>
-  `namespace Tutorial\n\ntheorem pow_zero (n : Nat) : n ^ 0 = 1 := by ${first}\n\ntheorem one_pow (n : Nat) : 1 ^ n = 1 := by ${second}\n\nend Tutorial\n`;
+  `namespace Tutorial\n\ntheorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by ${first}\n\ntheorem fifth_mod_thirty (n : Nat) : n ^ 5 % 30 = n % 30 := by ${second}\n\nend Tutorial\n`;
 const update = (file: string, diff: string) => ({ path: file, kind: { type: 'update', move_path: null }, diff });
 type Raw = {
   at: number;
@@ -115,14 +115,14 @@ export function withAgentActions(
     id: 'r1',
     type: 'reasoning',
     summary: [
-      '**两个目标互不依赖**\n\n`pow_zero` 按定义成立；`one_pow` 需要归纳或标准库引理。先交给 Engineer 证第一个，第二个等人确认路线。',
+      '**两个目标互不依赖**\n\n`cube_mod_six` 需要检查六种余数，`fifth_mod_thirty` 需要检查三十种。先交给 Engineer 证第一个，第二个等人确认路线。',
     ],
     content: [],
   });
   add('solver', 1, lead + 30, {
     id: 'p1',
     type: 'plan',
-    text: '1. Engineer 证明 pow_zero（rfl）\n2. one_pow 暂停，等计划修改',
+    text: '1. Engineer 证明 cube_mod_six（枚举余数）\n2. fifth_mod_thirty 暂停，等计划修改',
   });
   add('solver', 1, lead + 90, {
     id: 'e1',
@@ -135,12 +135,12 @@ export function withAgentActions(
     text: '计划已写入 RESEARCH.md：goal_1 先做，goal_2 暂停。',
   });
 
-  // The Engineer on pow_zero: reads, searches, tries rfl for both, Lean rejects one_pow, the guidance narrows it to pow_zero.
+  // The Engineer on cube_mod_six: reads, searches, checks residues for the first and tries rfl for the second, Lean rejects fifth_mod_thirty, the guidance narrows it to cube_mod_six.
   const engineer = turn('engineer', 1);
   add('engineer', 1, engineer + 20, {
     id: 'r1',
     type: 'reasoning',
-    summary: ['**先看原题**\n\n两个定理都是 `sorry`。`n ^ 0` 按 `Nat.pow` 的定义归约到 `1`。'],
+    summary: ['**先看原题**\n\n两个定理都是 `sorry`。对 `n` 模六的所有余数逐一验证立方同余。'],
     content: [],
   });
   exec('engineer', 1, engineer + 40, engineer + 58, {
@@ -153,11 +153,11 @@ export function withAgentActions(
   });
   exec('engineer', 1, engineer + 80, engineer + 390, {
     id: 'c2',
-    command: `${math} search-lean --query 'Nat.pow_zero' --query 'n ^ 0 = 1'`,
+    command: `${math} search-lean --query 'Nat.pow_mod' --query 'n ^ 3 % 6 = n % 6'`,
     cwd: worktree('engineer'),
     aggregatedOutput: searched([
-      ['Nat.pow_zero', 3, ['Nat.pow_zero', 'Nat.pow_zero_iff', 'AddMonoid.pow_zero']],
-      ['n ^ 0 = 1', 2, ['Nat.pow_zero', 'pow_zero']],
+      ['Nat.pow_mod', 3, ['Nat.pow_mod', 'Nat.mul_mod', 'Nat.add_mod']],
+      ['n ^ 3 % 6 = n % 6', 2, ['Nat.pow_mod', 'cube_mod_six']],
     ]),
     exitCode: 0,
   });
@@ -167,7 +167,7 @@ export function withAgentActions(
     changes: [
       update(
         submission('engineer'),
-        '@@ -2,5 +2,5 @@\n \n-theorem pow_zero (n : Nat) : n ^ 0 = 1 := by sorry\n+theorem pow_zero (n : Nat) : n ^ 0 = 1 := by rfl\n \n-theorem one_pow (n : Nat) : 1 ^ n = 1 := by sorry\n+theorem one_pow (n : Nat) : 1 ^ n = 1 := by rfl\n \n',
+        '@@ -2,5 +2,5 @@\n \n-theorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by sorry\n+theorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by rw [Nat.pow_mod]; exact (show ∀ r : Fin 6, r.val ^ 3 % 6 = r.val by decide) ⟨n % 6, Nat.mod_lt _ (by decide)⟩\n \n-theorem fifth_mod_thirty (n : Nat) : n ^ 5 % 30 = n % 30 := by sorry\n+theorem fifth_mod_thirty (n : Nat) : n ^ 5 % 30 = n % 30 := by rfl\n \n',
       ),
     ],
   });
@@ -181,7 +181,7 @@ export function withAgentActions(
         line: 5,
         column: 45,
         message:
-          'The rfl tactic failed. Possible reasons:\n- The goal is not a reflexive relation (neither `=` nor a relation with a @[refl] lemma).\n- The arguments of the relation are not equal.\nn : Nat\n⊢ 1 ^ n = 1',
+          'The rfl tactic failed. Possible reasons:\n- The goal is not a reflexive relation (neither `=` nor a relation with a @[refl] lemma).\n- The arguments of the relation are not equal.\nn : Nat\n⊢ n ^ 5 % 30 = n % 30',
       },
     ]),
     exitCode: 1,
@@ -190,7 +190,7 @@ export function withAgentActions(
     id: 'r2',
     type: 'reasoning',
     summary: [
-      '**按指导只改 pow_zero**\n\n`1 ^ n` 对指数递归，`rfl` 算不下去。把 one_pow 恢复成 `sorry`，留给它自己的任务。',
+      '**按指导只改 cube_mod_six**\n\n`n ^ 5 % 30` 需要先化简底数，`rfl` 无法直接完成。把 fifth_mod_thirty 恢复成 `sorry`，留给它自己的任务。',
     ],
     content: [],
   });
@@ -200,7 +200,7 @@ export function withAgentActions(
     changes: [
       update(
         submission('engineer'),
-        '@@ -4,3 +4,3 @@\n \n-theorem one_pow (n : Nat) : 1 ^ n = 1 := by rfl\n+theorem one_pow (n : Nat) : 1 ^ n = 1 := by sorry\n \n',
+        '@@ -4,3 +4,3 @@\n \n-theorem fifth_mod_thirty (n : Nat) : n ^ 5 % 30 = n % 30 := by rfl\n+theorem fifth_mod_thirty (n : Nat) : n ^ 5 % 30 = n % 30 := by sorry\n \n',
       ),
     ],
   });
@@ -216,22 +216,22 @@ export function withAgentActions(
   add('engineer', 1, guidance + 1_220, {
     id: 'm1',
     type: 'agentMessage',
-    text: 'pow_zero 已用 `rfl` 证明，Lean 没有报错；one_pow 保持 `sorry`，按计划留给 goal_2。',
+    text: 'cube_mod_six 已通过枚举余数证明，Lean 没有报错；fifth_mod_thirty 保持 `sorry`，按计划留给 goal_2。',
   });
 
-  // The Engineer on one_pow: one search, the recorded edit, one passing check.
+  // The Engineer on fifth_mod_thirty: one search, the recorded edit, one passing check.
   const second = turn('engineer', 2);
   add('engineer', 2, second + 5, {
     id: 'r1',
     type: 'reasoning',
-    summary: ['**直接用标准库**\n\n`Nat.one_pow` 正好是这个命题。'],
+    summary: ['**确定余数范围**\n\n用 `Nat.mod_lt` 把余数限制在三十以内。'],
     content: [],
   });
   exec('engineer', 2, second + 10, second + 160, {
     id: 'c1',
-    command: `${math} search-lean --query 'Nat.one_pow'`,
+    command: `${math} search-lean --query 'Nat.mod_lt'`,
     cwd: worktree('engineer'),
-    aggregatedOutput: searched([['Nat.one_pow', 1, ['Nat.one_pow']]]),
+    aggregatedOutput: searched([['Nat.mod_lt', 1, ['Nat.mod_lt']]]),
     exitCode: 0,
   });
   add('engineer', 2, second + 180, {
@@ -274,7 +274,10 @@ export function withAgentActions(
     command: 'cat generated/problem/Submission.lean',
     cwd: worktree('researcher-1'),
     commandActions: [{ type: 'read', command: 'cat', name: 'Submission.lean', path: submission('researcher-1') }],
-    aggregatedOutput: source('rfl', 'exact Nat.one_pow n'),
+    aggregatedOutput: source(
+      'rw [Nat.pow_mod]; exact (show ∀ r : Fin 6, r.val ^ 3 % 6 = r.val by decide) ⟨n % 6, Nat.mod_lt _ (by decide)⟩',
+      'rw [Nat.pow_mod]; exact (show ∀ r : Fin 30, r.val ^ 5 % 30 = r.val by decide) ⟨n % 30, Nat.mod_lt _ (by decide)⟩',
+    ),
     exitCode: 0,
   });
   exec('researcher-1', 1, review + 60, review + 67, {

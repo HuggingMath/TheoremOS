@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { leanMarks, leanMessages, sameLeanFile } from '../apps/web/client/leanMessages';
 
 const rfl =
-  'Submission.lean:4:44: error: The rfl tactic failed. Possible reasons:\n- The goal is not a reflexive relation.\nn : Nat\n⊢ 1 ^ n = 1';
+  'Submission.lean:4:44: error: The rfl tactic failed. Possible reasons:\n- The goal is not a reflexive relation.\nn : Nat\n⊢ n ^ 5 % 30 = n % 30';
 
 describe("Lean messages in a check's output", () => {
   it('reads each message with its location, its later lines and where the location stands in the output', () => {
@@ -16,7 +16,7 @@ describe("Lean messages in a check's output", () => {
       ['Submission.lean', 12, 31, 'warning'],
     ]);
     expect(messages[0]!.text).toBe(
-      'The rfl tactic failed. Possible reasons:\n- The goal is not a reflexive relation.\nn : Nat\n⊢ 1 ^ n = 1',
+      'The rfl tactic failed. Possible reasons:\n- The goal is not a reflexive relation.\nn : Nat\n⊢ n ^ 5 % 30 = n % 30',
     );
     expect(messages[1]!.text).toBe('Unknown identifier `foo`');
     expect(messages[2]!.text).toBe(

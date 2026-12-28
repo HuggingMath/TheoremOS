@@ -77,16 +77,16 @@ const runner: WebRunner = {
         message: 'Library tool fixture',
         details: { workerId: 'solver', turn: 1 },
       });
-      const declaration = libraryEntry('Tutorial.one_pow'),
-        installed = libraryEntry('Tutorial.pow_zero', 'installed-frozen');
+      const declaration = libraryEntry('Tutorial.fifth_mod_thirty'),
+        installed = libraryEntry('Tutorial.cube_mod_six', 'installed-frozen');
       const results: [string, object][] = [
         [
           'search',
           {
             schema: 'theorem-os.library-search.v1',
             library: libraryIdentity,
-            query: 'one_pow',
-            goal: '1 ^ n = 1',
+            query: 'fifth_mod_thirty',
+            goal: 'n ^ 5 % 30 = n % 30',
             hits: [declaration, installed],
             namedReferences: [declaration],
           },
@@ -350,15 +350,15 @@ try {
   );
   assert.match(
     await failed.locator('.route-lean li[data-severity="error"] pre').innerText(),
-    /The rfl tactic failed[\s\S]*⊢ 1 \^ n = 1/u,
+    /The rfl tactic failed[\s\S]*⊢ n \^ 5 % 30 = n % 30/u,
   );
   const found = await openRow(page, 'engineer', /检索 Mathlib/u);
   assert.deepEqual(await found.locator('.route-found-names code').allInnerTexts(), [
-    'Nat.pow_zero',
-    'Nat.pow_zero_iff',
-    'AddMonoid.pow_zero',
-    'Nat.pow_zero',
-    'pow_zero',
+    'Nat.pow_mod',
+    'Nat.mul_mod',
+    'Nat.add_mod',
+    'Nat.pow_mod',
+    'cube_mod_six',
   ]);
   await shot(page, '1440-lean-filter.png', '#route-inspector-engineer');
   mark('the Lean chip keeps the checks and searches; a failed check shows its error and place, a search its names');
@@ -372,8 +372,8 @@ try {
     .locator('.route-diff-line')
     .evaluateAll(items => items.map(item => `${item.getAttribute('data-line')}:${item.textContent!.trimEnd()}`));
   assert.ok(
-    lines.includes('del:theorem pow_zero (n : Nat) : n ^ 0 = 1 := by sorry') &&
-      lines.includes('add:theorem one_pow (n : Nat) : 1 ^ n = 1 := by rfl'),
+    lines.includes('del:theorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by sorry') &&
+      lines.includes('add:theorem fifth_mod_thirty (n : Nat) : n ^ 5 % 30 = n % 30 := by rfl'),
     lines.join('\n'),
   );
   await inspector(page, 'engineer').locator('.route-filter', { hasText: '全部' }).first().click();
@@ -491,7 +491,7 @@ try {
   await page.locator('.result-agent-actions>summary').click();
   await lane(page, 'engineer').locator('.agent-route-count').first().waitFor();
   const current = lane(page, 'engineer').locator('.agent-route-step[data-current] [data-route-step]');
-  assert.match(await current.innerText(), /接任务 one_pow/u);
+  assert.match(await current.innerText(), /接任务 fifth_mod_thirty/u);
   await current.click();
   const follow = inspector(page, 'engineer').getByRole('button', { name: '跟随最新' });
   assert.equal(await follow.getAttribute('aria-pressed'), 'true', "opening a live lane's newest step follows it");
@@ -598,7 +598,7 @@ try {
     libraryIdentity.revision,
   ]);
   assert.ok((await search.innerText()).includes(libraryIdentity.catalogDigest));
-  assert.match(await search.innerText(), /Tutorial.one_pow\s+未装入[\s\S]*Tutorial.pow_zero\s+已冻结装入/u);
+  assert.match(await search.innerText(), /Tutorial.fifth_mod_thirty\s+未装入[\s\S]*Tutorial.cube_mod_six\s+已冻结装入/u);
   assert.match(await libraryCards.nth(1).innerText(), /源码偏移 0；下一页从 2048 开始。/u);
   assert.match(await libraryCards.nth(2).innerText(), /源码偏移 2048；已到文件末尾。/u);
   assert.match(await libraryCards.nth(3).innerText(), /请求已排队，等待校验并在后续轮次装入。/u);

@@ -320,7 +320,7 @@ try {
     await page.locator('#formalize-original').waitFor();
     await enterLean(page);
     assert.equal(await panel(page).count(), 0);
-    const leanSource = 'theorem lifecycle_target (n : Nat) : n ^ 0 = 1 := by\n  sorry\n';
+    const leanSource = 'theorem lifecycle_target (n : Nat) : n ^ 3 % 6 = n % 6 := by\n  sorry\n';
     await page.locator('#source').fill(leanSource);
     await page.locator('#task').fill('Initial Lean instructions');
     await page.locator('#composer-settings').click();

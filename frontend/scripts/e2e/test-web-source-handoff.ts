@@ -693,7 +693,7 @@ try {
       await closeFind(page);
       await showChat(page);
       await page.locator('#environment').selectOption('mathlib');
-      await page.locator('#template').selectOption('logic');
+      await page.locator('#template').selectOption('schur-cubic');
       const template = await page.locator('#source').inputValue();
       assert.notEqual(template, longSource);
       await showDraft(page);

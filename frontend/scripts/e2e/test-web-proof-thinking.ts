@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 // Full built application with synthetic proof API replay. No model or Lean is invoked, and every timeout is disabled.
+import { cubeTactic, fifthTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -47,16 +48,16 @@ const header = `import Mathlib
 -- Synthetic proof UI fixture only; all source, research, review and verification records are replayed.
 -- No model, tool or Lean process runs. This replay supplies no mathematical verification evidence.
 `;
-const statement = `${header}theorem ui_fixture_power_identity (n : Nat) : n ^ 0 = 1 ∧ 1 ^ n = 1 := by
+const statement = `${header}theorem ui_fixture_residue_congruences (n : Nat) : n ^ 3 % 6 = n % 6 ∧ n ^ 5 % 30 = n % 30 := by
   sorry
 `;
-const failedSource = `${header}theorem ui_fixture_power_identity (n : Nat) : n ^ 0 = 1 ∧ 1 ^ n = 1 := by
-  exact Nat.pow_zero n
+const failedSource = `${header}theorem ui_fixture_residue_congruences (n : Nat) : n ^ 3 % 6 = n % 6 ∧ n ^ 5 % 30 = n % 30 := by
+  ${cubeTactic}
 `;
-const correctedSource = `${header}theorem ui_fixture_power_identity (n : Nat) : n ^ 0 = 1 ∧ 1 ^ n = 1 := by
+const correctedSource = `${header}theorem ui_fixture_residue_congruences (n : Nat) : n ^ 3 % 6 = n % 6 ∧ n ^ 5 % 30 = n % 30 := by
   constructor
-  · exact Nat.pow_zero n
-  · exact Nat.one_pow n
+  · ${cubeTactic}
+  · ${fifthTactic}
 `;
 const hiddenReasoning = 'UI_FIXTURE_PROOF_RAW_REASONING_MUST_NOT_APPEAR';
 const finalPayload = 'UI_FIXTURE_PROOF_FINAL_PROTOCOL_JSON_MUST_NOT_APPEAR';
@@ -67,23 +68,24 @@ const checkOutput = 'Synthetic check output only: no command was executed.\nUI_F
 const text = {
   zh: {
     title: '证明过程 UI 回放 · 无真实模型或 Lean',
-    original: 'UI 测试题：证明每个自然数 n 都满足 n ^ 0 = 1 且 1 ^ n = 1。本次只回放合成记录，不运行模型或 Lean。',
-    first: '**整理证明目标**\n原题的结论包含两个等式，先核对两个幂等式所用的引理。',
+    original:
+      'UI 测试题：证明每个自然数 n 都满足 n ^ 3 % 6 = n % 6 且 n ^ 5 % 30 = n % 30。本次只回放合成记录，不运行模型或 Lean。',
+    first: '**整理证明目标**\n原题的结论包含两个等式，先核对两个同余式所用的引理。',
     expanded:
-      '**整理证明目标**\n原题的结论包含两个等式，先核对两个幂等式所用的引理。分别证明左右两个分支，再用合取构造器合并。',
-    plan: '先检索幂恒等式，分别证明左、右分支，最后合并并提交独立检查。',
-    research: '检索 Nat.pow_zero 与 Nat.one_pow，检查参数顺序及返回的等式方向。',
-    left: '证明 n ^ 0 = 1，并保存可供主目标复用的引理。',
-    right: '证明 1 ^ n = 1，并保存可供主目标复用的引理。',
+      '**整理证明目标**\n原题的结论包含两个等式，先核对两个同余式所用的引理。分别证明左右两个分支，再用合取构造器合并。',
+    plan: '先检索同余式，分别证明左、右分支，最后合并并提交独立检查。',
+    research: '检索 Nat.pow_mod 与 Nat.mod_lt，检查参数顺序及返回的等式方向。',
+    left: '证明 n ^ 3 % 6 = n % 6，并保存可供主目标复用的引理。',
+    right: '证明 n ^ 5 % 30 = n % 30，并保存可供主目标复用的引理。',
     goal: '把两个分支合并成原题要求的合取结论。',
-    finding: '找到 Nat.pow_zero 与 Nat.one_pow；它们分别覆盖零次幂与底数为一的幂，无须新增假设。',
-    researcherSummary: '**检索并核对引理**\n已找到两个幂运算引理，正在核对它们与子目标的类型是否一致。',
-    engineerSummary: '**分别构造两个分支**\n先完成 n ^ 0 = 1，再完成 1 ^ n = 1，随后组合为合取。',
+    finding: '用 Nat.pow_mod 化简底数，用 Nat.mod_lt 确定余数范围，再枚举余数。',
+    researcherSummary: '**检索并核对引理**\n已找到两个同余引理，正在核对它们与子目标的类型是否一致。',
+    engineerSummary: '**分别构造两个分支**\n先完成 n ^ 3 % 6 = n % 6，再完成 n ^ 5 % 30 = n % 30，随后组合为合取。',
     commentary: '已完成引理检索。接下来保存第一个合成候选，并回放 Lean 检查结果。',
     revision:
       '**根据类型错误修正**\n第一次候选只证明了左侧等式；完整目标是合取，需要先使用 constructor，再分别提供两个证明。',
-    leftDone: '零次幂引理已完成并纳入合成候选。',
-    rightDone: '底数为一的幂引理已完成并纳入合成候选。',
+    leftDone: '立方模六引理已完成并纳入合成候选。',
+    rightDone: '五次幂模三十引理已完成并纳入合成候选。',
     reviewerSummary: '**核对完整结论**\n两个分支都使用原来的自然数参数，合取顺序与原题一致。',
     review: '合成审阅记录：参数 n 未改变，两个等式均保留，未新增假设；建议把完整候选交给独立验收。',
     blueprint: '对合取分别构造左右两个证明，再保持原始参数 n 合并。UI_FIXTURE_PROOF_BLUEPRINT',
@@ -93,27 +95,25 @@ const text = {
   en: {
     title: 'Proof process UI replay · no model or Lean',
     original:
-      'UI fixture: prove n ^ 0 = 1 and 1 ^ n = 1 for every natural number n. Only synthetic records are replayed; no model or Lean runs.',
-    first:
-      '**Organize the proof goal**\nThe conclusion contains two equalities. Check the lemmas for each power identity.',
+      'UI fixture: prove n ^ 3 % 6 = n % 6 and n ^ 5 % 30 = n % 30 for every natural number n. Only synthetic records are replayed; no model or Lean runs.',
+    first: '**Organize the proof goal**\nThe conclusion contains two equalities. Check the lemmas for each congruence.',
     expanded:
-      '**Organize the proof goal**\nThe conclusion contains two equalities. Check the lemmas for each power identity. Prove each branch and combine them with the conjunction constructor.',
-    plan: 'Find the power identities, prove each branch, combine them and submit the whole candidate for an independent check.',
-    research: 'Look up Nat.pow_zero and Nat.one_pow, checking their parameter order and equality direction.',
-    left: 'Prove n ^ 0 = 1 and save the lemma for the main goal.',
-    right: 'Prove 1 ^ n = 1 and save the lemma for the main goal.',
+      '**Organize the proof goal**\nThe conclusion contains two equalities. Check the lemmas for each congruence. Prove each branch and combine them with the conjunction constructor.',
+    plan: 'Find the congruences, prove each branch, combine them and submit the whole candidate for an independent check.',
+    research: 'Look up Nat.pow_mod and Nat.mod_lt, checking their parameter order and equality direction.',
+    left: 'Prove n ^ 3 % 6 = n % 6 and save the lemma for the main goal.',
+    right: 'Prove n ^ 5 % 30 = n % 30 and save the lemma for the main goal.',
     goal: 'Combine both branches into the conjunction required by the original goal.',
-    finding:
-      'Found Nat.pow_zero and Nat.one_pow. They cover the zero exponent and the unit base, with no extra assumptions.',
+    finding: 'Use Nat.pow_mod to reduce each base and Nat.mod_lt to bound the residues before enumeration.',
     researcherSummary:
-      '**Find and check the lemmas**\nBoth power lemmas were found. Their types are being compared with the subgoals.',
+      '**Find and check the lemmas**\nBoth modular arithmetic lemmas were found. Their types are being compared with the subgoals.',
     engineerSummary:
-      '**Construct both branches**\nProve n ^ 0 = 1 first, then 1 ^ n = 1, and combine them into a conjunction.',
+      '**Construct both branches**\nProve n ^ 3 % 6 = n % 6 first, then n ^ 5 % 30 = n % 30, and combine them into a conjunction.',
     commentary: 'The lemma search is complete. Save the first synthetic candidate and replay its Lean check.',
     revision:
       '**Revise using the type error**\nThe first candidate proves only the left equality. The whole goal is a conjunction: use constructor first, then supply both proofs.',
-    leftDone: 'The zero-exponent lemma is complete and included in the synthetic candidate.',
-    rightDone: 'The unit-base lemma is complete and included in the synthetic candidate.',
+    leftDone: 'The cube-mod-six lemma is complete and included in the synthetic candidate.',
+    rightDone: 'The fifth-mod-thirty lemma is complete and included in the synthetic candidate.',
     reviewerSummary:
       '**Check the full conclusion**\nBoth branches use the original natural-number parameter and keep the conjunction in the requested order.',
     review:
@@ -204,7 +204,7 @@ function observation(run: WebRun): WebObservation {
         statement: run.task,
         formalStatement: statement,
         assumptions: [],
-        targets: [{ proofPath: 'Submission.lean', theoremName: 'ui_fixture_power_identity' }],
+        targets: [{ proofPath: 'Submission.lean', theoremName: 'ui_fixture_residue_congruences' }],
       },
       configuration: {
         model,
@@ -477,21 +477,21 @@ try {
         ownerId: 'researcher',
       },
       {
-        id: 'zero-exponent',
+        id: 'cube-mod-six',
         kind: 'lemma',
         objective: copy.left,
         dependsOn: ['research'],
         revision: 1,
         ownerId: 'engineer',
-        theoremName: 'ui_fixture_zero_exponent',
+        theoremName: 'ui_fixture_cube',
         proofPath: 'Submission.lean',
-        type: '(n : Nat) : n ^ 0 = 1',
+        type: '(n : Nat) : n ^ 3 % 6 = n % 6',
         premises: ['n : Nat'],
         informalStatement: copy.left,
         informalProof: copy.blueprint,
       },
       {
-        id: 'unit-base',
+        id: 'fifth-mod-thirty',
         kind: 'lemma',
         objective: copy.right,
         dependsOn: ['research'],
@@ -499,7 +499,7 @@ try {
         ownerId: 'engineer',
         theoremName: 'ui_fixture_unit_base',
         proofPath: 'Submission.lean',
-        type: '(n : Nat) : 1 ^ n = 1',
+        type: '(n : Nat) : n ^ 5 % 30 = n % 30',
         premises: ['n : Nat'],
         informalStatement: copy.right,
         informalProof: copy.blueprint,
@@ -508,12 +508,12 @@ try {
         id: 'goal',
         kind: 'goal',
         objective: copy.goal,
-        dependsOn: ['zero-exponent', 'unit-base'],
+        dependsOn: ['cube-mod-six', 'fifth-mod-thirty'],
         revision: 1,
         ownerId: 'engineer',
-        theoremName: 'ui_fixture_power_identity',
+        theoremName: 'ui_fixture_residue_congruences',
         proofPath: 'Submission.lean',
-        type: '(n : Nat) : n ^ 0 = 1 ∧ 1 ^ n = 1',
+        type: '(n : Nat) : n ^ 3 % 6 = n % 6 ∧ n ^ 5 % 30 = n % 30',
         premises: ['n : Nat'],
         informalStatement: copy.goal,
         informalProof: copy.blueprint,
@@ -1233,16 +1233,16 @@ try {
       run.observation!.plan = { schema: 'theorem-os.research-plan.v1', baseVersion: 'v1', tasks };
       run.observation!.inspection.planVersion = 'v1';
       run.observation!.inspection.tasks = tasks.map(inspected);
-      run.observation!.inspection.tasks.find(task => task.id === 'zero-exponent')!.status = 'running';
+      run.observation!.inspection.tasks.find(task => task.id === 'cube-mod-six')!.status = 'running';
       event('plan_updated', copy.plan, { workerId: 'lead', role: 'lead' });
       touch();
-      event('task_assigned', copy.left, { workerId: 'engineer', role: 'engineer', taskId: 'zero-exponent' });
+      event('task_assigned', copy.left, { workerId: 'engineer', role: 'engineer', taskId: 'cube-mod-six' });
       touch();
       summary('researcher', 'research-summary', copy.researcherSummary, true);
       for (const [index, command] of [
-        "theorem-os search-lean --query 'Nat.pow_zero'",
+        "theorem-os search-lean --query 'Nat.pow_mod'",
         'rg SyntheticProofFixture Mathlib',
-        "theorem-os search-lean --query 'Nat.one_pow'",
+        "theorem-os search-lean --query 'Nat.mod_lt'",
       ].entries()) {
         touch();
         action({
@@ -1302,9 +1302,9 @@ try {
         await thinking
           .locator('[data-thinking-work="plan"]')
           .evaluateAll(nodes => nodes.map(node => node.getAttribute('data-thinking-task')).sort()),
-        ['goal', 'research', 'unit-base'],
+        ['goal', 'research', 'fifth-mod-thirty'],
       );
-      const lemma = thinking.locator('[data-thinking-task="zero-exponent"]');
+      const lemma = thinking.locator('[data-thinking-task="cube-mod-six"]');
       assert.equal(await lemma.count(), 1);
       assert.equal(await lemma.getAttribute('data-thinking-work'), 'proof');
       assert.ok(
@@ -1334,7 +1334,7 @@ try {
         locale === 'zh' ? '3 项工具操作' : '3 tool actions',
       );
       assert.ok(
-        (await group.locator('.thinking-group-latest').innerText()).includes('Nat.one_pow'),
+        (await group.locator('.thinking-group-latest').innerText()).includes('Nat.mod_lt'),
         'The line names the latest action',
       );
       assert.equal(await group.locator(':scope > details').getAttribute('open'), null);
@@ -1635,10 +1635,10 @@ try {
     run.observation!.plan = { schema: 'theorem-os.research-plan.v1', baseVersion: 'v1', tasks };
     run.observation!.inspection.planVersion = 'v1';
     run.observation!.inspection.tasks = tasks.map(inspected);
-    run.observation!.inspection.tasks.find(task => task.id === 'zero-exponent')!.status = 'running';
+    run.observation!.inspection.tasks.find(task => task.id === 'cube-mod-six')!.status = 'running';
     event('plan_updated', copy.plan, { workerId: 'lead', role: 'lead' });
     event('task_assigned', copy.research, { workerId: 'researcher', role: 'researcher', taskId: 'research' });
-    event('task_assigned', copy.left, { workerId: 'engineer', role: 'engineer', taskId: 'zero-exponent' });
+    event('task_assigned', copy.left, { workerId: 'engineer', role: 'engineer', taskId: 'cube-mod-six' });
     summary('lead', 'public-summary', copy.expanded, true);
     summary('researcher', 'research-summary', copy.researcherSummary);
     summary('engineer', 'proof-summary', copy.engineerSummary);
@@ -1652,15 +1652,15 @@ try {
     });
     action({
       workerId: 'researcher',
-      itemId: 'find-power-lemmas',
+      itemId: 'find-residue-lemmas',
       kind: 'command',
       phase: 'completed',
       status: 'done',
-      command: "theorem-os search-lean --query 'Nat.pow_zero' --query 'Nat.one_pow'",
+      command: "theorem-os search-lean --query 'Nat.pow_mod' --query 'Nat.mod_lt'",
       output: 'Synthetic search output. UI_FIXTURE_PROOF_SEARCH_OUTPUT_TAIL',
       found: [
-        { query: 'Nat.pow_zero', total: 1, names: ['Nat.pow_zero'] },
-        { query: 'Nat.one_pow', total: 1, names: ['Nat.one_pow'] },
+        { query: 'Nat.pow_mod', total: 1, names: ['Nat.pow_mod'] },
+        { query: 'Nat.mod_lt', total: 1, names: ['Nat.mod_lt'] },
       ],
     });
     await contains(copy.researcherSummary.split('\n')[1]!);
@@ -1677,7 +1677,7 @@ try {
         await thinking.locator('[data-thinking-entry="prove:engineer:proof-summary"] .thinking-entry-meta').innerText()
       ).includes('Engineer'),
     );
-    const search = thinking.locator('[data-thinking-detail="prove:researcher:find-power-lemmas"]');
+    const search = thinking.locator('[data-thinking-detail="prove:researcher:find-residue-lemmas"]');
     await search.waitFor();
     assert.equal(await search.getAttribute('open'), '');
     assert.ok((await search.innerText()).includes('UI_FIXTURE_PROOF_SEARCH_OUTPUT_TAIL'));
@@ -1694,7 +1694,7 @@ try {
       assert.ok((await goalPlan.innerText()).includes(dependency), 'Dependencies use their saved objectives');
     assert.equal(
       await goalPlan.locator('.thinking-work-sections pre code').textContent(),
-      '(n : Nat) : n ^ 0 = 1 ∧ 1 ^ n = 1',
+      '(n : Nat) : n ^ 3 % 6 = n % 6 ∧ n ^ 5 % 30 = n % 30',
     );
     assert.equal(await goalPlan.locator('[data-thinking-detail]').getAttribute('open'), '');
     assert.equal(
@@ -1742,9 +1742,9 @@ try {
       0,
       'The saved Lean statement is fully displayed in the expanded work details',
     );
-    await expectCodeCopy(planCode, '(n : Nat) : n ^ 0 = 1 ∧ 1 ^ n = 1', 'saved plan statement');
+    await expectCodeCopy(planCode, '(n : Nat) : n ^ 3 % 6 = n % 6 ∧ n ^ 5 % 30 = n % 30', 'saved plan statement');
     const workTypography = await thinking
-      .locator('[data-thinking-work="proof"][data-thinking-task="zero-exponent"]')
+      .locator('[data-thinking-work="proof"][data-thinking-task="cube-mod-six"]')
       .evaluate(node => {
         const role = node.querySelector('.thinking-role')!,
           time = node.querySelector('.thinking-entry-meta time')!;
@@ -1888,7 +1888,7 @@ try {
       'n : Nat',
       copy.left,
       copy.right,
-      '(n : Nat) : n ^ 0 = 1 ∧ 1 ^ n = 1',
+      '(n : Nat) : n ^ 3 % 6 = n % 6 ∧ n ^ 5 % 30 = n % 30',
     ])
       assert.ok(workDraft.includes(value), `A work quote includes saved metadata and folded sections: ${value}`);
     assert.equal(
@@ -2260,7 +2260,7 @@ try {
       'Control+F in the log opens and focuses its search',
     );
     await findRecords('ui_fixture_proof_search_output_tail', 1);
-    const searchEntry = thinking.locator('[data-thinking-entry="prove:researcher:find-power-lemmas"]');
+    const searchEntry = thinking.locator('[data-thinking-entry="prove:researcher:find-residue-lemmas"]');
     assert.equal(await search.getAttribute('open'), null, 'Searching keeps globally collapsed tool details folded');
     assert.ok(
       (await searchEntry.locator('[data-thinking-match]').innerText()).includes('UI_FIXTURE_PROOF_SEARCH_OUTPUT_TAIL'),
@@ -2496,9 +2496,7 @@ try {
     );
     assert.equal(await search.getAttribute('open'), '', 'Viewing context opens the chosen tool');
     assert.ok((await search.innerText()).includes('UI_FIXTURE_PROOF_SEARCH_OUTPUT_TAIL'));
-    assert.ok(
-      (await search.innerText()).includes("theorem-os search-lean --query 'Nat.pow_zero' --query 'Nat.one_pow'"),
-    );
+    assert.ok((await search.innerText()).includes("theorem-os search-lean --query 'Nat.pow_mod' --query 'Nat.mod_lt'"));
     assert.equal(await search.locator('mark').count(), 0, 'Viewing context keeps command and output DOM intact');
     assert.equal(
       await thinking.locator('[data-thinking-detail][open]').count(),
@@ -2559,7 +2557,7 @@ try {
     assert.equal(await allFilter.getAttribute('aria-pressed'), 'true');
     assert.equal(
       await thinking.locator('[data-thinking-selected="true"]').getAttribute('data-thinking-entry'),
-      'prove:researcher:find-power-lemmas',
+      'prove:researcher:find-residue-lemmas',
     );
     assert.equal(await thinking.locator('[data-thinking-selected="true"]').getAttribute('aria-current'), 'true');
     assert.equal(await thinking.locator('.thinking-search-count').getAttribute('data-thinking-search-position'), '1');
@@ -2801,7 +2799,8 @@ try {
 
     await search.locator(':scope > summary').click();
     await page.waitForFunction(
-      () => !document.querySelector('[data-thinking-detail="prove:researcher:find-power-lemmas"]')?.hasAttribute('open'),
+      () =>
+        !document.querySelector('[data-thinking-detail="prove:researcher:find-residue-lemmas"]')?.hasAttribute('open'),
     );
     touch();
     summary('engineer', 'proof-summary', `${copy.engineerSummary}\n\nUI_FIXTURE_PROOF_SINGLE_DETAIL_STAYS_FOLDED`);
@@ -3111,7 +3110,7 @@ try {
         {
           path: 'Submission.lean',
           change: 'update',
-          diff: '@@ -4,2 +4,4 @@\n theorem ui_fixture_power_identity (n : Nat) : n ^ 0 = 1 ∧ 1 ^ n = 1 := by\n-  exact Nat.pow_zero n\n+  constructor\n+  · exact Nat.pow_zero n\n+  · exact Nat.one_pow n',
+          diff: `@@ -4,2 +4,4 @@\n theorem ui_fixture_residue_congruences (n : Nat) : n ^ 3 % 6 = n % 6 ∧ n ^ 5 % 30 = n % 30 := by\n-  ${cubeTactic}\n+  constructor\n+  · ${cubeTactic}\n+  · ${fifthTactic}`,
         },
       ],
     });
@@ -3152,19 +3151,19 @@ try {
     await capture('proof-revised-check', '[data-thinking-detail="check:p:engineer:proof-check-2"] > summary');
 
     touch();
-    for (const id of ['zero-exponent', 'unit-base']) {
+    for (const id of ['cube-mod-six', 'fifth-mod-thirty']) {
       const task = run.observation!.inspection.tasks.find(item => item.id === id)!;
       Object.assign(task, {
         status: 'integrated',
-        feedback: id === 'zero-exponent' ? copy.leftDone : copy.rightDone,
+        feedback: id === 'cube-mod-six' ? copy.leftDone : copy.rightDone,
         proof: { status: 'checked', commit: 'fixture-commit', sourceDigest: 'e'.repeat(64) },
       });
-      event('lemma_checked', id === 'zero-exponent' ? copy.leftDone : copy.rightDone, {
+      event('lemma_checked', id === 'cube-mod-six' ? copy.leftDone : copy.rightDone, {
         workerId: 'engineer',
         taskId: id,
         passed: true,
       });
-      event('task_integrated', id === 'zero-exponent' ? copy.leftDone : copy.rightDone, {
+      event('task_integrated', id === 'cube-mod-six' ? copy.leftDone : copy.rightDone, {
         workerId: 'engineer',
         taskId: id,
         passed: true,
@@ -3186,7 +3185,7 @@ try {
       version: taskVersion(tasks.find(task => task.id === 'goal')!),
       status: 'approved',
       intendedStatement: copy.goal,
-      leanStatement: '(n : Nat) : n ^ 0 = 1 ∧ 1 ^ n = 1',
+      leanStatement: '(n : Nat) : n ^ 3 % 6 = n % 6 ∧ n ^ 5 % 30 = n % 30',
       workerId: 'reviewer',
       summary: copy.review,
       premises: ['n : Nat'],
@@ -3199,8 +3198,8 @@ try {
       ).includes('Reviewer'),
     );
     for (const [id, objective, feedback] of [
-      ['zero-exponent', copy.left, copy.leftDone],
-      ['unit-base', copy.right, copy.rightDone],
+      ['cube-mod-six', copy.left, copy.leftDone],
+      ['fifth-mod-thirty', copy.right, copy.rightDone],
     ]) {
       const proofWork = thinking.locator(`[data-thinking-work="proof"][data-thinking-task="${id}"]`);
       await proofWork.waitFor();
@@ -3225,7 +3224,7 @@ try {
       'false',
       'Lemma completion and review do not replace independent acceptance',
     );
-    await capture('proof-lemmas-and-review', '[data-thinking-work="proof"][data-thinking-task="zero-exponent"]');
+    await capture('proof-lemmas-and-review', '[data-thinking-work="proof"][data-thinking-task="cube-mod-six"]');
 
     stage = 'proof-version-details';
     const candidateReview = thinking.locator('[data-thinking-work="review"]:not([data-thinking-task])');

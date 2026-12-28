@@ -1,3 +1,4 @@
+import { cubeTactic } from './helpers/residueFixture';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
@@ -14,7 +15,7 @@ const client = path.join(root, 'apps/web/client');
 const output = path.resolve(root, '../formalization-latency-20261108-artifacts/background-review-20261109');
 const original =
   'Let K be a field of characteristic zero. A polynomial is solvable by radicals if and only if its Galois group is solvable.';
-const statement = 'theorem criterion (n : Nat) : n ^ 0 = 1 := by\n  sorry\n';
+const statement = 'theorem criterion (n : Nat) : n ^ 3 % 6 = n % 6 := by\n  sorry\n';
 const at = '2026-11-09T04:00:00Z';
 const evidenceSha256 = 'a'.repeat(64),
   sourceSha256 = 'b'.repeat(64);
@@ -60,7 +61,7 @@ const background = (status: WebFormalizationBackgroundReview['status']): WebForm
               {
                 aspect: 'conclusions',
                 originalFragment: original,
-                leanFragment: 'n ^ 0 = 1',
+                leanFragment: 'n ^ 3 % 6 = n % 6',
                 explanation: 'A natural-number identity does not state the requested field-theoretic equivalence.',
               },
             ],
@@ -265,7 +266,7 @@ async function pageFixture(item: WebFormalization, locale: 'zh' | 'en' = 'zh', p
     events: [],
     result: proofRunning
       ? undefined
-      : { status: 'evaluated_passed', proof: statement.replace('sorry', 'simp'), report: {} },
+      : { status: 'evaluated_passed', proof: statement.replace('sorry', cubeTactic), report: {} },
   };
   let detailReads = 0;
   await page.route('**/api/**', async route => {

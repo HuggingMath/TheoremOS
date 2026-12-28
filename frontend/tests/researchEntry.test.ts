@@ -13,15 +13,7 @@ import { replayStatement } from '../scripts/mathematics/proofReplay';
 describe('public research entry continuity', () => {
   it('offers the recorded Cantor statement in the template picker and exposes the supported templates', () => {
     expect(templates.find(template => template.id === 'cantor')?.source).toBe(replayStatement);
-    expect(templates.map(template => template.id)).toEqual([
-      'cantor',
-      'sum-of-squares',
-      'cauchy-schwarz',
-      'primes-unbounded',
-      'schur-cubic',
-      'logic',
-      'polynomial',
-    ]);
+    expect(templates.map(template => template.id)).toEqual(['cantor', 'cauchy-schwarz', 'schur-cubic']);
   });
 
   it.each(['zh', 'en'])('resolves the %s homepage links to this deployment’s exact templates', language => {
@@ -68,14 +60,14 @@ describe('public research entry continuity', () => {
     expect(statement.mock.calls[0]![0]).not.toHaveProperty('text');
     expect(lean).not.toHaveBeenCalled();
     expect(
-      consumeResearchEntry('?entry=lean&template=polynomial&environment=mathlib&lang=zh', templates, {
+      consumeResearchEntry('?entry=lean&template=cauchy-schwarz&environment=mathlib&lang=zh', templates, {
         statement,
         lean,
       }),
     ).toBe(true);
     expect(lean).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        source: templates.find(item => item.id === 'polynomial')!.source,
+        source: templates.find(item => item.id === 'cauchy-schwarz')!.source,
         environment: 'mathlib',
       }),
     );
@@ -100,7 +92,9 @@ describe('public research entry continuity', () => {
     const entry = readResearchEntry('?entry=lean')!;
     expect(resolveResearchEntry(entry, templates.slice(0, 1))).toBeUndefined();
     expect(
-      resolveResearchEntry(entry, [{ ...templates.find(item => item.id === 'polynomial')!, environment: 'standard' }]),
+      resolveResearchEntry(entry, [
+        { ...templates.find(item => item.id === 'cauchy-schwarz')!, environment: 'standard' },
+      ]),
     ).toBeUndefined();
   });
 });
