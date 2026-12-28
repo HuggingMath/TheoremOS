@@ -1,72 +1,48 @@
-<!-- README_SYNC: source=8c510021334ba83093149608d444c4bde1a65349; updated=2026-12-28 -->
+<!-- README_SYNC: source=1bf55da; updated=2026-12-28 -->
 <div align="center">
   <p>简体中文 · <a href="./README.md" lang="en">English</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./frontend/published/assets/readme-mark-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./frontend/published/assets/readme-mark.svg">
-    <img src="./frontend/published/assets/readme-mark.svg" alt="TheoremOS" width="60" height="60">
+    <img src="./frontend/published/assets/readme-mark.svg" alt="TheoremOS" width="52" height="52">
   </picture>
   <h1>TheoremOS</h1>
   <p><strong>人机协同的 Lean 4 数学证明工作台 —— 形式化命题、引理探索与独立内核核验。</strong></p>
   <p>
-    由<a href="https://www.westlake.edu.cn/">西湖大学</a>
-    <a href="https://westlakenlp.com/"><img src="./frontend/published/assets/westlakenlp-logo.png" alt="WestlakeNLP" width="18" height="18"> <strong>WestlakeNLP 实验室</strong></a>（自然语言处理实验室）研发
-  </p>
-  <p>
-    <a href="https://github.com/HuggingMath/TheoremOS"><strong>⭐ 点赞收藏</strong></a> ·
     <a href="https://theoremos.huggingmath.com/">产品官网</a> ·
     <a href="https://theoremos.huggingmath.com/archive.html">证明档案</a> ·
-    <a href="https://github.com/HuggingMath/theorem-os-harness">工作台与 CLI 源码</a> ·
-    <a href="./docs/ACCESS.md">访问说明</a> ·
+    <a href="https://github.com/HuggingMath/theorem-os-harness">开源源码</a> ·
     <a href="./docs/VERIFY.zh-CN.md">本地复核</a> ·
-    <a href="./CITATION.cff">引用本项目</a>
+    <a href="./docs/ACCESS.md">访问说明</a>
   </p>
   <p>
     <a href="https://github.com/HuggingMath/TheoremOS"><img alt="GitHub stars" src="https://img.shields.io/github/stars/HuggingMath/TheoremOS?style=flat&amp;labelColor=292524&amp;color=1e3a5f"></a>
     <a href="https://westlakenlp.com/"><img alt="WestlakeNLP Lab" src="https://img.shields.io/badge/Lab-WestlakeNLP-1e3a5f?style=flat&amp;labelColor=292524"></a>
     <a href="./docs/CHANGELOG.md"><img alt="Research preview v0.1.0-preview.2" src="https://img.shields.io/badge/preview-v0.1.0--preview.2-57534e?style=flat&amp;labelColor=292524"></a>
     <a href="./docs/VERIFY.zh-CN.md"><img alt="Lean 4.33.0" src="https://img.shields.io/badge/Lean-4.33.0-2f6f56?style=flat&amp;labelColor=292524"></a>
-    <a href="https://github.com/HuggingMath/theorem-os-harness"><img alt="工作台与 CLI：AGPL-3.0-only" src="https://img.shields.io/badge/workbench%20%26%20CLI-AGPL--3.0--only-c95633?style=flat&amp;labelColor=292524"></a>
-    <a href="./LICENSE"><img alt="官网与档案许可" src="https://img.shields.io/badge/site%20%26%20archive-rights%20reserved-44403c?style=flat&amp;labelColor=292524"></a>
   </p>
-  <br>
-  <a href="https://theoremos.huggingmath.com/">
-    <img src="./frontend/published/assets/TheoremOS-cover-v4.png" alt="TheoremOS 协同科研：五个可替换研究模块与四步 Lean 独立核验回放" width="100%">
-  </a>
 </div>
 
-TheoremOS 致力于与数学研究者协同构造严谨的形式化证明：由研究者提出数学问题、核对生成的 Lean 4 形式化陈述并把控引理拆解与研究路线，系统承担 Mathlib 检索、并行候选探索，并交由独立的 Lean 4 内核完成最终验收。
+<br>
+
+TheoremOS 致力于与数学研究者协同构造严谨的形式化证明：由研究者通过独立盲回译核对 Lean 4 陈述并把控引理拆解，系统承担 Mathlib 检索、并行探索，并交由独立的 Lean 4 内核完成最终验收。
 
 > [!IMPORTANT]
-> **寻找开源代码、网页工作台、CLI、1 分钟演示视频或 IMO 2026（`6/6`）公开对比记录？**
-> 本仓库用于托管产品官网（`theoremos.huggingmath.com`）与 29 条公开证明档案。
-> 👉 **请前往并 ⭐ Star 开源代码主仓库（`AGPL-3.0-only`）：[`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)** —— 包含完整开源工作台、预编译 Linux Rust CLI（`rust-cli-v0.1.0`）、5 条命令免 API Key 本地验收回放、M1–M5 可替换研究模块与 1080p 官方演示视频。
-
-### 核心亮点
-
-| 高难度公开证明档案 | 人机协同与过程可控 | 完整开源与零密钥本地复现 |
-| :--- | :--- | :--- |
-| 收录 **10 份 Lean-Eval 官方通过证明**（含*单位猜想*、*Hopf–Rinow 定理*、*Dimitrov 下界*、*向日葵引理改进界*、*Lorentzian 多项式*等）与 **18 条本地核验的 OpenAI Math 记录**及完整研究轨迹（[来源口径](#公开证明证据)）。 | 在启动大规模探索前通过**独立盲回译**把关形式化陈述，支持先验路线再补引理、实时干预计划与已验证引理跨任务复用。 | 无需模型 API Key 即可通过 [Dimitrov 复核包](./proof-kits/dimitrov/README.zh-CN.md)在本地独立核验，完整网页工作台、CLI 与 M1–M5 组件已在 [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) 以 `AGPL-3.0-only` 开源。 |
-
-| 仓库 | 定位与内容 | 许可证 |
-| --- | --- | --- |
-| [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) | [项目官网](https://theoremos.huggingmath.com/)、29 条公开证明档案、Dimitrov 独立复核包与双语文档 | [保留权利](./LICENSE) |
-| [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) | 开源网页工作台、命令行工具（`bun run math`）与 M1–M5 可替换组件 | [AGPL-3.0-only](https://github.com/HuggingMath/theorem-os-harness/blob/main/LICENSE) |
+> 本仓库托管 **TheoremOS 产品官网**（[theoremos.huggingmath.com](https://theoremos.huggingmath.com/)）与 **29 条公开证明档案**。
+> 寻找开源网页工作台、Rust/Bun CLI、M1–M5 可替换模块或 IMO 2026（`6/6`）公开记录？请前往并 ⭐ Star **[`HuggingMath/theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness)**（`AGPL-3.0-only`）。
 
 ---
 
 ## 快速开始
 
-| 你想做什么 | 从哪里开始 | 需要准备 |
-| --- | --- | --- |
-| **免账号浏览已验证证明与过程** | [中文证明档案](https://theoremos.huggingmath.com/archive.html) · [English](https://theoremos.huggingmath.com/en/archive.html) · [案例研究](./docs/CASE-STUDY.zh-CN.md) | 浏览器即可（无需账号） |
-| **在本地独立复核证明** | [Lean 复核指引](./docs/VERIFY.zh-CN.md) · [Dimitrov 复核包](./proof-kits/dimitrov/README.zh-CN.md) | 本地 Lean / Python / Git（无需模型 Key） |
-| **在云端工作台发起研究任务** | [申请内测](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) · [登录工作台](https://app.huggingmath.com/) · [首次使用教程](./docs/GETTING-STARTED.zh-CN.md) | 白名单邮箱与支持 Responses API 的模型 Key |
-| **本地部署或替换 M1–M5 策略** | [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) · [能力与开放范围](./docs/CAPABILITIES.zh-CN.md) | 本地 TypeScript / Lean 运行环境（`AGPL-3.0-only`） |
-| **将归档引理复用到新题目** | [复用归档证明指南](./docs/PROOF-REUSE.zh-CN.md) | 本地 Lean 4 工作区 |
+| 你想做什么 | 入口 |
+| :--- | :--- |
+| **免账号浏览已验证证明** | [中文证明档案](https://theoremos.huggingmath.com/archive.html) · [案例研究](./docs/CASE-STUDY.zh-CN.md) |
+| **本地独立复核（免 API Key）** | [Lean 复核指引](./docs/VERIFY.zh-CN.md) · [Dimitrov 复核包](./proof-kits/dimitrov/README.zh-CN.md) |
+| **使用云端工作台** | [申请内测](https://github.com/HuggingMath/TheoremOS/issues/new?template=early-access.yml) · [登录工作台](https://app.huggingmath.com/) · [首次使用教程](./docs/GETTING-STARTED.zh-CN.md) |
+| **本地部署或替换 M1–M5 模块** | [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) · [能力与开放范围](./docs/CAPABILITIES.zh-CN.md) |
 
-<details>
-<summary><b>三行命令本地复核预设 Lean 示例（无需下载 Mathlib 或模型 Key）</b></summary>
+三行命令本地复核预设 Lean 4.33.0 示例（无需下载 Mathlib 或模型 Key）：
 
 ```bash
 git clone --depth 1 https://github.com/HuggingMath/TheoremOS.git && cd TheoremOS
@@ -74,101 +50,34 @@ elan toolchain install leanprover/lean4:v4.33.0
 lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 ```
 
-</details>
-
----
-
-## 工作台界面与验收回放
-
-<a href="./frontend/published/assets/workbench-desktop.png"><img src="./frontend/published/assets/workbench-desktop.png" alt="TheoremOS 工作台界面：题目输入、协同模式与预算设置" width="100%"></a>
-<p align="center"><sub><strong>第 1 步 · 题目输入与协同模式</strong> — 支持自然语言、TeX 与单文件 Lean 输入、共同推进/自动推进模式及预算控制（<a href="./frontend/published/assets/workbench-desktop-en.png">EN Screenshot</a>）。</sub></p>
-
-<table width="100%">
-  <tr>
-    <td width="50%" align="center" valign="middle">
-      <a href="./frontend/published/assets/guide/statement-review-zh.png"><img src="./frontend/published/assets/guide/statement-review-zh.png" alt="TheoremOS 形式化审查界面：Lean 陈述、盲回译与模型审核" width="100%"></a>
-    </td>
-    <td width="50%" align="center" valign="middle">
-      <a href="./frontend/published/assets/proof-replay-zh.gif"><img src="./frontend/published/assets/proof-replay-zh.gif" alt="Lean 4 四步验收回放：候选证明、编译反馈、修复与最终通过" width="100%"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <sub><strong>第 2 步 · 题意与陈述审核</strong> — 对照原题、Lean 4 陈述与独立盲回译结果，确认语义一致后再启动证明（<a href="./frontend/published/assets/guide/statement-review-en.png">EN Screenshot</a>）。</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <sub><strong>第 3 步 · 四步验收回放</strong> — 展示“候选证明 → Lean 诊断 → 修正候选 → 独立内核验收”闭环（<a href="./frontend/published/assets/proof-replay-en.gif">EN Replay</a>）。</sub>
-    </td>
-  </tr>
-</table>
-
----
-
-## 协同证明流程
-
-1. **题意核对与形式化** — 提交自然语言、TeX 或单个未完成 Lean 文件，系统生成可编译的 Lean 陈述并提供对照回译审查，确保语义准确后再启动探索。
-2. **路线检验与引理拆解** — 先暂时假设候选引理验证其能否推出主定理，再分头补全引理证明并汇总检查，去掉所有临时 `sorry` 假设。
-3. **尝试追溯与引理复用** — 完整记录每次证明尝试与 Lean 诊断信息，方便研究者随时介入调整；已验证引理可在新题目的 Lean 环境中重新核验后复用。
-4. **开源 CLI 与研究策略消融** — 工作台、CLI 与可替换的 M1–M5 研究组件（构造、反馈、搜索、上下文、协作）已在 [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness) 以 `AGPL-3.0-only` 开源。自定义 Lake 工程或联合评测详见[能力与开放范围（中文）](./docs/CAPABILITIES.zh-CN.md)（[EN](./docs/CAPABILITIES.md)）。
-
 <details>
-<summary><b>查看完整协同流程图与五模块研究架构图</b></summary>
+<summary><b>展开查看工作台截图与四步 Lean 独立验收回放</b></summary>
 <br>
-<table width="100%">
-  <tr>
-    <td width="50%" align="center" valign="middle">
-      <img src="./frontend/published/assets/theoremos-readme-cover-workbench.webp" alt="TheoremOS 协同科研全流程：从原题形式化、Mathlib 检索到独立 Lean 4 核验" width="100%">
-    </td>
-    <td width="50%" align="center" valign="middle">
-      <img src="./frontend/published/assets/workbench-modules-desktop.png" alt="五个可替换研究模块与独立最终验收闭环" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <sub>从形式化、引理探索到独立核验与本地复现</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <sub>M1–M5 可替换策略循环与固定 S3 独立验收分离（<a href="./frontend/published/assets/workbench-modules-desktop-en.png">EN Diagram</a>）</sub>
-    </td>
-  </tr>
-</table>
+<p><img src="./frontend/published/assets/TheoremOS-cover-v4.png" alt="TheoremOS 协同科研：五个可替换研究模块与四步 Lean 独立核验回放" width="100%"></p>
+<p><img src="./frontend/published/assets/workbench-desktop.png" alt="TheoremOS 工作台界面：题目输入、协同模式与预算设置" width="100%"></p>
+<p><img src="./frontend/published/assets/proof-replay-zh.gif" alt="Lean 4 四步验收回放" width="100%"></p>
 </details>
 
 ---
 
-## 公开证明证据
+## 公开证明档案
 
-| 来源合集 | 条目数 | 核验依据 | 查看目录 |
-| --- | :---: | --- | --- |
-| **Lean-Eval** | **10** | 拥有 Lean-Eval 官方评测通过记录（对应冻结提交版本） | [accepted/](./accepted/) · [submitted/](./submitted/) |
-| **OpenAI Math** | **18** | 经本地 Lean 4 与原题比较器核验通过 *（无 OpenAI 官方确认）* | [frontend/published/data/proofs/](./frontend/published/data/proofs/) |
-| **进行中记录** | **1** | 已归档研究草稿快照 | [in-progress/](./in-progress/) |
+| 来源合集 | 条目数 | 核验依据 | 目录 |
+| :--- | :---: | :--- | :--- |
+| **Lean-Eval** | 10 | Lean-Eval 官方通过记录 *（含单位猜想、Hopf–Rinow、Dimitrov、向日葵引理改进界、Lorentzian 多项式等）* | [accepted/](./accepted/) · [submitted/](./submitted/) |
+| **OpenAI Math** | 18 | 本地 Lean 4 与原题比较器核验通过，附完整研究轨迹 *（无 OpenAI 官方确认）* | [frontend/published/data/proofs/](./frontend/published/data/proofs/) |
+| **进行中记录** | 1 | 已归档研究草稿快照 | [in-progress/](./in-progress/) |
 
-> [!NOTE]
-> [档案目录](./frontend/published/data/catalog.json)共收录 29 条记录。其中 OpenAI Math 部分个别条目验证的是辅助结论或条件命题，[评测数据与口径（中文）](./docs/EVALUATION.zh-CN.md)（[EN](./docs/EVALUATION.md)）列出了各条档案对应的运行记录及已公开的 Token 用量。
-
-### Lean-Eval：10 份官方通过的证明
-
-[查看证明包和官方验收结果](./docs/PROOF-ARCHIVE.zh-CN.md#lean-eval-records)
-
-### OpenAI Math：18 条本地核验记录
-
-[查看题面、Lean 证明、核验报告和研究过程](./docs/PROOF-ARCHIVE.zh-CN.md#openai-math-records)
+详细清单、运行记录与引理复用方法见 [证明档案索引](./docs/PROOF-ARCHIVE.zh-CN.md)、[评测数据与口径](./docs/EVALUATION.zh-CN.md) 与 [复用归档证明指南](./docs/PROOF-REUSE.zh-CN.md)。
 
 ---
 
-## 仓库目录结构
+## 仓库目录
 
-| 路径 | 内容说明 |
-| --- | --- |
-| [frontend/](./frontend/) | 工作台与官网源码、构建工具、测试和[官网发布文件](./frontend/published/) |
-| [accepted/](./accepted/) · [submitted/](./submitted/) | Lean-Eval 证明包及官方结果来源记录 |
-| [frontend/published/data/proofs/](./frontend/published/data/proofs/) | OpenAI Math 题面、证明源码、本地核验报告与完整研究轨迹 |
-| [in-progress/](./in-progress/) | 早期研究草稿，部分含未闭合的 `sorry` |
-| [proof-kits/](./proof-kits/) | Dimitrov 独立复核包 |
-| [docs/](./docs/) | 访问与复核指引、[Lean 示例](./docs/examples/)、评测与[版本说明](./docs/CHANGELOG.md) |
-
-运行 `python frontend/export-site.py ../theoremos-public` 导出官网静态文件，供本地预览。构建工作台或重新生成档案预览时，使用配套版本的 Harness 仓库。[前端构建说明](./frontend/README.md)
+- [`frontend/`](./frontend/) — 工作台与官网源码、测试与[官网发布文件](./frontend/published/)（[构建与导出说明](./frontend/README.md)）。
+- [`accepted/`](./accepted/) · [`submitted/`](./submitted/) · [`in-progress/`](./in-progress/) — Lean 证明包与提交来源记录。
+- [`proof-kits/dimitrov/`](./proof-kits/dimitrov/README.zh-CN.md) — 无需 API Key 的 Dimitrov 独立复核包。
+- [`docs/`](./docs/) — [访问说明](./docs/ACCESS.md)、[本地复核](./docs/VERIFY.zh-CN.md)、[能力与开放范围](./docs/CAPABILITIES.zh-CN.md)、[评测口径](./docs/EVALUATION.zh-CN.md)、[版本日志](./docs/CHANGELOG.md)与[公开材料说明](./docs/PUBLIC-MATERIALS.md)。
 
 ---
 
@@ -176,24 +85,25 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 
 <table width="100%">
   <tr>
-    <td width="124" align="center" valign="middle">
+    <td width="112" align="center" valign="middle">
       <a href="https://westlakenlp.com/">
-        <img src="./frontend/published/assets/westlakenlp-logo.png" alt="WestlakeNLP · 西湖大学自然语言处理实验室" width="88" height="88">
+        <img src="./frontend/published/assets/westlakenlp-logo.png" alt="WestlakeNLP · 西湖大学自然语言处理实验室" width="80" height="80">
       </a>
     </td>
     <td valign="middle">
-      TheoremOS 由<a href="https://www.westlake.edu.cn/">西湖大学</a> <a href="https://westlakenlp.com/"><strong>WestlakeNLP 实验室</strong></a>（自然语言处理实验室，2018 年成立，由<a href="https://en.westlake.edu.cn/faculty/nlp/yue-zhang.html">张岳教授</a>领导）研发。实验室围绕自然语言处理、大模型推理与 AI for Science 开展基础与应用研究，致力于探索辅助自然科学与人文社科发现的智能系统。
+      由<a href="https://www.westlake.edu.cn/">西湖大学</a> <a href="https://westlakenlp.com/"><strong>WestlakeNLP 实验室</strong></a>（2018 年成立，由<a href="https://en.westlake.edu.cn/faculty/nlp/yue-zhang.html">张岳教授</a>领导）研发，围绕自然语言处理、大模型推理与 AI for Science 开展研究。
       <br><br>
-      <strong>实验室官网：</strong><a href="https://westlakenlp.com/">westlakenlp.com</a> ·
-      <strong>X (Twitter)：</strong><a href="https://x.com/NlpWestlake">@NlpWestlake</a> ·
-      <strong>联系邮箱：</strong><a href="mailto:liuzhenhao@westlake.edu.cn">liuzhenhao@westlake.edu.cn</a>
+      <a href="https://westlakenlp.com/">westlakenlp.com</a> ·
+      <a href="https://x.com/NlpWestlake">@NlpWestlake</a> ·
+      <a href="mailto:liuzhenhao@westlake.edu.cn">liuzhenhao@westlake.edu.cn</a> ·
+      <a href="https://github.com/HuggingMath/TheoremOS/issues/new/choose">反馈与 Issue</a>
     </td>
   </tr>
 </table>
 
 ## 许可与引用
 
-前端源码与 harness 采用 `AGPL-3.0-only`。根目录的许可说明适用于已发布官网和文档。归档证明和第三方材料沿用原许可。引用 TheoremOS 时，请同时注明相应题面和证明作者。[前端许可](./frontend/LICENSE) · [根目录许可说明](./LICENSE) · [公开材料、复用与引用](./docs/PUBLIC-MATERIALS.md) · [引用](./CITATION.cff)
+前端源码与 [`theorem-os-harness`](https://github.com/HuggingMath/theorem-os-harness) 采用 `AGPL-3.0-only`（[前端许可](./frontend/LICENSE)）；已发布官网与文档适用[根目录许可说明](./LICENSE)，归档证明沿用原许可（[详情](./docs/PUBLIC-MATERIALS.md) · [CITATION.cff](./CITATION.cff)）。
 
 <details>
 <summary><b>引用 TheoremOS（BibTeX）</b></summary>
@@ -211,18 +121,3 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 ```
 
 </details>
-
----
-
-## 支持与社区参与
-
-- **⭐ Star 支持两个仓库** — 点亮 [HuggingMath/TheoremOS](https://github.com/HuggingMath/TheoremOS) 收藏公开证明档案与独立复核资料，同时关注开源运行仓库 [HuggingMath/theorem-os-harness](https://github.com/HuggingMath/theorem-os-harness)（`AGPL-3.0-only`）获取工作台、CLI 与求解策略更新。
-- **💬 反馈与共建引理** — 欢迎[提交 Issue](https://github.com/HuggingMath/TheoremOS/issues/new/choose)分享你的本地复核结果、可复用 Lean 引理或工具改进建议。
-- **🤝 关注与研究合作** — 关注 [WestlakeNLP](https://westlakenlp.com/) 官方 X（[@NlpWestlake](https://x.com/NlpWestlake)）获取最新研究动态，或致信 [liuzhenhao@westlake.edu.cn](mailto:liuzhenhao@westlake.edu.cn) 探讨多文件 Lake 工程适配与联合研究。
-
-<p align="center">
-  <a href="https://github.com/HuggingMath/TheoremOS"><b>⭐ Star TheoremOS</b></a> ·
-  <a href="https://github.com/HuggingMath/theorem-os-harness"><b>⭐ Star theorem-os-harness</b></a> ·
-  <a href="https://github.com/HuggingMath/TheoremOS/issues/new/choose"><b>提交 Issue</b></a> ·
-  <a href="./docs/ACCESS.md"><b>内测申请与合作</b></a>
-</p>
