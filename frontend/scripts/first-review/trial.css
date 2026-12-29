@@ -1,0 +1,97 @@
+.paper-trial .trial-start {
+  max-width: 670px;
+  margin: 0 auto;
+}
+.paper-trial .trial-start .sheet,
+.paper-trial .trial-start .paper {
+  margin: 22px 0 0;
+}
+.paper-trial .sheet > label:first-child,
+.paper-trial .upload {
+  margin: 0;
+}
+.paper-trial .trial-start input:not([type='checkbox']) {
+  max-width: 15rem;
+}
+.paper-trial .trial-start pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.paper-trial .trial-bar {
+  margin-bottom: 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.paper-trial .trial-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 22px;
+}
+.paper-trial .trial-options button {
+  padding: 13px;
+  font-size: 16px;
+}
+.paper-trial [role='alert'] {
+  color: var(--gold);
+}
+.paper-trial .trial-equation {
+  font:
+    21px/1.7 Georgia,
+    serif;
+  margin: 14px 0;
+  text-wrap: balance;
+}
+.paper-trial .trial-source {
+  font:
+    14px/1.6 Consolas,
+    monospace;
+  background: #fafaf6;
+  resize: none;
+  height: auto;
+  min-height: 0;
+}
+.paper-trial fieldset {
+  margin: 24px 0 12px;
+}
+.paper-trial fieldset legend {
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.paper-trial fieldset .row {
+  gap: 8px;
+}
+.paper-trial fieldset button[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+.paper-trial .trial-metrics div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.paper-trial .trial-metrics strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.paper-trial .trial-metrics div:last-child {
+  border: 0;
+}
+@media (max-width: 550px) {
+  .paper-trial .trial-options {
+    grid-template-columns: 1fr;
+  }
+  .paper-trial .trial-bar {
+    gap: 8px;
+  }
+  .paper-trial .trial-equation {
+    font-size: 18px;
+  }
+  .paper-trial fieldset button {
+    padding: 8px 10px;
+  }
+}
