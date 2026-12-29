@@ -11,7 +11,7 @@ type Props = {
   showPlan: boolean;
   trackId?: string;
   problems: PracticeOverview['problems'];
-  attempts: PracticeOverview['attempts'];
+  checking: ReadonlySet<string>;
 };
 export const trainingLink = (target: string) => `#practice-training-${target}`;
 
@@ -23,7 +23,7 @@ export function CommunityTraining({
   showPlan,
   trackId,
   problems,
-  attempts,
+  checking,
 }: Props) {
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const { stats, next, daily, date } = training;
@@ -47,9 +47,6 @@ export function CommunityTraining({
   const solved = lessons.filter(problem => problem.solved).length;
   const levels = [...new Set(lessons.map(problem => problem.difficulty))].sort((left, right) => left - right);
   const peak = Math.max(1, ...(stats?.days.map(day => day.solved) ?? []));
-  const queue = new Set(
-    attempts.filter(item => item.status === 'checking' || item.status === 'queued').map(item => item.taskId),
-  );
   const problemLabel = (id: string) => {
     const problem = indexed.get(id);
     return (
@@ -91,7 +88,13 @@ export function CommunityTraining({
           )}
         </div>
       </div>
-      <PracticeAchievements rewards={rewards} language={language} />
+      <PracticeAchievements
+        rewards={rewards}
+        language={language}
+        problems={problems}
+        checking={checking}
+        link={trainingLink}
+      />
       <div class="training-picks">
         <section>
           <h3>
@@ -131,7 +134,7 @@ export function CommunityTraining({
             {stats &&
               (stats.dailyCompleted ? (
                 <strong class="lesson-success"> · {tx('今日已完成', 'Completed today')}</strong>
-              ) : queue.has(daily) ? (
+              ) : checking.has(daily) ? (
                 tx(' · 校验中', ' · Checking')
               ) : indexed.get(daily)?.solved ? (
                 tx(' · 今日待重做', ' · Solve again today')
@@ -180,7 +183,7 @@ export function CommunityTraining({
                 <span class={problem.solved ? 'lesson-success' : undefined}>
                   {problem.solved
                     ? tx('已通过', 'Solved')
-                    : queue.has(problem.id)
+                    : checking.has(problem.id)
                       ? tx('校验中', 'Checking')
                       : problem.lastAttemptAt
                         ? tx('尝试中', 'Attempted')

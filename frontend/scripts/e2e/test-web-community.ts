@@ -471,7 +471,7 @@ try {
       await page.getByLabel('我的证明').fill(practiceProofs.P033!);
       await submit.click();
       const receipt = page.locator('.practice-receipt');
-      await receipt.getByText('通过 +30 XP').waitFor();
+      await receipt.locator('.lesson-success', { hasText: '通过 +30 XP' }).waitFor();
       await receipt.getByText('第一份证明').waitFor();
       await receipt.getByText('迎难而上').waitFor();
       await receipt.locator('.practice-daily', { hasText: '今日首过 1 / 3' }).waitFor();
@@ -868,7 +868,8 @@ try {
     await achievements.locator('summary').click();
     await achievements.locator('.is-earned', { hasText: '第一份证明' }).waitFor();
     await achievements.getByText('还差 20 XP 升至 Lv. 2').waitFor();
-    await achievements.locator('.practice-origin[href="#problem-P033"]').waitFor();
+    await achievements.locator('.practice-challenge[href="#practice-training-P035"]').waitFor();
+    await achievements.locator('.practice-origin[href="#practice-training-P033"]').waitFor();
     assert.equal(await page.locator('.training-week strong').last().innerText(), '1');
     assert.equal(await page.locator('.training-level').count(), 2);
     await page.reload();
