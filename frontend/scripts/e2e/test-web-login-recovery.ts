@@ -100,6 +100,86 @@ async function secretsAbsent(page: Page, ...secrets: string[]) {
 try {
   browser = await startBrowser(service.server, port);
   {
+    const { page, context } = await loginPage(390);
+    const pending = deferred(),
+      release = deferred();
+    releases.push(release.resolve);
+    await page.route('**/api/session', async route => {
+      pending.resolve();
+      await release.promise;
+      await route.abort().catch(() => {});
+    }, { times: 1 });
+    const query = '?communityProblem=res_b664f8339431956ace082369&communityVersion=1&communityLean=1';
+    await page.goto(origin + '/login.html' + query, { waitUntil: 'domcontentloaded' });
+    await pending.promise;
+    await page.locator('#use-password').click();
+    await page.locator('#login-password').fill('local-fixture-only');
+    await page.locator('#locale-switch').click();
+    release.resolve();
+    await page.locator('html[lang="en-US"]').waitFor({ state: 'attached' });
+    await page.locator('#password-submit:enabled').waitFor();
+    assert.deepEqual(await forms(page), ['password-step']);
+    assert.equal(await page.locator('#login-password').inputValue(), '');
+    assert.equal(new URL(page.url()).search, query);
+    assert.equal(
+      await page.evaluate(() => Object.values(sessionStorage).some(value => value.includes('local-fixture-only'))),
+      false,
+    );
+    checks.push({ name: 'Switching language before session setup keeps the password form and the Lean destination' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage();
+    const pending = deferred(),
+      release = deferred();
+    releases.push(release.resolve);
+    await page.route('**/api/auth/password/login', async route => {
+      pending.resolve();
+      await release.promise;
+      await route.fulfill({ status: 401, json: { error: 'Previous password form' } });
+    });
+    await page.locator('#use-password').click();
+    await page.locator('#password-email').fill('fixture');
+    await page.locator('#login-password').fill('local-fixture-only');
+    if (await page.locator('#terms-option').isVisible()) await page.locator('#accept-terms').check();
+    await page.locator('#password-submit').click();
+    await pending.promise;
+    await page.locator('#use-code').click();
+    const email = page.locator('#login-email');
+    await email.fill('bob@example.org');
+    release.resolve();
+    await page.locator('#password-submit:enabled').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#login-error').isVisible(), false);
+    assert.equal(await email.evaluate(input => document.activeElement === input), true);
+    checks.push({ name: 'A late password error stays off the email form' });
+    await context.close();
+  }
+  {
+    const { page, context } = await loginPage();
+    const pending = deferred(),
+      release = deferred();
+    releases.push(release.resolve);
+    await page.route('**/api/auth/code', async route => {
+      pending.resolve();
+      await release.promise;
+      await route.fulfill({ status: 400, json: { error: 'Previous address' } });
+    });
+    await send(page, 'alice@example.org');
+    await pending.promise;
+    await page.locator('#login-email').fill('bob@example.org');
+    await page.locator('#refresh-captcha').click();
+    await page.locator('#refresh-captcha:enabled').waitFor();
+    assert.equal(await page.locator('#send-code').isDisabled(), true);
+    const imageCode = page.locator('#login-captcha');
+    await imageCode.fill('24680');
+    release.resolve();
+    await page.locator('#send-code:enabled').waitFor();
+    assert.equal(await imageCode.inputValue(), '24680');
+    assert.equal(await page.locator('#login-error').isVisible(), false);
+    checks.push({ name: 'Refreshing during delivery preserves the next image and prevents a second submission' });
+    await context.close();
+  }
+  {
     const { page, context } = await loginPage(320);
     const retry = page.locator('#retry-session');
     const error = page.locator('#login-error');
