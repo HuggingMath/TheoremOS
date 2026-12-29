@@ -17,9 +17,9 @@ export function initializeReplay(locale: Locale) {
       paused: '已暂停',
       step: (step: number, label: string) => `第 ${step} 步，共 4 步：${label}`,
       stageReceipt: [
-        { heading: '第 1 步：候选稿尚未通过', code: 'final: evaluated_passed', tone: 'pending' },
-        { heading: '第 2 步：单射证明的等式方向相反', code: 'final: evaluated_passed', tone: 'failed' },
-        { heading: '第 3 步：已修复，待 S3 独立验收', code: 'final: evaluated_passed', tone: 'pending' },
+        { heading: '第 1 步：候选稿尚未通过', code: '最终验收：evaluated_passed', tone: 'pending' },
+        { heading: '第 2 步：单射证明的等式方向相反', code: '最终验收：evaluated_passed', tone: 'failed' },
+        { heading: '第 3 步：已修复，待 S3 独立验收', code: '最终验收：evaluated_passed', tone: 'pending' },
         { heading: '完整原题已通过验证。', code: 'evaluated_passed', tone: 'passed' },
       ],
     },
