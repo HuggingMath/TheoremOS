@@ -19,3 +19,16 @@ for (const group of document.querySelectorAll('.qq-group')) {
     }, 2500);
   });
 }
+
+// The QR link also works as a direct image link without dialog support.
+const qrDialog = document.getElementById('qq-code');
+if (qrDialog?.showModal) {
+  for (const link of document.querySelectorAll('.qq-scan')) {
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      qrDialog.showModal();
+    });
+  }
+}
