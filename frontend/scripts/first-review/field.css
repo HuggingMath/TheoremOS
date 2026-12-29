@@ -1,0 +1,195 @@
+.field-intro,
+.field-end {
+  max-width: 990px;
+  margin: 0 auto;
+}
+.field .spread {
+  margin-top: 22px;
+}
+.field .row.read-actions .primary {
+  width: auto;
+  margin: 0;
+}
+.field-intro .row.read-actions {
+  margin-top: 22px;
+}
+.field-intro .identity-intent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.field-intro .identity-intent input {
+  margin: 0;
+  flex-shrink: 0;
+}
+.field .row.read-actions {
+  gap: 12px;
+  align-items: stretch;
+}
+.field .sheet > label:first-child {
+  margin-top: 0;
+}
+.field .field-time {
+  margin-bottom: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 14px;
+}
+.field-focus {
+  border-left: 3px solid var(--accent);
+  padding-left: 18px;
+  justify-content: space-between;
+  gap: 12px;
+}
+.field-focus div {
+  min-width: 0;
+  flex: 1 1 310px;
+}
+.field-focus h2 {
+  font-size: 16px;
+}
+.field-focus code,
+.field-end code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.field-focus button {
+  background: var(--accent);
+  color: white;
+  padding: 11px 20px;
+}
+.field-targets {
+  display: grid;
+  gap: 8px;
+  overflow: auto;
+  max-height: 320px;
+  margin: 12px auto;
+}
+.field-targets button {
+  line-height: 1.65;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.field-targets button[aria-pressed='true'],
+.field .plain[aria-pressed='true'] {
+  background: #e0eae4;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.field-end pre {
+  max-height: 366px;
+  overflow: auto;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.field .paper > p,
+.field .sheet > label {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+  .field-intro .row.read-actions button {
+    flex: 1 1 auto;
+  }
+  .field-focus button {
+    width: 100%;
+  }
+  .field .trial-metrics div {
+    flex-wrap: wrap;
+    gap: 3px 8px;
+  }
+}
+.field .field-reply,
+.field .field-register {
+  margin-top: 20px;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+.field summary {
+  overflow-wrap: anywhere;
+}
+.field .field-reply summary,
+.field .field-register summary,
+.field .field-queue summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+}
+.field .field-reply select,
+.field .field-reply textarea,
+.field .invite-grid select {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  white-space: normal;
+}
+.field .field-reply textarea {
+  margin-top: 12px;
+  min-height: 0;
+  resize: vertical;
+  line-height: 1.5;
+}
+.field .invite-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 325px), 1fr));
+  gap: 10px 24px;
+  margin-block: 18px;
+}
+.field .invite-grid label {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr);
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.field .invite-grid select {
+  margin: 0;
+  font-size: 14px;
+}
+.field .field-register .read-actions {
+  margin-top: 16px;
+}
+.field .field-basis,
+.field .field-away {
+  margin: 14px 0;
+  padding: 14px;
+  background: var(--paper);
+  border-left: 3px solid var(--gold);
+}
+.field .field-basis p {
+  color: var(--ink);
+  margin-top: 0;
+}
+.field .field-basis button {
+  margin: 12px 10px 0 0;
+}
+.field .field-away {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.field .field-queue {
+  margin-top: 16px;
+}
+.field .field-step {
+  margin-top: 16px;
+}
+.field .field-step .source-jump {
+  margin-top: 8px;
+}
+.field .field-step-heading {
+  color: var(--accent);
+  font-size: 14px;
+}
+@media (max-width: 965px) {
+  .field .manuscript .paper {
+    grid-row: 1;
+  }
+}
