@@ -38,7 +38,7 @@ const port = await freePort(),
 const now = () => new Date().toISOString();
 const digest = (character: string) => character.repeat(64);
 const source =
-  'theorem add_zero (n : Nat) : n + 0 = n := by\n  sorry\n\ntheorem zero_add (n : Nat) : 0 + n = n := by\n  sorry\n';
+  'theorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by\n  sorry\n\ntheorem fifth_mod_thirty (n : Nat) : n ^ 5 % 30 = n % 30 := by\n  sorry\n';
 
 /** What the running solver would report: the plan version, its approval record, and whether the Lead revises it. */
 type Control = {
@@ -55,8 +55,8 @@ const approvals: { runId: string; id: string; planVersion: string }[] = [];
 
 function observation(id: string, capacity: number): WebObservation {
   const tasks = [
-    ['add_zero', 'n + 0 = n'],
-    ['zero_add', '0 + n = n'],
+    ['cube_mod_six', 'n ^ 3 % 6 = n % 6'],
+    ['fifth_mod_thirty', 'n ^ 5 % 30 = n % 30'],
   ] as const;
   const plan = {
     schema: 'deepscientist.math.plan-edit.v1',
@@ -86,7 +86,7 @@ function observation(id: string, capacity: number): WebObservation {
     phase: 'running',
     problem: {
       id: 'plan-approval-fixture',
-      statement: '证明两个自然数加零的等式',
+      statement: '证明两个自然数同余式',
       formalStatement: source,
       assumptions: [],
       targets: tasks.map(([name]) => ({ proofPath: 'Submission.lean', theoremName: name })),
@@ -289,7 +289,7 @@ const input: WebRunInput = {
   effort: 'low',
   environment: 'mathlib',
   source,
-  task: '证明两个加零的等式',
+  task: '证明两个同余式',
   maxTurns: 6,
   maxRunSeconds: 600,
   workers: 1,
@@ -493,7 +493,7 @@ try {
   // The banner links to the saved plan so the reader can review what they are about to approve.
   await page.locator('[data-run-approval] [data-action="show-plan"]').click();
   await page.locator('#detail-tab-collaboration[aria-selected="true"]').waitFor();
-  await page.locator('[data-collab-task="add_zero"]:visible').first().waitFor();
+  await page.locator('[data-collab-task="cube_mod_six"]:visible').first().waitFor();
   assert.equal(await banner(page).count(), 1);
   assert.equal(await page.locator('[data-run-approval] [data-action="edit-plan"]').count(), 0);
   assert.equal(await page.locator('[data-run-approval] [data-action="guide-lead"]').count(), 0);
@@ -638,7 +638,7 @@ try {
     const shown = await notifications(page);
     assert.equal(shown.length, 1);
     assert.equal(shown[0].title, 'TheoremOS · 研究计划等你批准');
-    assert.match(shown[0].body, /证明两个加零的等式\nLead 已经拟好研究计划/u);
+    assert.match(shown[0].body, /证明两个同余式\nLead 已经拟好研究计划/u);
     await setHidden(page, false);
     await selectHistoryRun(page, second);
     // Both waiting plans stand in their own group above the run that already works, and the arrow keys follow that order.
@@ -678,7 +678,7 @@ try {
     later.approval.leadRevising = false;
     later.emit();
     await poll(page);
-    await page.locator('#toast:not([hidden])').getByText('「证明两个加零的等式」的研究计划等你批准').waitFor();
+    await page.locator('#toast:not([hidden])').getByText('「证明两个同余式」的研究计划等你批准').waitFor();
     assert.equal((await notifications(page)).length, 1, 'a visible tab gets a toast, not a desktop notification');
     later.finish();
     await context.close();

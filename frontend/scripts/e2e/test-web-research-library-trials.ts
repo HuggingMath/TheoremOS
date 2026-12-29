@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 // Disposable HTTP/Chromium fixtures only. No models, Lean processes or mail are invoked.
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -24,7 +25,7 @@ await fs.access(path.join(root, 'out/web/library.html'));
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-browser-library-trials-'));
 const original =
-  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n + 0 = n := by sorry\nend Research';
+  'theorem preserved (a b : Nat) : Nat.gcd a b * Nat.lcm a b = a * b := Nat.gcd_mul_lcm a b\nnamespace Research\ntheorem target (n : Nat) : n ^ 3 % 6 = n % 6 := by sorry\nend Research';
 const commit = 'a'.repeat(40),
   environmentDigest = getLeanTaskEnvironment('standard').dependencyDigest;
 let workerCalls = 0,
@@ -53,9 +54,9 @@ const runner: WebRunner = {
       {
         id: 'target',
         kind: 'goal',
-        objective: 'Prove the addition identity',
+        objective: 'Prove the congruence',
         theorem: 'Research.target',
-        type: '(n : Nat) : n + 0 = n',
+        type: '(n : Nat) : n ^ 3 % 6 = n % 6',
         group: 'main',
         status: 'working',
         control: 'active',
@@ -75,7 +76,7 @@ const runner: WebRunner = {
         {
           id: 'target',
           kind: 'goal',
-          objective: 'Prove the addition identity',
+          objective: 'Prove the congruence',
           dependsOn: [],
           revision: 1,
           proofPath: 'Main.lean',
@@ -141,13 +142,13 @@ const fixtures = new WebResearchAssets(service.storage, {
     return {
       environment: 'standard',
       environmentDigest: getLeanTaskEnvironment('standard').dependencyDigest,
-      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n + 0 = n', file: 'Submission/Library/Shared.lean' }],
+      declarations: [{ name: 'Shared.cube_mod_six', type: '(n : Nat) : n ^ 3 % 6 = n % 6', file: 'Submission/Library/Shared.lean' }],
       pack: {
         schema: 'theorem-os.library-pack.v1',
         modules: [
           {
             file: 'Submission/Library/Shared.lean',
-            source: 'namespace Shared\ntheorem zero (n : Nat) : n + 0 = n := by simp\nend Shared\n',
+            source: `namespace Shared\ntheorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by ${cubeTactic}\nend Shared\n`,
             origin: { kind: 'run', runId: 'browser-publication', commit, file: 'Main.lean' },
           },
         ],
@@ -169,19 +170,19 @@ async function publish(owner: string, id: string) {
   const asset = fixtures.create(owner, {
     requestId: id,
     type: 'mathematics',
-    name: `Addition ${id}`,
+    name: `Congruence ${id}`,
     content: {
       source: { kind: 'run', runId: 'browser-publication', commit },
       usage: {
         conditions: 'For $n \\in \\mathbb{N}$.',
-        result: 'Conclude $n + 0 = n$.',
+        result: 'Conclude $n ^ 3 \\equiv n \\pmod{6}$.',
         examples: [
           {
             id: 'universal',
-            title: 'Quantified addition identity',
-            declaration: 'Shared.zero',
-            type: '∀ n : Nat, n + 0 = n',
-            proof: 'by\n  intro n\n  exact Shared.zero n',
+            title: 'Quantified congruence',
+            declaration: 'Shared.cube_mod_six',
+            type: '∀ n : Nat, n ^ 3 % 6 = n % 6',
+            proof: 'by\n  intro n\n  exact Shared.cube_mod_six n',
             argumentNotes: 'n is an arbitrary natural number.',
           },
         ],
@@ -245,7 +246,7 @@ try {
         effort: 'high',
         environment: 'standard',
         source: original,
-        task: 'Addition trial fixture',
+        task: 'Congruence trial fixture',
         maxTurns: 1,
         maxRunSeconds: 30,
         workers: 1,
@@ -258,13 +259,13 @@ try {
     assert.equal(run.status, 'completed');
     let project = service.research.projects.create(owner, {
       requestId: 'project',
-      title: 'Addition project',
+      title: 'Congruence project',
       visibility: 'members',
     });
     project = service.research.projects.addVersion(owner, project.id, {
       requestId: 'statement',
       expectedRevision: project.revision,
-      statement: 'Addition identity',
+      statement: 'Cubic congruence',
       source: original,
       environment: 'standard',
     });
@@ -291,7 +292,7 @@ try {
     await page.goto(`${origin}/library.html?${entry}`);
     await page.locator('[data-library-collection="shared"]').click();
     await page
-      .getByRole('link', { name: new RegExp(`Addition math-${width}`) })
+      .getByRole('link', { name: new RegExp(`Congruence math-${width}`) })
       .first()
       .click();
     assert.equal(
@@ -325,9 +326,9 @@ try {
       name: tx('参数如何对应（可选）', 'Argument mapping (optional)'),
       exact: true,
     });
-    assert.equal(await proof.inputValue(), 'by\n  intro n\n  exact Shared.zero n');
+    assert.equal(await proof.inputValue(), 'by\n  intro n\n  exact Shared.cube_mod_six n');
     await argumentsNote.fill('Library n maps to task n');
-    await proof.fill('by\n  exact Shared.zero n\n');
+    await proof.fill('by\n  exact Shared.cube_mod_six n\n');
     const prepare = trial.getByRole('button', {
       name: tx('准备并审阅候选', 'Prepare candidate for review'),
       exact: true,
@@ -342,9 +343,9 @@ try {
     await prepare.click();
     const prepared = await preparedResponse;
     assert.equal(prepared.status(), 201);
-    assert.equal(prepared.request().postDataJSON().proof, 'by\n  exact Shared.zero n\n');
+    assert.equal(prepared.request().postDataJSON().proof, 'by\n  exact Shared.cube_mod_six n\n');
     const savedTrial: ResearchLibraryTrial = (await prepared.json()).item;
-    assert.equal(savedTrial.proof, 'by\n  exact Shared.zero n');
+    assert.equal(savedTrial.proof, 'by\n  exact Shared.cube_mod_six n');
     await page.waitForURL(url => url.searchParams.get('trial') === savedTrial.id);
     await page.waitForFunction(
       value => document.querySelector<HTMLTextAreaElement>('[data-library-trial] textarea[required]')?.value === value,
@@ -378,7 +379,7 @@ try {
     phase = `recover-prepared-${width}-${language}`;
     await page.reload();
     await review.waitFor();
-    assert.equal(await proof.inputValue(), 'by\n  exact Shared.zero n');
+    assert.equal(await proof.inputValue(), 'by\n  exact Shared.cube_mod_six n');
     assert.equal(await confirmed.isChecked(), false);
     assert.equal(compilerCalls.length, initialCalls);
 
@@ -425,7 +426,7 @@ try {
 
     // A technical failure preserves the exact draft; a retry checks only this candidate.
     phase = `technical-retry-${width}-${language}`;
-    await proof.fill('by\n  simpa using Shared.zero n');
+    await proof.fill('by\n  simpa using Shared.cube_mod_six n');
     await prepare.click();
     await review.waitFor();
     let technical = true;
@@ -445,7 +446,7 @@ try {
 
     // Reload while the check is in flight, then recover the same receipt through GET.
     phase = `in-flight-recovery-${width}-${language}`;
-    await proof.fill('by\n  exact Shared.zero n -- recover in-flight');
+    await proof.fill('by\n  exact Shared.cube_mod_six n -- recover in-flight');
     await prepare.click();
     await review.waitFor();
     let finish!: (value: WebPrecheckOutput) => void;
@@ -504,11 +505,11 @@ try {
     });
     const share = proposalForm.locator('[data-library-proposal-share]'),
       submitProposal = proposalForm.locator('[data-library-proposal-submit]');
-    await explanation.fill('Apply the fixed Shared.zero result to the current exact goal.');
+    await explanation.fill('Apply the fixed Shared.cube_mod_six result to the current exact goal.');
     assert.equal(await submitProposal.isDisabled(), true);
     await share.check();
     await explanation.fill('Changed explanation');
-    await explanation.fill('Apply the fixed Shared.zero result to the current exact goal.');
+    await explanation.fill('Apply the fixed Shared.cube_mod_six result to the current exact goal.');
     assert.equal(await share.isChecked(), false, 'Editing and reverting the proposal resets sharing consent');
     assert.equal(service.research.projects.detail(owner, project.id).feedback.length, 0);
     await share.check();
@@ -565,13 +566,13 @@ try {
     phase = `exact-project-target-${width}-${language}`;
     let secondProject = service.research.projects.create(owner, {
       requestId: 'second-project',
-      title: 'Another addition project',
+      title: 'Another congruence project',
       visibility: 'members',
     });
     secondProject = service.research.projects.addVersion(owner, secondProject.id, {
       requestId: 'second-statement',
       expectedRevision: secondProject.revision,
-      statement: 'Addition identity',
+      statement: 'Cubic congruence',
       source: original,
       environment: 'standard',
     });
@@ -651,7 +652,7 @@ try {
       await page.locator('#source').inputValue(),
       candidate.payload && 'source' in candidate.payload ? candidate.payload.source : '',
     );
-    await page.getByText(`Addition math-${width} · v1`, { exact: false }).first().waitFor();
+    await page.getByText(`Congruence math-${width} · v1`, { exact: false }).first().waitFor();
     assert.equal(workerCalls, workersAtPreparation, 'Preparing the reviewed candidate never starts a worker');
     await page.screenshot({ path: path.join(output, `reviewed-new-attempt-${width}-${language}.png`), fullPage: true });
     // Submit the actual composer, preserving the browser's ResearchSelection rather than reconstructing a test-only request.
@@ -689,7 +690,7 @@ try {
 
     const beforeDiagnostics = compilerCalls.length;
     phase = `diagnostics-${width}-${language}`;
-    await proof.fill('by\n  exact Shared.zero (n + 1)');
+    await proof.fill('by\n  exact Shared.cube_mod_six (n + 1)');
     await prepare.click();
     await review.waitFor();
     compiler = async () => ({
@@ -719,7 +720,7 @@ try {
     next.sources[0].commit = 'b'.repeat(40);
     run.observation = next;
     service.storage.saveRun(owner, run);
-    await proof.fill('by\n  exact Shared.zero n -- stale source');
+    await proof.fill('by\n  exact Shared.cube_mod_six n -- stale source');
     await prepare.click();
     await trial
       .getByRole('alert')

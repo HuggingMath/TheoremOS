@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { WebRun } from '../apps/web/shared';
 import { webLimits } from '../apps/web/shared';
 import { compareResearchRuns, recoveryDescription, relatedResearchRuns } from '../apps/web/client/productFlow';
-import { loadWebSample } from '../apps/web/sample';
+import { loadCooperativeSample } from './helpers/cooperativeSample';
 
 const run = (change: Partial<WebRun> = {}): WebRun => ({
   id: 'run-a',
@@ -65,7 +65,7 @@ describe('research comparison and continuation decisions', () => {
   });
 
   it('shows actual task and dependency changes while preserving the independent acceptance boundary', () => {
-    const recorded = loadWebSample()!.run,
+    const recorded = loadCooperativeSample().run,
       before = structuredClone(recorded),
       after = structuredClone(recorded);
     before.id = 'before';

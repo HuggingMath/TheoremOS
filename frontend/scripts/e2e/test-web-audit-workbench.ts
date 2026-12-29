@@ -140,7 +140,7 @@ try {
     'W01: brand returns home with the unsent original; explicit new chat still clears it',
     async ({ page }) => {
       await home(page);
-      const original = '  对任意自然数 n，证明 $n + 0 = n$。\n\n保留原题的换行及首尾空格。  ';
+      const original = '  对任意自然数 n，证明 $n ^ 3 \\equiv n \\pmod{6}$。\n\n保留原题的换行及首尾空格。  ';
       await page.locator('#formalize-original').fill(original);
       await page.locator('#workbench-home').click();
       assert.equal(

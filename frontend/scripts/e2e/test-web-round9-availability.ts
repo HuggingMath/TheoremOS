@@ -19,7 +19,7 @@ const checks: object[] = [],
   errors: string[] = [],
   external: string[] = [],
   writes: string[] = [];
-const original = '保留这份原题：对任意自然数 n，证明 n + 0 = n。';
+const original = '保留这份原题：对任意自然数 n，证明 n ^ 3 % 6 = n % 6。';
 const texts = {
   zh: {
     runtime: '当前服务暂不支持自然语言解题，可切换到 Lean 输入。',

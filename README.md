@@ -21,7 +21,7 @@
     <a href="https://github.com/HuggingMath/TheoremOS/actions/workflows/repository-checks.yml"><img alt="Repository Checks CI" src="https://img.shields.io/github/actions/workflow/status/HuggingMath/TheoremOS/repository-checks.yml?branch=main&amp;style=flat&amp;labelColor=292524&amp;label=CI"></a>
     <a href="https://westlakenlp.com/"><img alt="WestlakeNLP Lab" src="https://img.shields.io/badge/Lab-WestlakeNLP-1e3a5f?style=flat&amp;labelColor=292524"></a>
     <a href="./docs/CHANGELOG.md"><img alt="Research preview v0.1.0-preview.2" src="https://img.shields.io/badge/preview-v0.1.0--preview.2-57534e?style=flat&amp;labelColor=292524"></a>
-    <a href="./docs/VERIFY.md"><img alt="Lean 4.33.0" src="https://img.shields.io/badge/Lean-4.33.0-2f6f56?style=flat&amp;labelColor=292524"></a>
+    <a href="./docs/VERIFY.md"><img alt="Lean 4.37.1" src="https://img.shields.io/badge/Lean-4.37.1-2f6f56?style=flat&amp;labelColor=292524"></a>
   </p>
 </div>
 
@@ -60,14 +60,14 @@
 
 ## Quick Start
 
-Verify the preset Lean 4.33.0 example locally in 30 seconds (no Mathlib download or API key):
+Verify the preset Lean 4.37.1 example locally in 30 seconds (no Mathlib download or API key):
 
 ```bash
 git clone --depth 1 https://github.com/HuggingMath/TheoremOS.git && cd TheoremOS
-elan toolchain install leanprover/lean4:v4.33.0
-lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
-# 'Tutorial.add_zero' does not depend on any axioms
-# 'Tutorial.zero_add' does not depend on any axioms
+elan toolchain install leanprover/lean4:v4.37.1
+lean +leanprover/lean4:v4.37.1 docs/examples/lean-check/Submission.lean
+# 'no_surjection' does not depend on any axioms
+# 'no_injection' depends on axioms: [propext, Quot.sound]
 ```
 
 - **Explore with zero setup** — [Online Proof Archive](https://theoremos.huggingmath.com/en/archive.html) · [Planar Anderson Case Study](./docs/CASE-STUDY.md) · [1-Min Demo](https://github.com/user-attachments/assets/57562769-aa15-474c-87ff-73265f097ec8)
@@ -79,7 +79,7 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 <summary><b>Preview workbench screenshot &amp; 4-step Lean verification replay</b></summary>
 <br>
 <p><img src="./frontend/published/assets/workbench-desktop-en.png" alt="TheoremOS workbench input, collaborative mode, and budget controls" width="100%"></p>
-<p><img src="./frontend/published/assets/proof-replay-en.gif" alt="Four-step preset Lean verification replay" width="100%"></p>
+<p><a href="https://theoremos.huggingmath.com/en/archive.html#view=quickstart">Replay both candidates and the Lean checks for Cantor’s theorem</a></p>
 </details>
 
 ---

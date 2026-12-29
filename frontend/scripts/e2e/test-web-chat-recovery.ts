@@ -8,6 +8,7 @@ import path from 'node:path';
 import type { Browser, Page } from 'playwright';
 import { readWebConfig } from '../../apps/web/config';
 import { createWebService } from '../../apps/web/server';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import type { WebRunner } from '../../apps/web/runner';
 import { webFormalizationEvidence, webFormalizationStatement } from '../../tests/helpers/webFormalizationFixture';
 import { freePort, startBrowser } from './web-scenario';
@@ -55,6 +56,7 @@ const config = readWebConfig({
   THEOREMOS_WEB_KEY_SECRET: 'a'.repeat(64),
 });
 let service = createWebService(config, runner, {
+  sample: loadCooperativeSample(),
   mailer: async item => {
     mail.push(item);
   },
@@ -230,6 +232,7 @@ try {
   // Reopen the server from disk as well as the page: the idempotency record must outlive either process.
   await service.close();
   service = createWebService(config, runner, {
+    sample: loadCooperativeSample(),
     mailer: async item => {
       mail.push(item);
     },

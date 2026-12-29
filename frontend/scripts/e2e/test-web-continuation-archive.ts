@@ -8,7 +8,7 @@ import type { Page } from 'playwright';
 import { readWebConfig } from '../../apps/web/config';
 import { nextSteps, summarizeGoals } from '../../apps/web/report';
 import type { WebRunner } from '../../apps/web/runner';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { createWebService } from '../../apps/web/server';
 import type { StoredWebArchive } from '../../apps/web/storage';
 import type { WebRunInput, WorkerInput } from '../../apps/web/shared';
@@ -33,9 +33,9 @@ await fs.access(path.join(root, 'out/web/app.js')).catch(() => {
 });
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-continuation-archive-'));
-const sample = loadWebSample()!;
+const sample = loadCooperativeSample();
 const source =
-  'import Std\n\nnamespace Tutorial\n\ntheorem zero_add (n : Nat) : 0 + n = n := by\n  sorry\n\nend Tutorial';
+  'import Std\n\nnamespace Tutorial\n\ntheorem fifth_mod_thirty (n : Nat) : n ^ 5 % 30 = n % 30 := by\n  sorry\n\nend Tutorial';
 const credential = `sk-continuation-archive-fixture-${crypto.randomUUID()}`;
 const starts: WorkerInput[] = [];
 const runner: WebRunner = {
@@ -58,9 +58,9 @@ const runner: WebRunner = {
         observation.inspection.snapshot.runId =
           observation.solverRunId;
       observation.inspection.problem.targets = observation.inspection.problem.targets.filter(
-        item => item.theoremName === 'Tutorial.zero_add',
+        item => item.theoremName === 'Tutorial.fifth_mod_thirty',
       );
-      observation.inspection.problem.statement = 'Prove zero_add using the checked add_zero helper.';
+      observation.inspection.problem.statement = 'Prove fifth_mod_thirty using the checked cube_mod_six helper.';
       observation.inspection.problem.formalStatement = source;
       observation.inspection.tasks.find(task => task.id === 'goal_1')!.kind = 'lemma';
       if (observation.plan) observation.plan.tasks.find(task => task.id === 'goal_1')!.kind = 'lemma';
@@ -136,7 +136,7 @@ async function download(page: Page, selector: string) {
 async function continuationNotice(page: Page) {
   await page.locator('#run-settings[open]').waitFor();
   const notice = page.locator('#settings-continuation');
-  assert.match(await notice.innerText(), /带入成果：add_zero/u);
+  assert.match(await notice.innerText(), /带入成果：cube_mod_six/u);
   assert.match(await notice.innerText(), /重新通过 Lean 检查与独立验收/u);
   const visible = await notice.evaluate(node => {
     const box = node.getBoundingClientRect(),
@@ -255,7 +255,7 @@ try {
         file: checkedSource.file,
         source: checkedSource.source,
       });
-      assert.match(starts[1]!.continuation!.label, /add_zero/u);
+      assert.match(starts[1]!.continuation!.label, /cube_mod_six/u);
       const continued = await waitForRun(h, starts[1]!.id, item => item.status === 'completed');
       assert.equal(continued.result!.status, 'incomplete', 'carrying a checked result does not grant acceptance');
       assert.equal((await readRun(h, run.id)).source, source);

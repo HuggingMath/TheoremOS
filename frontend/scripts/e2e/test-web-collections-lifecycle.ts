@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { createWebService } from '../../apps/web/server';
 import { readWebConfig } from '../../apps/web/config';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { WebResearchAssets } from '../../apps/web/researchAssets';
 import { WebResearchCollections } from '../../apps/web/researchCollections';
 import { freePort, startBrowser } from './web-scenario';
@@ -15,7 +15,7 @@ const root = path.resolve(import.meta.dirname, '../..'),
   output = path.join(root, 'out/product-continuity/research-lifecycle/reuse');
 await fs.mkdir(output, { recursive: true });
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-collections-lifecycle-'));
-const sample = loadWebSample()!,
+const sample = loadCooperativeSample(),
   port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 let recorded = 0,

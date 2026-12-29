@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -23,7 +24,8 @@ import {
   type ScenarioHarness,
   type ScenarioSuite,
 } from './web-scenario';
-import { loadWebSample, type WebSampleFile } from '../../apps/web/sample';
+import { type WebSampleFile } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { replaySample, withFailedAttempt } from './web-trajectory-fixture';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -35,10 +37,10 @@ await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const raw = '<img src=x onerror="globalThis.__resultsXss=1">';
 const source =
-  'namespace Fixture\n\ntheorem main (n : Nat) : n + 0 = n := by sorry\n\ntheorem side : True := by sorry\n\nend Fixture\n';
+  'namespace Fixture\n\ntheorem main (n : Nat) : n ^ 3 % 6 = n % 6 := by sorry\n\ntheorem side : True := by sorry\n\nend Fixture\n';
 const proof =
-  'namespace Fixture\n\nlemma helper (n : Nat) : n + 0 = n := rfl\n\ndef unused (n : Nat) := n + n\n\n' +
-  'theorem main (n : Nat) : n + 0 = n := helper n\n\ntheorem side : True := trivial\n\nend Fixture\n';
+  `namespace Fixture\n\nlemma helper (n : Nat) : n ^ 3 % 6 = n % 6 := by ${cubeTactic}\n\ndef unused (n : Nat) := n + n\n\n` +
+  'theorem main (n : Nat) : n ^ 3 % 6 = n % 6 := helper n\n\ntheorem side : True := trivial\n\nend Fixture\n';
 const references = (...names: string[]) => ({
   statement: [],
   proof: names.map(name => ({ name, file: 'Submission.lean' })),
@@ -57,7 +59,7 @@ const evaluated = (recorded: boolean) => ({
           theoremName: 'Fixture.main',
           status: 'kernel_verified',
           axioms: ['propext', 'Fixture.trustMe'],
-          elaboratedDeclarationType: '∀ (n : ℕ), n + 0 = n',
+          elaboratedDeclarationType: '∀ (n : ℕ), n ^ 3 % 6 = n % 6',
           ...(recorded ? { declarationReferences: references('Fixture.helper') } : {}),
         },
         {
@@ -92,16 +94,16 @@ function observation(id: string): WebObservation {
     task('main_goal', {
       kind: 'goal',
       theorem: 'Fixture.main',
-      type: '∀ (n : ℕ), n + 0 = n',
+      type: '∀ (n : ℕ), n ^ 3 % 6 = n % 6',
       plannedDependencies: ['bridge'],
     }),
     task('bridge', {
       theorem: 'Fixture.bridge',
-      type: `∀ (n : ℕ), n + 0 = n ${raw}`,
+      type: `∀ (n : ℕ), n ^ 3 % 6 = n % 6 ${raw}`,
       status: 'blocked',
       attempts: 4,
       proof: { status: 'failed', failureCategory: 'proof' },
-      feedback: `unsolved goals\nn : ℕ\n⊢ n + 0 = n ${raw}`,
+      feedback: `unsolved goals\nn : ℕ\n⊢ n ^ 3 % 6 = n % 6 ${raw}`,
     }),
     task('base', {
       theorem: 'Fixture.base',
@@ -270,8 +272,8 @@ function manyGoals(id: string): WebObservation {
     },
   };
 }
-const sample = loadWebSample()!;
-/** The recording up to zero_add's rejected first try, where the budget runs out: add_zero is checked, zero_add's latest check failed. */
+const sample = loadCooperativeSample();
+/** The recording up to fifth_mod_thirty's rejected first try, where the budget runs out: cube_mod_six is checked, fifth_mod_thirty's latest check failed. */
 function stoppedAfterFailure(): WebSampleFile {
   const recording = withFailedAttempt(sample);
   const failed = recording.events.find(event => event.type === 'task_checked' && event.details?.passed === false)!;
@@ -299,7 +301,7 @@ const runner: WebRunner = {
     return { ready: true, message: 'Local readable results fixture; no model or Lean' };
   },
   async run(input, send, signal) {
-    // The recorded sample up to add_zero's own Lean check, then the time budget runs out before acceptance.
+    // The recorded sample up to cube_mod_six's own Lean check, then the time budget runs out before acceptance.
     if (input.input.task.includes('checked')) {
       await replaySample(sample, input.id, send, signal, { until: 'task_recheck_finished' });
       send({
@@ -449,7 +451,7 @@ try {
     // Names the file declares read as it writes them (main, helper); trustMe is not declared there, so it stays in full.
     for (const value of [
       '2 个原题目标，求解过程新增了 2 个辅助声明。',
-      '∀ (n : ℕ), n + 0 = n',
+      '∀ (n : ℕ), n ^ 3 % 6 = n % 6',
       '用到：helper',
       '依赖公理：propext、Fixture.trustMe',
       'Fixture.trustMe 不在 Lean 的三个标准公理之内',
@@ -529,7 +531,7 @@ try {
       await page.locator('#detail-tab-source[aria-selected="true"]').waitFor();
       assert.equal(
         await marked(),
-        'lemma helper (n : Nat) : n + 0 = n := rfl',
+        `lemma helper (n : Nat) : n ^ 3 % 6 = n % 6 := by ${cubeTactic}`,
         "the source marks the declaration's line",
       );
       assert.equal(
@@ -615,13 +617,13 @@ try {
       '已尝试 4 次',
       '最近一次证明未通过 Lean 检查',
       `missing lemma in the pinned corpus ${raw}`,
-      `∀ (n : ℕ), n + 0 = n ${raw}`,
+      `∀ (n : ℕ), n ^ 3 % 6 = n % 6 ${raw}`,
     ])
       assert.ok(text.includes(value), `stuck view shows ${value}`);
     assert.equal(await stuck.locator('img').count(), 0);
     await noXss(page);
     await stuck.locator('summary').filter({ hasText: '最近反馈' }).click();
-    assert.ok((await stuck.locator('.diagnostic-output').innerText()).includes('⊢ n + 0 = n'));
+    assert.ok((await stuck.locator('.diagnostic-output').innerText()).includes('⊢ n ^ 3 % 6 = n % 6'));
     assert.equal(await page.locator('#detail-panel .report-outline').count(), 0, 'no proof, no structure');
     await stuck.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(output, 'stuck-desktop.png') });
@@ -736,7 +738,7 @@ try {
       await viewer.waitFor();
       await viewer.locator('[data-ask-question]').waitFor();
       assert.equal(await page.locator('#detail-tab-trajectory').getAttribute('aria-selected'), 'true');
-      assert.match(await viewer.locator('.side-viewer-heading').innerText(), /zero_add/u);
+      assert.match(await viewer.locator('.side-viewer-heading').innerText(), /fifth_mod_thirty/u);
       await page.waitForFunction(() => document.activeElement?.hasAttribute('data-ask-question'));
       assert.equal(
         h.requests.filter(item => item.pathname.endsWith('/explain')).length,
@@ -752,7 +754,7 @@ try {
       await actions.first().waitFor();
       await actions.filter({ hasText: '从已检查的代码继续' }).click();
       await page.locator('#run-settings[open]').waitFor();
-      assert.equal(await page.locator('#draft-continuation-label').innerText(), '从「add_zero · 第 1 次」继续');
+      assert.equal(await page.locator('#draft-continuation-label').innerText(), '从「cube_mod_six · 第 1 次」继续');
       assert.equal(
         await page.locator('#task').inputValue(),
         'Stop after a failed check',
@@ -790,7 +792,7 @@ try {
     await open(h, 'Stop once checked');
     const checked = page.locator('#detail-panel .result-goals .goal-row[data-goal-state="checked"]');
     await checked.waitFor();
-    assert.match(await checked.locator('code').first().innerText(), /add_zero/u);
+    assert.match(await checked.locator('code').first().innerText(), /cube_mod_six/u);
     assert.equal(
       await checked.getByRole('button', { name: '在协作中查看' }).count(),
       0,
@@ -808,10 +810,10 @@ try {
     const viewer = page.locator('#trajectory-viewer[open]');
     await viewer.waitFor();
     assert.equal(await page.locator('#detail-tab-trajectory').getAttribute('aria-selected'), 'true');
-    assert.match(await viewer.locator('.side-viewer-heading').innerText(), /add_zero[\s\S]*Lean 检查通过/u);
+    assert.match(await viewer.locator('.side-viewer-heading').innerText(), /cube_mod_six[\s\S]*Lean 检查通过/u);
     assert.match(
       await viewer.locator('.trajectory-code-text').innerText(),
-      /theorem add_zero \(n : Nat\) : n \+ 0 = n := by rfl/u,
+      /theorem cube_mod_six \(n : Nat\) : n \^ 3 % 6 = n % 6 := by rw/u,
     );
     const opened = page.locator(
       '#detail-panel .trajectory-step[data-kind="attempt"] [data-trajectory-mode="code"][aria-expanded="true"]',
@@ -819,7 +821,7 @@ try {
     assert.equal(await opened.count(), 1, 'the attempt it came from is open beside the code');
     assert.match(
       await opened.locator('xpath=ancestor::li[contains(@class,"trajectory-step")]').locator('h4').innerText(),
-      /add_zero/u,
+      /cube_mod_six/u,
     );
     await page.screenshot({ path: path.join(output, 'checked-code-desktop.png') });
     screenshots.push('checked-code-desktop.png');

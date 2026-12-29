@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 /** Bounded offline mixed-queue observation: real candidate Docker/Lean, a deliberately held local Responses fixture. */
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -300,7 +301,7 @@ try {
   csrf = (await api('/api/auth/verify', { email: 'capacity@example.org', code })).csrfToken;
   const sessionFile = path.join(output, 'operator-session.json');
   write('operator-session.json', { cookie, csrf });
-  const proof = 'import Mathlib\ntheorem capacity_proof (n : Nat) : n + 0 = n := by simp\n';
+  const proof = `import Mathlib\ntheorem capacity_proof (n : Nat) : n ^ 3 % 6 = n % 6 := by ${cubeTactic}\n`;
   seedCheck = await dockerRunner.check({ environment: 'mathlib', source: proof }, controller.signal);
   write('explanation-seed-lean.json', seedCheck);
   assert.equal((seedCheck as any).exitCode, 0);
@@ -346,7 +347,7 @@ try {
     const formalization = service.formalizations.create(
       owner,
       {
-        original: 'For every natural number n, n + 0 = n.',
+        original: 'For every natural number n, n ^ 3 % 6 = n % 6.',
         environment: 'mathlib',
         apiKey: keys.formalization!,
         effort: 'max',

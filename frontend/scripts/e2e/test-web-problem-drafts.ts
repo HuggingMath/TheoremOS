@@ -189,7 +189,7 @@ try {
   await login(page);
   release = await page.evaluate(async () => (await (await fetch('/api/product/status')).json()).release);
   phase = 'original-recovery';
-  const original = '  原题：设 $n \\in \\mathbb{N}$，证明 $n+0=n$。\n先比较归纳法与化简法，再选一条路线。\n';
+  const original = '  原题：设 $n \\in \\mathbb{N}$，证明 $n \\le n^2$。\n先比较归纳法与化简法，再选一条路线。\n';
   await page.locator('#formalize-original').fill(original);
   await openChatModelSettings(page);
   await page.locator('#formalize-model').fill('original-model');
@@ -199,13 +199,13 @@ try {
   await page.locator('#formalize-key').fill('sk-disposable-key');
   await closeNaturalSettings(page);
   await page.locator('.chat-examples > summary').click();
-  await page.locator('#formalize-example').selectOption('add-zero');
+  await page.locator('#formalize-example').selectOption('cantor');
   const choices = await page
     .locator('#formalize-example option')
     .evaluateAll(options => options.map(option => (option as HTMLOptionElement).value).filter(Boolean));
   assert.ok(choices.length > 1);
   if (!(await page.locator('#formalize-example').isVisible())) await page.locator('.chat-examples > summary').click();
-  await page.locator('#formalize-example').selectOption(choices.find(value => value !== 'add-zero')!);
+  await page.locator('#formalize-example').selectOption(choices.find(value => value !== 'cantor')!);
   assert.notEqual(await page.locator('#formalize-original').inputValue(), original);
   await page.reload();
   await page.locator('[data-recover-original]').click();
@@ -307,7 +307,7 @@ try {
   await page.locator('#formalize-original').waitFor();
   await enterLean(page);
   assert.equal(await panel(page).count(), 0, 'Authenticated Lean editor hides idle cloud-draft panel');
-  const leanSource = 'import Mathlib\n\ntheorem across_devices (n : ℕ) : n + 0 = n := by\n  sorry\n';
+  const leanSource = 'import Mathlib\n\ntheorem across_devices (n : ℕ) : n ≤ n ^ 2 := by\n  sorry\n';
   await page.locator('#source').fill(leanSource);
   await page.locator('#task').fill('保留这一份未完成证明与预算。');
   await page.locator('#composer-settings').click();

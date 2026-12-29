@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 // Disposable localhost regression fixtures. Checks are recorded responses; no models, Lean or mail.
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -53,7 +54,7 @@ const service = createWebService(
   runner,
   { sample: null, mailer: forbid },
 );
-const baseSource = 'namespace Shared\ntheorem zero (n : Nat) : n + 0 = n := by simp\nend Shared\n';
+const baseSource = `namespace Shared\ntheorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by ${cubeTactic}\nend Shared\n`;
 let moduleSource = baseSource,
   commit = 'a'.repeat(40);
 const assets = new WebResearchAssets(service.storage, {
@@ -62,7 +63,7 @@ const assets = new WebResearchAssets(service.storage, {
     return {
       environment: 'standard',
       environmentDigest: getLeanTaskEnvironment('standard').dependencyDigest,
-      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n + 0 = n', file: 'Submission/Library/Shared.lean' }],
+      declarations: [{ name: 'Shared.cube_mod_six', type: '(n : Nat) : n ^ 3 % 6 = n % 6', file: 'Submission/Library/Shared.lean' }],
       pack: {
         schema: 'theorem-os.library-pack.v1',
         modules: [
@@ -116,17 +117,17 @@ async function publish(author: string, id: string, version: string) {
   return assets.release(author, id, version);
 }
 const usage = (updated: boolean): ResearchMathUsage => ({
-  conditions: updated ? 'Locate the $n + 0$ subexpression before rewriting.' : 'For $n \\in \\mathbb{N}$.',
-  result: updated ? 'Directly establishes $n + 0 = n$.' : 'Eliminates the right additive identity $0$.',
+  conditions: updated ? 'Locate the $n ^ 3 \\bmod 6$ subexpression before rewriting.' : 'For $n \\in \\mathbb{N}$.',
+  result: updated ? 'Directly establishes $n ^ 3 \\equiv n \\pmod{6}$.' : 'Preserves residues under cubing.',
   examples: [
     {
-      id: 'addition',
-      title: updated ? 'Match the current goal' : 'Call the addition lemma',
-      declaration: 'Shared.zero',
-      type: updated ? '∀ (n : Nat), n + 0 = n' : '∀ n : Nat, n + 0 = n',
-      proof: updated ? 'by\n  intro n\n  simpa using (Shared.zero n)' : 'by\n  intro n\n  exact Shared.zero n',
+      id: 'congruence',
+      title: updated ? 'Match the current goal' : 'Call the congruence lemma',
+      declaration: 'Shared.cube_mod_six',
+      type: updated ? '∀ (n : Nat), n ^ 3 % 6 = n % 6' : '∀ n : Nat, n ^ 3 % 6 = n % 6',
+      proof: updated ? 'by\n  intro n\n  simpa using (Shared.cube_mod_six n)' : 'by\n  intro n\n  exact Shared.cube_mod_six n',
       argumentNotes: updated
-        ? 'Choose `n`, then pass `Shared.zero n` to `simpa using`.'
+        ? 'Choose `n`, then pass `Shared.cube_mod_six n` to `simpa using`.'
         : 'Pass the natural number `n`.',
     },
   ],
@@ -164,7 +165,7 @@ try {
     const asset = assets.create(author, {
       requestId: `create-${suffix}`,
       type: 'mathematics',
-      name: 'Addition usage',
+      name: 'Congruence usage',
       content: { source, usage: usage(false) },
     });
     const v1 = await publish(author, asset.id, 'v1'),
@@ -308,7 +309,7 @@ try {
       (await usageChanges.locator('.katex').count()) >= 2,
       'Formula descriptions render in before/after usage panels',
     );
-    await usageChanges.getByText('simpa using (Shared.zero n)', { exact: false }).waitFor();
+    await usageChanges.getByText('simpa using (Shared.cube_mod_six n)', { exact: false }).waitFor();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(output, `mathematical-usage-comparison-${suffix}.png`), fullPage: true });
     await usageChanges

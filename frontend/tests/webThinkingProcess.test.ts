@@ -252,11 +252,11 @@ describe('public thinking process', () => {
             revision: 2,
             dependsOn: ['first'],
             ownerId: 'researcher',
-            informalStatement: 'For every natural number n, n + 0 = n.',
-            informalProof: 'Apply Nat.add_zero to the original parameter n.',
+            informalStatement: 'For every natural number n, n ^ 3 % 6 = n % 6.',
+            informalProof: 'Apply Nat.pow_mod to the original parameter n.',
             premises: ['n is a natural number.'],
-            type: '(n : Nat) : n + 0 = n',
-            citations: ['Mathlib: Nat.add_zero'],
+            type: '(n : Nat) : n ^ 3 % 6 = n % 6',
+            citations: ['Mathlib: Nat.pow_mod'],
           },
         ],
       },
@@ -271,11 +271,11 @@ describe('public thinking process', () => {
     });
     const details = JSON.stringify(entries);
     for (const value of [
-      'Apply Nat.add_zero',
+      'Apply Nat.pow_mod',
       'n is a natural number.',
       'Prove the first branch.',
-      '(n : Nat) : n + 0 = n',
-      'Mathlib: Nat.add_zero',
+      '(n : Nat) : n ^ 3 % 6 = n % 6',
+      'Mathlib: Nat.pow_mod',
     ])
       expect(details).toContain(value);
   });
@@ -351,7 +351,7 @@ describe('public thinking process', () => {
       candidate: { commit, sourceDigest },
       sections: [
         { label: '前提', text: 'n : Nat' },
-        { label: 'Lean 陈述', text: '(n : Nat) : n + 0 = n', code: true },
+        { label: 'Lean 陈述', text: '(n : Nat) : n ^ 3 % 6 = n % 6', code: true },
       ],
     });
     for (const value of [
@@ -363,7 +363,7 @@ describe('public thinking process', () => {
       '请求修改',
       'Keep the original parameter.',
       '> 前提\n> n : Nat',
-      '> ```lean\n> (n : Nat) : n + 0 = n\n> ```',
+      '> ```lean\n> (n : Nat) : n ^ 3 % 6 = n % 6\n> ```',
     ])
       expect(quote).toContain(value);
     expect(quote).not.toContain('当前任务版本');
@@ -448,7 +448,7 @@ describe('public thinking process', () => {
       dependsOn: [],
       informalStatement: `Statement of ${item.id}.`,
       informalProof: `Argument for ${item.id}.`,
-      type: '(n : Nat) : n + 0 = n',
+      type: '(n : Nat) : n ^ 3 % 6 = n % 6',
     });
     const entries = buildThinkingEntries(
       {
@@ -531,16 +531,16 @@ describe('public thinking process', () => {
   it('finds saved tool outputs and diffs regardless of case without indexing unknown action fields', () => {
     const tool = action(1, {
       kind: 'command',
-      command: 'rg Nat.add_zero Mathlib',
+      command: 'rg Nat.pow_mod Mathlib',
       textSource: undefined,
       output: 'A saved result outside the mounted window.',
-      changes: [{ path: 'Helper.lean', change: 'update', diff: '+ exact Nat.add_zero n' }],
+      changes: [{ path: 'Helper.lean', change: 'update', diff: '+ rw [Nat.pow_mod]' }],
     });
     const [entry] = buildThinkingEntries({ routes: agentRoutes([], { actions: [tool] }) }, []);
     expect(thinkingEntryMatches(entry!, '  SAVED RESULT  ')).toBe(true);
     expect(thinkingEntryMatches(entry!, 'Helper.lean')).toBe(true);
-    expect(thinkingEntryMatches(entry!, 'exact nat.add_zero')).toBe(true);
-    expect(thinkingEntryMatches(entry!, 'zero_add')).toBe(false);
+    expect(thinkingEntryMatches(entry!, 'rw [nat.pow_mod]')).toBe(true);
+    expect(thinkingEntryMatches(entry!, 'fifth_mod_thirty')).toBe(false);
   });
 
   it('finds the full saved diagnostic, feedback and source in a collapsed-capable check', () => {
@@ -553,7 +553,7 @@ describe('public thinking process', () => {
         label: 'Check auxiliary lemma',
         text: 'Revise the first branch.',
         file: 'Auxiliary.lean',
-        source: 'theorem t (n : Nat) : n + 0 = n := by sorry',
+        source: 'theorem t (n : Nat) : n ^ 3 % 6 = n % 6 := by sorry',
         lean: {
           passed: false,
           messages: [
@@ -563,7 +563,7 @@ describe('public thinking process', () => {
         },
       },
     ]);
-    for (const query of ['type MISMATCH', 'diagnostic tail', 'revise the first', 'n + 0 = n', 'Auxiliary.lean'])
+    for (const query of ['type MISMATCH', 'diagnostic tail', 'revise the first', 'n ^ 3 % 6 = n % 6', 'Auxiliary.lean'])
       expect(thinkingEntryMatches(entry!, query)).toBe(true);
     expect(thinkingEntryMatches(entry!, 'unknown theorem')).toBe(false);
     expect(thinkingEntryMatches(entry!, '   ')).toBe(true);

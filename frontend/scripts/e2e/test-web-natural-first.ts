@@ -35,7 +35,7 @@ const service = createWebService(
     },
   },
 );
-const original = '  对任意自然数 n，证明 $n + 0 = n$。\n\n保留完整原题及空格。  ';
+const original = '  对任意自然数 n，证明 $n ≤ n ^ 2$。\n\n保留完整原题及空格。  ';
 const checks: string[] = [],
   errors: string[] = [];
 let browser: Browser | undefined, activePage: Page | undefined;
@@ -144,7 +144,7 @@ try {
     );
 
     await openExamples(page);
-    const starter = researchExamples.find(example => example.id === 'add-zero')!;
+    const starter = researchExamples.find(example => example.id === 'cantor')!;
     await page.locator('#formalize-example').selectOption(starter.id);
     assert.equal(
       await page.locator('#formalize-original').inputValue(),
@@ -372,8 +372,8 @@ try {
     await page.locator('#topbar-draft').click();
     assert.equal(await page.locator('#formalize-original').inputValue(), '');
     await openExamples(page);
-    assert.equal(await page.locator('#formalize-example option').nth(1).getAttribute('value'), 'add-zero');
-    for (const id of ['add-zero', 'schur-cubic']) {
+    assert.equal(await page.locator('#formalize-example option').nth(1).getAttribute('value'), 'cantor');
+    for (const id of ['cantor', 'schur-cubic']) {
       const example = researchExamples.find(example => example.id === id)!;
       await openExamples(page);
       await page.locator('#formalize-example').selectOption(example.id);

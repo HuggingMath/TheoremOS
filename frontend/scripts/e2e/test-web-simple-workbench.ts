@@ -57,7 +57,7 @@ const checks: object[] = [],
   external: string[] = [],
   processPolls: string[] = [];
 const screenshots: string[] = [];
-const original = '  对任意自然数 n，证明 n + 0 = n。\n\nKeep the complete original.  ';
+const original = '  对任意自然数 n，证明 n ≤ n ^ 2。\n\nKeep the complete original.  ';
 let browser: Browser | undefined,
   page: Page | undefined,
   phase = 'start',
@@ -449,7 +449,7 @@ try {
 
       await newProblem(actor);
       await actor.locator('[data-chat-examples] > summary').click();
-      const example = researchExamples.find(item => item.id === 'add-zero')!;
+      const example = researchExamples.find(item => item.id === 'cantor')!;
       await actor.locator('#formalize-example').selectOption(example.id);
       assert.equal(
         await actor.locator('#formalize-original').inputValue(),

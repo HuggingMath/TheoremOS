@@ -36,7 +36,10 @@ const completed = (items: PracticePlanItem[]) => items.filter(item => item.state
 export function CommunityPlan({ language, plan, problems, problemId, workspace, call, saved }: Props) {
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const [selected, select] = useState(plan?.date);
-  const [target, setTarget] = useState(plan?.target ?? 1200);
+  const levels = practiceDifficulties.filter(
+    level => level === plan?.target || problems.some(problem => !problem.contribution && problem.difficulty === level),
+  );
+  const [target, setTarget] = useState(plan?.target ?? levels[0]);
   const [daily, setDaily] = useState(plan?.daily ?? 2);
   const [editing, setEditing] = useState(!plan?.active);
   const [busy, setBusy] = useState(false);
@@ -120,8 +123,13 @@ export function CommunityPlan({ language, plan, problems, problemId, workspace, 
     }
   };
   const weekdays = [
-    tx('一', 'Mon'), tx('二', 'Tue'), tx('三', 'Wed'), tx('四', 'Thu'),
-    tx('五', 'Fri'), tx('六', 'Sat'), tx('日', 'Sun'),
+    tx('一', 'Mon'),
+    tx('二', 'Tue'),
+    tx('三', 'Wed'),
+    tx('四', 'Thu'),
+    tx('五', 'Fri'),
+    tx('六', 'Sat'),
+    tx('日', 'Sun'),
   ];
   return (
     <section class="practice-plan">
@@ -147,7 +155,7 @@ export function CommunityPlan({ language, plan, problems, problemId, workspace, 
             <label>
               {tx('难度上限', 'Difficulty limit')}
               <select value={target} disabled={busy} onChange={event => setTarget(Number(event.currentTarget.value))}>
-                {practiceDifficulties.map(value => (
+                {levels.map(value => (
                   <option key={value} value={value}>
                     {value}
                   </option>

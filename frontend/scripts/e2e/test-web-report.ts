@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -14,7 +15,7 @@ import { themeStorageKey } from '../../apps/web/client/themePreference';
 import { formalizationDigest, readFormalizationArtifact } from '../../src/math/formalization';
 import { assertInformalizationEvidence } from '../../src/math/informalization';
 import { formalize } from '../mathematics/formalize';
-import { ADDITION_PROOF, approvedFormalization } from '../../tests/helpers/approvedFormalizationFixture';
+import { CUBE_MOD_SIX_PROOF, approvedFormalization } from '../../tests/helpers/approvedFormalizationFixture';
 import { fixtureStatement } from '../../tests/helpers/formalizationFixture';
 import { webExplanationEvidence, type FixtureUnit } from '../../tests/helpers/webExplanationFixture';
 import { audit } from './web-a11y';
@@ -57,57 +58,57 @@ assert.deepEqual(JSON.parse(printed.at(-1)!), {
   requestDigest: formalization.requestDigest,
   output: formalFile,
   bytes: fs.statSync(formalFile).size,
-  targets: ['addition'],
+  targets: ['cube_mod_six'],
   correspondences: 6,
   locatedCorrespondences: 5,
 });
-// The explanation page: ADDITION_PROOF proves the formalization's `addition` through a helper with the same statement.
+// The explanation page: CUBE_MOD_SIX_PROOF proves the formalization's `cube_mod_six` through a helper with the same statement.
 // Links cover a whole formula, a phrase and a formula together, inline code, and a tactic's argument.
 const units: FixtureUnit[] = [
   {
     name: 'helper',
     kind: 'theorem',
-    snippet: 'theorem helper (n : Nat) : n + 0 = n := rfl',
-    statement: '对每个自然数 $n$，有 $n + 0 = n$。',
-    statementLinks: [{ text: 'n + 0', lean: 'n + 0 = n' }],
-    texts: ['由加法的定义，`rfl` 直接给出这个等式。'],
-    links: [[{ text: '`rfl`', lean: 'rfl' }]],
+    snippet: `theorem helper (n : Nat) : n ^ 3 % 6 = n % 6 := by ${cubeTactic}`,
+    statement: '对每个自然数 $n$，有 $n ^ 3 \\equiv n \\pmod{6}$。',
+    statementLinks: [{ text: 'n ^ 3', lean: 'n ^ 3 % 6 = n % 6' }],
+    texts: ['先用 `Nat.pow_mod` 把底数对六取余，再逐一核对六种余数。'],
+    links: [[{ text: '`Nat.pow_mod`', lean: 'Nat.pow_mod' }]],
   },
   {
-    name: 'addition',
+    name: 'cube_mod_six',
     kind: 'theorem',
-    snippet: 'theorem addition (n : Nat) : n + 0 = n := by\n  exact helper n',
+    snippet: 'theorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by\n  exact helper n',
     uses: ['helper'],
-    statement: '对任意自然数 $n$，$n + 0 = n$。',
+    statement: '对任意自然数 $n$，$n ^ 3 \\equiv n \\pmod{6}$。',
     statementLinks: [{ text: '自然数 $n$', lean: '(n : Nat)' }],
     steps: [['exact helper n']],
     texts: ['把引理 helper 用在 $n$ 上就得到结论，目标随之关闭。'],
     links: [[{ text: '引理 helper 用在 $n$ 上', lean: 'helper n' }]],
-    goals: [{ snippet: 'exact helper n', before: ['n : Nat\n⊢ n + 0 = n'], after: [] }],
+    goals: [{ snippet: 'exact helper n', before: ['n : Nat\n⊢ n ^ 3 % 6 = n % 6'], after: [] }],
   },
 ];
 const evidence = webExplanationEvidence({
-  proof: ADDITION_PROOF,
-  target: 'addition',
+  proof: CUBE_MOD_SIX_PROOF,
+  target: 'cube_mod_six',
   units,
   aligned: true,
   formalization,
 });
 const { markdown } = assertInformalizationEvidence(evidence);
-const explained = explanationDocument(evidence, ADDITION_PROOF, formalization);
-const explainFile = writeStaticReport(root, path.join(work, 'addition.html'), {
+const explained = explanationDocument(evidence, CUBE_MOD_SIX_PROOF, formalization);
+const explainFile = writeStaticReport(root, path.join(work, 'cube_mod_six.html'), {
   page: 'explain',
   data: {
     schema: 'theorem-os.web-explanation-report.v1',
-    title: 'synthetic_addition',
+    title: 'synthetic_cube_mod_six',
     environment: 'standard',
-    proof: ADDITION_PROOF,
+    proof: CUBE_MOD_SIX_PROOF,
     document: explained,
     markdown,
-    filename: 'addition.md',
+    filename: 'cube_mod_six.md',
   },
 });
-const lines = ADDITION_PROOF.replace(/\n$/u, '').split('\n').length;
+const lines = CUBE_MOD_SIX_PROOF.replace(/\n$/u, '').split('\n').length;
 
 async function open(
   browser: Browser,
@@ -277,8 +278,8 @@ try {
     'the report has all the assets needed to render its formulas',
   );
   assert.deepEqual(outside(requests), [pathToFileURL(explainFile).href], 'the page loads nothing but itself');
-  assert.equal(await page.title(), 'synthetic_addition · 证明讲解 · TheoremOS');
-  assert.equal(await page.locator('#explain-run-title').innerText(), 'synthetic_addition');
+  assert.equal(await page.title(), 'synthetic_cube_mod_six · 证明讲解 · TheoremOS');
+  assert.equal(await page.locator('#explain-run-title').innerText(), 'synthetic_cube_mod_six');
   assert.equal(await page.locator('#explain-lean-code .lean-row').count(), lines);
   assert.equal(await page.locator('#explain-back').isVisible(), false);
   assert.equal(await page.locator('.brand').getAttribute('href'), null);
@@ -287,28 +288,28 @@ try {
     0,
   );
   const download = page.locator('#explain-prose-head a[download]');
-  assert.equal(await download.getAttribute('download'), 'addition.md');
+  assert.equal(await download.getAttribute('download'), 'cube_mod_six.md');
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
-  assert.equal(file.suggestedFilename(), 'addition.md');
+  assert.equal(file.suggestedFilename(), 'cube_mod_six.md');
   assert.equal(fs.readFileSync((await file.path())!, 'utf8'), markdown);
   mark('the explanation report opens from disk with nothing to fetch, no workbench links, and downloads its Markdown');
-  // A proof id informalize derived from the target (`addition`) says nothing the toolbar does not, so the top bar leaves it out.
-  const derivedFile = writeStaticReport(root, path.join(work, 'addition-derived.html'), {
+  // A proof id informalize derived from the target (`cube_mod_six`) says nothing the toolbar does not, so the top bar leaves it out.
+  const derivedFile = writeStaticReport(root, path.join(work, 'cube_mod_six-derived.html'), {
     page: 'explain',
     data: {
       schema: 'theorem-os.web-explanation-report.v1',
-      title: 'addition',
+      title: 'cube_mod_six',
       environment: 'standard',
-      proof: ADDITION_PROOF,
+      proof: CUBE_MOD_SIX_PROOF,
       document: explained,
       markdown,
-      filename: 'addition.md',
+      filename: 'cube_mod_six.md',
     },
   });
   const derived = await open(browser, derivedFile, { locale: 'zh' });
   await derived.page.locator('#explain-prose .explain-document').waitFor();
   assert.equal(await derived.page.locator('#explain-run-title').isHidden(), true);
-  assert.equal(await derived.page.title(), 'addition · 证明讲解 · TheoremOS');
+  assert.equal(await derived.page.title(), 'cube_mod_six · 证明讲解 · TheoremOS');
   await derived.context.close();
   // A Lean name may wrap only after a `.` or `_`.
   assert.equal(await page.locator('.formal-problem .explain-section-meta code wbr').count(), 1);
@@ -328,31 +329,31 @@ try {
         .join('+'),
     );
   // A fragment inside another underlines its own words: quantifierScope is left with no words of its own, the conclusion
-  // keeps what '+' does not take but its lone 'n', too narrow to tap, and instanceCoherence ('n + 0'), whose Lean is not in
+  // keeps what '^' does not take but its lone 'n', too narrow to tap, and instanceCoherence ('n ^ 3 % 6'), whose Lean is not in
   // the proof, goes with the conclusion, so a click on its '0' marks the conclusion's Lean and lists both.
   assert.deepEqual(await aspects(marks), ['assumptions', 'domains', 'definitions', 'conclusions+instanceCoherence']);
-  assert.deepEqual(await marks.allInnerTexts(), ['For every', 'natural number n', '+', '0 = n']);
-  // The chosen pair's text is tinted, '+' inside it too, and the pieces standing for it are underlined solid.
+  assert.deepEqual(await marks.allInnerTexts(), ['For every', 'natural number n', '^', '3 % 6 = n % 6']);
+  // The chosen pair's text is tinted, '^' inside it too, and the pieces standing for it are underlined solid.
   const chosen = problem.locator('.formal-original .explain-link.is-active');
-  await marks.filter({ hasText: '0 = n' }).click();
+  await marks.filter({ hasText: '3 % 6 = n % 6' }).click();
   assert.equal(await desktopSplit.getAttribute('data-layout'), 'compare', 'a fragment brings up its Lean evidence');
   assert.equal(await rail.isVisible(), false, 'Lean comparison keeps both columns for the proof and source');
   await page.locator('#explain-lean-code .lean-row.is-use').first().waitFor();
   assert.deepEqual(await rowsWith(page, '#explain-lean-code', 'is-use'), [3]);
-  assert.deepEqual(await highlighted(page, 'explain-use'), ['n + 0 = n']);
-  assert.deepEqual(await chosen.allInnerTexts(), ['0 = n']);
-  assert.deepEqual(await tinted(page), ['n + 0 = n']);
-  await marks.filter({ hasText: /^\+$/u }).click();
-  assert.deepEqual(await highlighted(page, 'explain-use'), ['+']);
-  assert.deepEqual(await chosen.allInnerTexts(), ['+']);
-  assert.deepEqual(await tinted(page), ['+']);
+  assert.deepEqual(await highlighted(page, 'explain-use'), ['n ^ 3 % 6 = n % 6']);
+  assert.deepEqual(await chosen.allInnerTexts(), ['3 % 6 = n % 6']);
+  assert.deepEqual(await tinted(page), ['n ^ 3 % 6 = n % 6']);
+  await marks.filter({ hasText: /^\^$/u }).click();
+  assert.deepEqual(await highlighted(page, 'explain-use'), ['^']);
+  assert.deepEqual(await chosen.allInnerTexts(), ['^']);
+  assert.deepEqual(await tinted(page), ['^']);
   // quantifierScope has no words of its own left: a second click on a fragment inside it steps out to it, a third back.
   const every = marks.filter({ hasText: 'For every' });
   assert.equal(await every.getAttribute('title'), '假设 · 直接对应\n再点一次，选中包含它的更长片段');
   await every.click();
-  assert.deepEqual(await highlighted(page, 'explain-use'), ['addition (n : Nat) :']);
+  assert.deepEqual(await highlighted(page, 'explain-use'), ['cube_mod_six (n : Nat) :']);
   await every.click();
-  assert.deepEqual(await highlighted(page, 'explain-use'), ['theorem addition (n : Nat)']);
+  assert.deepEqual(await highlighted(page, 'explain-use'), ['theorem cube_mod_six (n : Nat)']);
   assert.deepEqual(await tinted(page), ['For every natural number n']);
   assert.equal(await chosen.count(), 0, 'no piece is its own fragment');
   await every.click();
@@ -364,7 +365,7 @@ try {
   );
   await problem.locator('.formal-problem-details > summary').click();
   assert.equal(await problem.locator('.formal-correspondence').count(), correspondences.length);
-  assert.deepEqual(await problem.locator('.formal-lean.is-unplaced').allInnerTexts(), ['forall (n : Nat), n + 0 = n']);
+  assert.deepEqual(await problem.locator('.formal-lean.is-unplaced').allInnerTexts(), ['forall (n : Nat), n ^ 3 % 6 = n % 6']);
   await problem
     .locator(
       `button.formal-lean[data-correspondence="${correspondences.findIndex(item => item.aspect === 'domains')}"]`,
@@ -380,13 +381,13 @@ try {
   // Linked phrases: each chooses its statement or step and marks where its Lean is written.
   const section = (name: string) =>
     page.locator(`.explain-section:has(#explain-section-${explained.sections.findIndex(item => item.name === name)})`);
-  const addition = section('addition'),
+  const cube_mod_six = section('cube_mod_six'),
     helper = section('helper');
-  const statementLink = addition.locator('.explain-statement [data-action="link"]');
+  const statementLink = cube_mod_six.locator('.explain-statement [data-action="link"]');
   await page.locator('[data-action="layout"][data-layout="read"]').click();
   assert.equal(await statementLink.count(), 1);
   assert.equal(await statementLink.isVisible(), false, 'the repeated statement is folded');
-  await addition.locator('.explain-statement-details > summary').press('Enter');
+  await cube_mod_six.locator('.explain-statement-details > summary').press('Enter');
   assert.equal(await statementLink.locator('.math').count(), 1, 'a phrase and a formula form one link');
   assert.equal(
     await statementLink.evaluate(link => {
@@ -407,20 +408,20 @@ try {
   const formula = helper.locator('.explain-statement [data-action="link"]');
   assert.equal(
     await formula.locator('.math').getAttribute('title'),
-    'n + 0 = n',
+    'n ^ 3 \\equiv n \\pmod{6}',
     'a link into a formula takes the whole formula',
   );
   await formula.click();
-  assert.deepEqual(await highlighted(page, 'explain-use'), ['n + 0 = n']);
+  assert.deepEqual(await highlighted(page, 'explain-use'), ['n ^ 3 % 6 = n % 6']);
   assert.deepEqual(await rowsWith(page, '#explain-lean-code', 'is-active'), [1]);
   const code = helper.locator('.explain-steps [data-action="link"]');
-  assert.equal(await code.locator('code').innerText(), 'rfl');
+  assert.equal(await code.locator('code').innerText(), 'Nat.pow_mod');
   await code.click();
-  assert.deepEqual(await highlighted(page, 'explain-use'), ['rfl']);
+  assert.deepEqual(await highlighted(page, 'explain-use'), ['Nat.pow_mod']);
   mark('linked phrases (a phrase with its formula, a whole formula, inline code) mark exactly their Lean');
 
   // The keyboard reaches a link; Enter chooses it like a click. The target's step shows its goals, checked by both auditors.
-  const step = addition.locator('.explain-steps [data-action="link"]');
+  const step = cube_mod_six.locator('.explain-steps [data-action="link"]');
   // Off the prose pane first, so only focus decides what is previewed.
   await page.mouse.move(4, 4);
   await step.focus();
@@ -431,10 +432,10 @@ try {
     document.querySelector('#explain-lean-code .lean-row[data-line="4"]')?.classList.contains('is-active'),
   );
   assert.deepEqual(await rowsWith(page, '#explain-lean-code', 'is-active'), [4]);
-  const checkStep = addition.locator('.explain-steps > li > details > summary');
+  const checkStep = cube_mod_six.locator('.explain-steps > li > details > summary');
   await checkStep.click();
-  assert.ok(await addition.locator('.explain-goal-checked').isVisible());
-  assert.equal(await addition.locator('.explain-goal-checked').innerText(), '2 个审核模型对照过');
+  assert.ok(await cube_mod_six.locator('.explain-goal-checked').isVisible());
+  assert.equal(await cube_mod_six.locator('.explain-goal-checked').innerText(), '2 个审核模型对照过');
   assert.equal(await helper.locator('.explain-goals').count(), 0, 'no goals were recorded for the helper');
   await checkStep.click();
   // The note on dotted phrases sits with the source and review context, folded until asked for.
@@ -447,7 +448,7 @@ try {
   );
 
   // A cited lemma jumps within the file; Back returns to the citation instead of leaving the report.
-  const cite = addition.locator('[data-action="use"]').filter({ hasText: 'helper' }),
+  const cite = cube_mod_six.locator('[data-action="use"]').filter({ hasText: 'helper' }),
     back = page.locator('#explain-prose-head [data-action="return"]');
   await cite.click();
   await page
@@ -462,7 +463,7 @@ try {
   await back.waitFor({ state: 'detached' });
   // The address also records the place in the proof, after the #.
   assert.equal(page.url().split('#')[0], pathToFileURL(explainFile).href, 'Back stays in the report');
-  assert.match(page.url(), /#at=addition&step=\d+$/u, 'the address records the place Back returned to');
+  assert.match(page.url(), /#at=cube_mod_six&step=\d+$/u, 'the address records the place Back returned to');
   assert.deepEqual(await rowsWith(page, '#explain-lean-code', 'is-active'), [4], 'Back chooses the step it left');
   assert.ok(await cite.evaluate(node => node === document.activeElement));
   mark('in the report, Back after a cited lemma returns to the citation and stays on the page');
@@ -483,7 +484,7 @@ try {
   assert.match(page.url(), /#at=helper$/u);
   await back.click();
   await back.waitFor({ state: 'detached' });
-  assert.match(page.url(), /#at=addition&step=1$/u);
+  assert.match(page.url(), /#at=cube_mod_six&step=1$/u);
   await page.locator('[data-action="contents"]:focus').waitFor();
   assert.deepEqual(outside(requests), [pathToFileURL(explainFile).href], 'using the directory does not fetch anything');
   mark('the offline proof directory jumps to a declaration and returns to the step it left');
@@ -533,7 +534,7 @@ try {
   await strip.locator('[data-action="wider"]').click();
   assert.equal(await split.getAttribute('data-pane'), 'lean');
   assert.equal(await strip.innerText(), '原题\nFor every natural number n\n直接对应：量词范围\n回到最短的片段');
-  assert.deepEqual(await highlighted(phone.page, 'explain-use'), ['theorem addition (n : Nat)']);
+  assert.deepEqual(await highlighted(phone.page, 'explain-use'), ['theorem cube_mod_six (n : Nat)']);
   assert.deepEqual(await audit(phone.page), [], 'accessibility problems on the phone layout');
   assert.deepEqual(await contrastProblems(phone.page), [], 'contrast problems on the phone layout');
   await phone.page.locator('#explain-lean-code .lean-row[data-line="4"]').click();
@@ -555,7 +556,7 @@ try {
 
   const english = await open(browser, explainFile, { locale: 'en' });
   await english.page.locator('#explain-prose .explain-document').waitFor();
-  assert.equal(await english.page.title(), 'synthetic_addition · Proof explanation · TheoremOS');
+  assert.equal(await english.page.title(), 'synthetic_cube_mod_six · Proof explanation · TheoremOS');
   assert.equal(
     await english.page.getByRole('heading', { level: 1 }).innerText(),
     explained.sections.find(section => section.target)!.title,
@@ -578,7 +579,7 @@ try {
   const fpage = formal.page;
   await fpage.locator('#formal-content:not([hidden])').waitFor();
   assert.deepEqual(outside(formal.requests), [pathToFileURL(formalFile).href], 'the page loads nothing but itself');
-  assert.equal(await fpage.title(), 'synthetic_addition · 形式化对照 · TheoremOS');
+  assert.equal(await fpage.title(), 'synthetic_cube_mod_six · 形式化对照 · TheoremOS');
   assert.equal(await fpage.locator('#formal-lean-count').innerText(), '1 行');
   assert.equal(
     await fpage.locator('#formal-lean-code .lean-row .lean-mark.is-statement').count(),
@@ -610,24 +611,24 @@ try {
       .locator('.formal-correspondence.is-active')
       .evaluateAll(items => items.map(item => Number((item as HTMLElement).dataset.item)));
   const fchosen = fpage.locator('.formal-original .explain-link.is-active');
-  // The conclusion's '0 = n' also carries instanceCoherence ('n + 0'), whose Lean is not in the proof: both are listed.
-  await fmarks.filter({ hasText: '0 = n' }).click();
+  // The conclusion's '3 % 6 = n % 6' also carries instanceCoherence ('n ^ 3 % 6'), whose Lean is not in the proof: both are listed.
+  await fmarks.filter({ hasText: '3 % 6 = n % 6' }).click();
   assert.deepEqual(
     await active(),
     ['conclusions', 'instanceCoherence'].map(aspect =>
       formalData.correspondences.findIndex(item => item.aspect === aspect),
     ),
   );
-  assert.deepEqual(await highlighted(fpage, 'explain-use'), ['n + 0 = n']);
+  assert.deepEqual(await highlighted(fpage, 'explain-use'), ['n ^ 3 % 6 = n % 6']);
   assert.deepEqual(await rowsWith(fpage, '#formal-lean-code', 'is-active'), [1]);
-  assert.deepEqual(await fchosen.allInnerTexts(), ['0 = n']);
-  assert.deepEqual(await tinted(fpage), ['n + 0 = n']);
+  assert.deepEqual(await fchosen.allInnerTexts(), ['3 % 6 = n % 6']);
+  assert.deepEqual(await tinted(fpage), ['n ^ 3 % 6 = n % 6']);
   // A second click on a fragment inside quantifierScope steps out to it; a Lean line then starts again.
   const fevery = fmarks.filter({ hasText: 'For every' });
   await fevery.click();
   await fevery.click();
   assert.deepEqual(await active(), [formalData.correspondences.findIndex(item => item.aspect === 'quantifierScope')]);
-  assert.deepEqual(await highlighted(fpage, 'explain-use'), ['theorem addition (n : Nat)']);
+  assert.deepEqual(await highlighted(fpage, 'explain-use'), ['theorem cube_mod_six (n : Nat)']);
   assert.deepEqual(await tinted(fpage), ['For every natural number n']);
   // A Lean line tints, in the original, all the text of the pairs written on it.
   await fpage.locator('#formal-lean-code .lean-row[data-line="1"]').click();
@@ -636,14 +637,14 @@ try {
     formalData.correspondences.flatMap((item, index) => (item.lean.length ? [index] : [])),
   );
   assert.deepEqual(await fchosen.allInnerTexts(), await fmarks.allInnerTexts());
-  assert.deepEqual(await tinted(fpage), ['For every natural number n', 'n + 0 = n']);
+  assert.deepEqual(await tinted(fpage), ['For every natural number n', 'n ^ 3 % 6 = n % 6']);
   await fevery.click();
   assert.deepEqual(await tinted(fpage), ['For every'], 'after a Lean line a fragment starts from its own pair');
-  assert.deepEqual(await fpage.locator('.formal-lean.is-unplaced').allInnerTexts(), ['forall (n : Nat), n + 0 = n']);
+  assert.deepEqual(await fpage.locator('.formal-lean.is-unplaced').allInnerTexts(), ['forall (n : Nat), n ^ 3 % 6 = n % 6']);
   const scope = formalData.correspondences.findIndex(item => item.aspect === 'quantifierScope');
   await fpage.locator(`button.formal-lean[data-correspondence="${scope}"]`).click();
   assert.deepEqual(await active(), [scope]);
-  assert.deepEqual(await highlighted(fpage, 'explain-use'), ['theorem addition (n : Nat)']);
+  assert.deepEqual(await highlighted(fpage, 'explain-use'), ['theorem cube_mod_six (n : Nat)']);
   await fpage.mouse.move(4, 4);
   await fmarks.first().focus();
   await fpage.keyboard.press(' ');
@@ -686,7 +687,7 @@ try {
   assert.equal(await fstrip.innerText(), '原题\nFor every\n直接对应：假设\n选中更长的片段');
   await fstrip.locator('[data-action="wider"]').click();
   assert.equal(await fstrip.innerText(), '原题\nFor every natural number n\n直接对应：量词范围\n回到最短的片段');
-  assert.deepEqual(await highlighted(formalPhone.page, 'explain-use'), ['theorem addition (n : Nat)']);
+  assert.deepEqual(await highlighted(formalPhone.page, 'explain-use'), ['theorem cube_mod_six (n : Nat)']);
   assert.deepEqual(await contrastProblems(formalPhone.page), [], 'contrast problems on the phone strip');
   await fstrip.locator('[data-action="wider"]').click();
   assert.equal(await fstrip.innerText(), '原题\nFor every\n直接对应：假设\n选中更长的片段', 'it wraps round');
@@ -698,7 +699,7 @@ try {
   await formalPhone.context.close();
   const formalEnglish = await open(browser, formalFile, { locale: 'en' });
   await formalEnglish.page.locator('#formal-content:not([hidden])').waitFor();
-  assert.equal(await formalEnglish.page.title(), 'synthetic_addition · Formalization comparison · TheoremOS');
+  assert.equal(await formalEnglish.page.title(), 'synthetic_cube_mod_six · Formalization comparison · TheoremOS');
   assert.equal(await formalEnglish.page.locator('#formal-back-heading').innerText(), 'Blind back-translation');
   await formalEnglish.context.close();
   mark(
@@ -707,19 +708,19 @@ try {
 
   // A derived page: a statement line wider than a phone, two aspects quoting the same words, a pair quoting the whole
   // problem and one quoting a long elaborated type. One click on the words finds both pairs, and the unplaced
-  // instanceCoherence of 'n + 0' with them, whose Lean is not in the source; the line wraps on a phone.
+  // instanceCoherence of 'n ^ 3 % 6' with them, whose Lean is not in the source; the line wraps on a phone.
   const long = structuredClone(formalization),
-    at = fixtureStatement.indexOf('n + 0 = n');
+    at = fixtureStatement.indexOf('n ^ 3 % 6 = n % 6');
   const elaborated =
-    'forall (n : Nat),\n  Eq.{1} Nat\n    (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) n\n' +
-    '      (OfNat.ofNat.{0} Nat 0 (instOfNatNat 0)))\n    n';
-  long.candidate.source = 'theorem addition (a b c d e f g h i j k l m : Nat) (n : Nat) : n + 0 = n := by sorry\n';
+    'forall (n : Nat),\n  Eq.{1} Nat\n    (Nat.mod (Nat.pow n (OfNat.ofNat.{0} Nat 3 (instOfNatNat 3)))\n' +
+    '      (OfNat.ofNat.{0} Nat 6 (instOfNatNat 6)))\n    (Nat.mod n (OfNat.ofNat.{0} Nat 6 (instOfNatNat 6)))';
+  long.candidate.source = 'theorem cube_mod_six (a b c d e f g h i j k l m : Nat) (n : Nat) : n ^ 3 % 6 = n % 6 := by sorry\n';
   const reviewed = long.workflow!.reviews[0]!.review;
   assert.ok('correspondences' in reviewed);
   const template = reviewed.correspondences[0]!;
   reviewed.correspondences.push(
-    { ...template, aspect: 'instanceCoherence', originalFragment: 'n + 0 = n.', candidateFragment: '0' },
-    { ...template, aspect: 'conclusions', originalFragment: fixtureStatement, candidateFragment: 'n + 0 = n' },
+    { ...template, aspect: 'instanceCoherence', originalFragment: 'n ^ 3 % 6 = n % 6.', candidateFragment: '3' },
+    { ...template, aspect: 'conclusions', originalFragment: fixtureStatement, candidateFragment: 'n ^ 3 % 6 = n % 6' },
     {
       ...template,
       aspect: 'quantifierScope',
@@ -731,17 +732,17 @@ try {
       ...template,
       aspect: 'domains',
       originalFragment: 'For every natural number n',
-      candidateFragment: 'theorem addition (a b c d e f g h i j k l m : Nat) (n : Nat)',
+      candidateFragment: 'theorem cube_mod_six (a b c d e f g h i j k l m : Nat) (n : Nat)',
     },
   );
   const longData = formalizationReport(long);
   const pair = [
-    longData.correspondences.findIndex(item => item.aspect === 'conclusions' && item.original === 'n + 0 = n'),
-    longData.correspondences.findIndex(item => item.aspect === 'instanceCoherence' && item.leanText === '0'),
+    longData.correspondences.findIndex(item => item.aspect === 'conclusions' && item.original === 'n ^ 3 % 6 = n % 6'),
+    longData.correspondences.findIndex(item => item.aspect === 'instanceCoherence' && item.leanText === '3'),
   ];
   assert.ok(at > 0 && pair.every(index => index >= 0 && longData.correspondences[index]!.lean.length === 1));
   const unplaced = longData.correspondences.findIndex(
-    item => item.aspect === 'instanceCoherence' && item.original === 'n + 0',
+    item => item.aspect === 'instanceCoherence' && item.original === 'n ^ 3 % 6',
   );
   assert.ok(unplaced >= 0 && !longData.correspondences[unplaced]!.lean.length);
   const found = [...pair, unplaced];
@@ -753,7 +754,7 @@ try {
     const opened = await open(browser, longFile, { locale: 'zh', width, height: 844 }),
       lpage = opened.page;
     await lpage.locator('#formal-content:not([hidden])').waitFor();
-    const words = lpage.locator('.formal-original [data-action="correspondence"]').filter({ hasText: '0 = n' });
+    const words = lpage.locator('.formal-original [data-action="correspondence"]').filter({ hasText: '3 % 6 = n % 6' });
     assert.equal(await words.getAttribute('data-correspondence'), found.join(' '));
     assert.equal(
       await words.getAttribute('title'),
@@ -766,11 +767,11 @@ try {
         .evaluateAll(items => items.map(item => Number((item as HTMLElement).dataset.item)).sort((a, b) => a - b)),
       found.toSorted((a, b) => a - b),
     );
-    assert.deepEqual(await highlighted(lpage, 'explain-use'), ['n + 0 = n', '0']);
+    assert.deepEqual(await highlighted(lpage, 'explain-use'), ['n ^ 3 % 6 = n % 6', '3']);
     if (width === 390)
       assert.equal(
         await lpage.locator('#formal-chosen').innerText(),
-        '原题\nn + 0 = n\n直接对应：结论、类型类实例\n选中更长的片段',
+        '原题\nn ^ 3 % 6 = n % 6\n直接对应：结论、类型类实例\n选中更长的片段',
       );
     if (width === 390)
       assert.equal(await oneRow(lpage, '#formal-toolbar'), true, 'the target and the Lean/原题 switch share a row');

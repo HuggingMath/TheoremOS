@@ -485,6 +485,8 @@
   color: var(--blue-600);
 }
 .training-topics {
+  max-height: 14rem;
+  overflow-y: auto;
   flex-wrap: wrap;
   gap: 2px 18px;
 }
@@ -516,12 +518,13 @@
   font-size: 13px;
 }
 .training-task {
-  grid-template-columns: 48px minmax(0, 1fr) 45px 84px;
+  grid-template-columns: 8ch minmax(0, 1fr) 45px 84px;
   border-bottom: 1px solid var(--gray-200);
   padding-block: 12px;
   text-decoration: none;
 }
 .training-task strong {
+  overflow-wrap: anywhere;
   color: var(--gray-900);
   font-size: 15px;
 }
@@ -584,7 +587,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .training-task {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-columns: 8ch minmax(0, 1fr) auto;
     gap: 4px 10px;
   }
   .training-task span:nth-child(3) {
@@ -809,15 +812,15 @@
 }
 .insights-level {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 7ch;
+  grid-template-columns: 40px minmax(0, 1fr) max-content;
   gap: 12px;
   align-items: center;
   margin-block: 17px;
   font-size: 14px;
 }
 .insights-level > div {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  gap: 2px;
 }
 .insights-legend i,
 .insights-level i {
@@ -825,6 +828,10 @@
   height: 13px;
   background: var(--gray-200);
   border-radius: 2px;
+}
+.insights-level i {
+  min-width: 3px;
+  height: 10px;
 }
 .insights-legend i {
   width: 11px;
@@ -24144,6 +24151,9 @@ body:has(.trail-comparison[open]) {
   gap: 16px;
   overflow-wrap: anywhere;
 }
+.lesson-name > span {
+  flex-shrink: 0;
+}
 .lesson-name span,
 .lesson-level,
 .lesson-history summary > span {
@@ -24961,6 +24971,26 @@ body:has(.trail-comparison[open]) {
 }
 .community-pager span {
   padding: 0 10px;
+}
+.lesson-pager {
+  margin-block: 12px;
+}
+.lesson-filters {
+  scroll-margin-top: 80px;
+}
+@media (max-width: 480px) {
+  .lesson-pager {
+    gap: 3px;
+  }
+  .lesson-pager button {
+    min-width: 30px;
+    padding-inline: 4px;
+  }
+  .lesson-pager span {
+    padding-inline: 2px;
+    font-size: 12px;
+    text-align: center;
+  }
 }
 @media (max-width: 820px) {
   .community-head {

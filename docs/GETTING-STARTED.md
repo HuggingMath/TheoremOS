@@ -4,7 +4,7 @@
 
 TheoremOS is a cloud-based AI mathematical research system built to work alongside mathematicians. It accepts natural language, $`\TeX`$, and Lean 4 inputs and runs entirely in the browser—no local Lean toolchain or Docker setup is required. The platform itself is free to use; you supply your own model API key and pay the model provider directly for your API usage.
 
-This tutorial walks through the current workbench interface using a simple natural-number proposition ($`n + 0 = n`$) to illustrate login, model and two-stage budget settings, statement review, and artifact export. The result and download screenshots at the end are taken from a built-in read-only example on the workbench to illustrate the interface layout.
+This tutorial uses Cantor’s theorem to walk through sign-in, model and budget settings, statement review, and downloading a verification kit.
 
 ## 1. Requesting Access and Signing In
 
@@ -52,7 +52,7 @@ Next, configure the **two-stage budgets** in the lower portion of the settings s
 
 To familiarize yourself with the workflow, submit the following test prompt in the main input box using the unified **TheoremOS mathematics environment** (submitting immediately invokes the model and consumes API quota):
 
-> For every natural number n, prove that n + 0 = n.
+> For every type α, show that no function from α onto its power set exists and that its power set cannot inject into α. Represent subsets by predicates on α.
 
 When working on actual research problems, state all definitions, hypotheses, ambient spaces, and conclusions explicitly, and cite relevant references where helpful.
 
@@ -70,9 +70,7 @@ Pay close attention to types (e.g., $`\mathbb{N}`$ vs. $`\mathbb{Z}`$), hypothes
 2. **Review and Confirm**: Compare your original prompt against the generated Lean code and independent back-translation. Check the confirmation box to enable and click **"Confirm statement"**, then click **"Use in research draft"** in the next step.
 3. **Launch Proof Research**: Clicking "Use in research draft" **only imports the statement into a workbench draft; it does not start proof search automatically**, nor does it transfer a one-time API key from the standalone formalization page. In the workbench's **"Research settings"**, configure your proof model, API key, and proof budget, then click **"Start research"**.
 
-![Manual statement review area on the standalone formalization page illustrating a fixed small example with the original prompt, generated Lean statement, unchecked confirmation box, and disabled Confirm statement button](../frontend/published/assets/guide/statement-review-en.png)
-
-*Figure 5: The statement review area on the standalone formalization page (`formalize.html`), using a fixed small example to illustrate the interface (checking the confirmation box enables "Confirm statement" before importing into a research draft).*
+Check the direction of each map. The proposed surjection starts at α, while the proposed injection starts at the power set of α. Lean represents a subset by a predicate of type `α → Prop`. The statement should include both goals.
 
 ## 4. Inspecting the Acceptance Report and Downloading Artifacts
 
@@ -80,9 +78,7 @@ Once a run finishes—or when browsing a built-in read-only example from the sid
 
 For problems originating from natural language, **if the proof succeeds**, the interface displays **"Lean statement proved"** and separately indicates whether the statement was manually confirmed. Keep in mind that compiling without syntax errors, having candidate sketches, stopping normally, or exhausting the budget cannot be equated with a verified proof; **always rely on the independent Lean kernel check of the complete problem**. Partial progress and failed attempts are also retained for inspection.
 
-![Result view and verified proof summary from a built-in read-only workbench example showing the complete original problem passed status](../frontend/published/assets/guide/result-en.png)
-
-*Figure 6: Inspecting the verified proof and acceptance report view (screenshot from a built-in read-only workbench example).*
+In the [Cantor replay](https://theoremos.huggingmath.com/en/archive.html#view=quickstart), select **Lean feedback** to see the argument order error, then **Full verification** to check the two original goals.
 
 TheoremOS provides three download options depending on what you need to archive or audit:
 
@@ -94,7 +90,7 @@ TheoremOS provides three download options depending on what you need to archive 
 
 ![Download verification kit section from a built-in read-only workbench example showing the Download verification kit button and local verification instructions](../frontend/published/assets/guide/download-en.png)
 
-*Figure 7: The "Download verification kit" entry and local verification instructions (screenshot from a built-in read-only workbench example).*
+*Figure 5: The "Download verification kit" entry and local verification instructions (screenshot from a built-in read-only workbench example).*
 
 ## 5. Common Blockers and Troubleshooting
 

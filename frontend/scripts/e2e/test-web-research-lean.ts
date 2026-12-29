@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -36,18 +37,18 @@ const assets = new WebResearchAssets(storage, {
   validateMathematics: mathematics.validate,
 });
 try {
-  const source = 'import Lean\n\ntheorem shared_zero (n : Nat) : n + 0 = n := by exact Nat.add_zero n\n';
+  const source = `import Lean\n\ntheorem shared_cube (n : Nat) : n ^ 3 % 6 = n % 6 := by ${cubeTactic}\n`;
   const originalCheck = await runner.check({ environment: 'standard', source }, AbortSignal.timeout(60_000));
   assert.equal(originalCheck.exitCode, 0, originalCheck.output);
   const environmentDigest = getLeanTaskEnvironment('standard').dependencyDigest;
   const base = buildTheoremKnowledge([
     {
-      name: 'shared_zero',
+      name: 'shared_cube',
       file: 'Evidence.lean',
-      type: '(n : Nat) : n + 0 = n',
+      type: '(n : Nat) : n ^ 3 % 6 = n % 6',
       typeKind: 'source-header',
       kind: 'lemma',
-      description: 'Reusable zero-addition lemma',
+      description: 'Reusable congruence lemma',
       premises: [],
       dependencies: { statement: [], proof: [], tasks: [], coverage: 'recorded' },
       files: { 'Evidence.lean': source },
@@ -66,7 +67,7 @@ try {
   const draft = assets.create('alice-fixture', {
     requestId: 'create-library',
     type: 'mathematics',
-    name: 'Zero addition',
+    name: 'Exponentiation',
     content: { source: { kind: 'knowledge', catalogDigest: catalog.digest, entryIds: [base.entries[0].id] } },
   });
   const publication = await assets.publish('alice-fixture', draft.id, {
@@ -88,7 +89,7 @@ try {
   const consumer =
     'import Lean\n' +
     modules.map(module => `import ${module.module}`).join('\n') +
-    '\n\ntheorem consumer (n : Nat) : n + 0 = n := by exact shared_zero n\n';
+    '\n\ntheorem consumer (n : Nat) : n ^ 3 % 6 = n % 6 := by exact shared_cube n\n';
   const marker = 'THEOREMOS_RESEARCH_REFERENCES:';
   const commands = leanReferenceCommands('consumer', modules, marker, {});
   const checked = await runner.check(
@@ -102,7 +103,7 @@ try {
     modules.map(module => module.file),
   );
   assert.equal(references.status, 'complete', JSON.stringify(references));
-  assert(references.status === 'complete' && references.references.proof.some(item => item.name === 'shared_zero'));
+  assert(references.status === 'complete' && references.references.proof.some(item => item.name === 'shared_cube'));
   const missing = await runner.check({ environment: 'standard', source: consumer }, AbortSignal.timeout(60_000));
   assert.notEqual(missing.exitCode, 0, 'Consumer must fail without the fixed library.');
   const candidate = 'import Local.Helper\n\ntheorem candidate_target : True := by exact local_helper\n';

@@ -1,12 +1,25 @@
-namespace Tutorial
+theorem no_surjection (α : Type) (f : α → α → Prop) :
+    ¬ (∀ p : α → Prop, ∃ x, f x = p) := by
+  intro surj
+  obtain ⟨x, hx⟩ := surj (fun a => ¬ f a a)
+  have diag : f x x ↔ ¬ f x x := Iff.of_eq (congrFun hx x)
+  have missing : ¬ f x x := fun h => diag.mp h h
+  exact missing (diag.mpr missing)
 
-theorem add_zero (n : Nat) : n + 0 = n := by
-  rfl
+theorem no_injection (α : Type) (g : (α → Prop) → α) :
+    ¬ (∀ p q, g p = g q → p = q) := by
+  intro inj
+  let f := fun x a => ∃ p, g p = x ∧ p a
+  apply no_surjection α f
+  intro p
+  refine ⟨g p, ?_⟩
+  funext a
+  apply propext
+  constructor
+  · rintro ⟨q, hq, ha⟩
+    exact (inj q p hq) ▸ ha
+  · intro ha
+    exact ⟨p, rfl, ha⟩
 
-theorem zero_add (n : Nat) : 0 + n = n := by
-  exact Nat.zero_add n
-
-end Tutorial
-
-#print axioms Tutorial.add_zero
-#print axioms Tutorial.zero_add
+#print axioms no_surjection
+#print axioms no_injection

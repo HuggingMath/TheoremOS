@@ -95,14 +95,14 @@ function leanCode(source: string) {
     .map((line, index) => {
       let cursor = 0;
       let markup = '';
-      for (const match of line.matchAll(/\b(namespace|theorem|by|end|exact|rfl|Nat)\b/g)) {
+      for (const match of line.matchAll(/\b(theorem|by|intro|obtain|have|let|fun|apply|funext|exact|rintro|constructor|refine|rfl|Type|Prop)\b/g)) {
         markup +=
           escape(line.slice(cursor, match.index)) +
-          `<span class="syntax-${match[0] === 'Nat' ? 'type' : 'keyword'}">${match[0]}</span>`;
+          `<span class="syntax-${match[0] === 'Type' || match[0] === 'Prop' ? 'type' : 'keyword'}">${match[0]}</span>`;
         cursor = match.index! + match[0].length;
       }
       markup += escape(line.slice(cursor));
-      return `<span class="code-line${line.includes('exact Nat.zero_add') ? ' is-change' : ''}" data-line="${index + 1}">${markup || '&#8203;'}</span>`;
+      return `<span class="code-line${line.includes('inj q p hq') ? ' is-change' : ''}" data-line="${index + 1}">${markup || '&#8203;'}</span>`;
     })
     .join('');
 }
@@ -116,8 +116,8 @@ const replayText = {
       ['完整原题验收', '验收源码'],
     ],
     feedback:
-      '<h3>还需证明左侧加零</h3><p><code>add_zero</code> 可由 <code>rfl</code> 完成；<br><code>zero_add</code> 需要已有引理。</p>',
-    hint: '下一份候选使用 <code>Nat.zero_add n</code>。',
+      '<h3>单射证明中的等式方向相反</h3><p><code>inj p q</code> 需要 <code>g p = g q</code>，而已有的 <code>hq</code> 给出相反的等式。</p>',
+    hint: '交换前两个参数，用 <code>inj q p hq</code> 得到 <code>q = p</code>。',
     badge: '证明回放',
     steps: '回放的四个步骤',
     play: '播放回放',
@@ -147,8 +147,8 @@ const replayText = {
       ['Full verification', 'Verified source'],
     ],
     feedback:
-      '<h3>Left addition still needs a proof</h3><p><code>add_zero</code> closes with <code>rfl</code>;<br><code>zero_add</code> needs an existing lemma.</p>',
-    hint: 'The next candidate uses <code>Nat.zero_add n</code>.',
+      '<h3>The equality is reversed</h3><p><code>inj p q</code> expects <code>g p = g q</code>. The hypothesis <code>hq</code> gives the reverse equality.</p>',
+    hint: 'Swap the arguments and use <code>inj q p hq</code> to obtain <code>q = p</code>.',
     badge: 'Proof replay',
     steps: 'The four steps of the replay',
     play: 'Play the replay',
@@ -188,6 +188,8 @@ export function researchReplay(
     evidence.modelInvoked !== false ||
     evidence.official !== false ||
     evidence.status !== 'evaluated_passed' ||
+    evidence.targets[0]?.theorem !== 'no_surjection' ||
+    evidence.targets[1]?.theorem !== 'no_injection' ||
     evidence.targets.length !== 2 ||
     !evidence.targets.every(target => target.status === 'kernel_verified' && target.sorryCount === 0)
   ) {
@@ -199,7 +201,7 @@ export function researchReplay(
     { id: 'repair', file: 'Submission.lean', code: proofSource },
     { id: 'verified', file: 'Submission.lean', code: proofSource },
   ].map((stage, index) => ({ ...stage, label: text.stages[index][0], note: text.stages[index][1] }));
-  const feedback = `<div class="demo-diagnostic">${text.feedback}<pre><code>n : Nat\n⊢ 0 + n = n</code></pre><p class="diagnostic-hint">${text.hint}</p></div>`;
+  const feedback = `<div class="demo-diagnostic">${text.feedback}<pre><code>hq : g q = g p\n⊢ g p = g q</code></pre><p class="diagnostic-hint">${text.hint}</p></div>`;
   return `<div class="replay-window" data-ui data-replay-playing="false" data-replay-current="verified" data-replay-state="paused">
     <div class="replay-chrome"><span class="replay-badge"><span class="status-dot"></span>${text.badge}</span></div>
     <div class="replay-tabs" role="tablist" aria-label="${text.steps}">${stages.map(stage => `<button type="button" role="tab" id="demo-${stage.id}" aria-controls="stage-${stage.id}" aria-selected="${stage.id === 'verified'}" tabindex="${stage.id === 'verified' ? '0' : '-1'}" data-replay-stage="${stage.id}" data-step-state="${stage.id === 'verified' ? 'current' : 'complete'}" disabled><span>${stage.label}</span><i data-lucide="${stage.id === 'verified' ? 'shield-check' : 'arrow-right'}"></i></button>`).join('')}</div>

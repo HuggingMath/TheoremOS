@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import {
   clickWorkbenchAction,
   openAdvancedChatSettings,
@@ -39,22 +40,22 @@ await fs.mkdir(output, { recursive: true });
 const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-chat-browser-'));
 const original = `  ${webFormalizationStatement}\n\n  `;
 const question = '请解释这道题的证明思路。',
-  followup = '你刚才提到的交换律在 Lean 中怎么表达？';
-const answer = '这是加法交换律的一个实例。可以用 Nat.add_comm n 1，但这里的回答不代表 Lean 验收。';
+  followup = '你刚才提到的同余在 Lean 中怎么证明？';
+const answer = '先用 Nat.pow_mod 把底数对六取余，然后枚举六个余数。';
 const richCode = [
-  'theorem addition (n : Nat) : n + 1 = 1 + n := by',
-  ...Array.from({ length: 18 }, (_, index) => `  -- 证明说明 ${index + 1}：使用加法交换律`),
-  '  exact Nat.add_comm n 1',
+  'theorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by',
+  ...Array.from({ length: 18 }, (_, index) => `  -- 证明说明 ${index + 1}：核对模六的余数`),
+  '  ' + cubeTactic,
 ].join('\n');
 const richAnswer = [
   '## 证明思路',
   '',
-  String.raw`设 $n \in \mathbb{N}$。**加法交换律**给出`,
+  String.raw`设 $n \in \mathbb{N}$。**立方同余**给出`,
   '',
-  '$$n + 1 = 1 + n$$',
+  '$$n^3 \\equiv n \\pmod{6}$$',
   '',
-  '1. 对任意自然数使用交换律。',
-  '2. 代入第二个参数 1。',
+  '1. 用 Nat.pow_mod 把底数对六取余。',
+  '2. 逐一核对六种余数。',
   '',
   '```lean',
   richCode,
@@ -151,10 +152,7 @@ const runner: WebRunner = {
       type: 'result',
       result: {
         status,
-        proof:
-          status === 'evaluated_passed'
-            ? input.input.source.replace('sorry', 'exact Nat.add_comm n 1')
-            : input.input.source,
+        proof: status === 'evaluated_passed' ? input.input.source.replace('sorry', cubeTactic) : input.input.source,
         report: { status, fixture: true },
       },
     });
@@ -669,7 +667,7 @@ try {
     await page.locator('[data-research-artifact="source"]').click();
     await page.locator('#detail-panel[data-tab="source"]').waitFor();
     if (width === 390) {
-      assert.match(await page.locator('#detail-panel .code-scroll code').innerText(), /exact Nat.add_comm n 1/u);
+      assert.match(await page.locator('#detail-panel .code-scroll code').innerText(), /Nat[.]pow_mod/u);
       assert.equal(
         await page.locator('.source-status.verified').count(),
         1,
@@ -688,7 +686,7 @@ try {
     );
     assert.match(
       (await page.locator('#chat-original-panel pre code').first().textContent()) ?? '',
-      /theorem addition/u,
+      /theorem cube_mod_six/u,
     );
     assert.equal(
       await page.locator('#chat-original-panel .chat-backtranslation').count(),
@@ -1534,7 +1532,7 @@ try {
       await expectMessage(page, webFormalizationStatement);
       await openChatHistory(page);
       const row = page.locator(`[data-chat-row="${saved.id}"]`),
-        title = `History ${width}: additive identity`;
+        title = `History ${width}: congruence`;
       await historyMetadata(page, saved.id);
       await page.clock.install();
       const refreshVisibleHistory = async () => {
@@ -1583,7 +1581,7 @@ try {
       await page.locator('[data-chat-search]').fill('NO MATCHING CONVERSATION');
       await row.waitFor({ state: 'detached' });
       await page.getByText('没有匹配的对话', { exact: true }).waitFor();
-      await page.locator('[data-chat-search]').fill('ADDITIVE IDENTITY');
+      await page.locator('[data-chat-search]').fill('CONGRUENCE');
       await row.waitFor();
       await page.reload();
       await expectMessage(page, webFormalizationStatement);

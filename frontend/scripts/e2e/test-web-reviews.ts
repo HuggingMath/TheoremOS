@@ -76,9 +76,9 @@ const baseTask: WebPlanTask = {
 };
 const oldTask: WebPlanTask = {
   ...baseTask,
-  objective: 'Historical addition identity contract',
+  objective: 'Historical congruence contract',
   revision: 0,
-  type: '∀ (n : Nat), n + 0 = n',
+  type: '∀ (n : Nat), n ^ 3 % 6 = n % 6',
 };
 const premiseTask: WebPlanTask = {
   id: 'premise',
@@ -150,9 +150,9 @@ const historical = review('superseded', {
   id: 'review_historical',
   version: oldVersion,
   snapshotDigest: mathDigest('historical-blind-statement'),
-  intendedStatement: 'For every natural n, adding zero leaves n unchanged.',
-  leanStatement: 'theorem base : ∀ (n : Nat), n + 0 = n',
-  summary: 'The old addition identity statement was replaced.',
+  intendedStatement: 'For every natural n, n is congruent to its cube modulo six.',
+  leanStatement: 'theorem base : ∀ (n : Nat), n ^ 3 % 6 = n % 6',
+  summary: 'The old congruence statement was replaced.',
 });
 const reusable = review('accepted', {
   id: 'review_original_reuse',

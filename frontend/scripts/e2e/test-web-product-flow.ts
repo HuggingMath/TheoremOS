@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { Browser, Page } from 'playwright';
 import { readWebConfig } from '../../apps/web/config';
 import { createWebService } from '../../apps/web/server';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import type { WebRunner } from '../../apps/web/runner';
 import type { WebGuidanceRecord, WebObservation } from '../../apps/web/collaboration';
 import type { WebRun, WebRunInput, WorkerInput } from '../../apps/web/shared';
@@ -25,7 +25,7 @@ const staticRoot = process.env.THEOREMOS_FRONTEND_TEST_STATIC_ROOT ?? path.join(
 await fs.access(path.join(staticRoot, 'app.js'));
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-product-flow-'));
-const sample = loadWebSample()!;
+const sample = loadCooperativeSample();
 const credential = 'sk-disposable-product-flow-fixture';
 const now = () => new Date().toISOString();
 type Control = { observation: WebObservation; emit(): void; finish(): void };
@@ -347,10 +347,10 @@ try {
     try {
       if (focusedHome) {
         phase = `home-math/${locale}/${width}`;
-        const partial = await run(page, 'partial', { task: 'partial| Prove $n + 0 = n$ for $n \\in \\mathbb{N}$' });
-        await run(page, 'accepted', { task: 'accepted| Proof of $0 + n = n$ and $n + 0 = n$' });
+        const partial = await run(page, 'partial', { task: 'partial| Prove $n ^ 3 \\equiv n \\pmod{6}$ for $n \\in \\mathbb{N}$' });
+        await run(page, 'accepted', { task: 'accepted| Proof of $n ^ 5 \\equiv n \\pmod{30}$ and $n ^ 3 \\equiv n \\pmod{6}$' });
         plan = await run(page, 'plan', {
-          task: 'plan| Check $\\forall n \\in \\mathbb{N},\\;n + 0 = n$',
+          task: 'plan| Check $\\forall n \\in \\mathbb{N},\\;n ^ 3 \\equiv n \\pmod{6}$',
           source: '-- separate mathematical title fixture\n' + sample.run.source,
           planApproval: true,
         });
@@ -438,7 +438,7 @@ try {
         unknown = await run(page, 'unknown');
       const helper = partial.observation!.inspection.tasks.find(item => item.id === 'goal_1')!;
       const mismatch = await run(page, 'changed-statement', {
-        source: sample.run.source.replace('n + 0 = n', 'n + 0 = n + 0'),
+        source: sample.run.source.replace('n ^ 3 % 6 = n % 6', 'n ^ 7 % 42 = n % 42'),
         continueFrom: {
           runId: partial.id,
           taskId: helper.id,
@@ -498,7 +498,7 @@ try {
         /暂无记录|Not recorded/u,
         'Missing plan rationale stays explicitly unknown',
       );
-      await summary.locator('.decision-summary-tasks button').filter({ hasText: 'Tutorial.zero_add' }).first().click();
+      await summary.locator('.decision-summary-tasks button').filter({ hasText: 'Tutorial.fifth_mod_thirty' }).first().click();
       await page.locator('[data-roadmap-node="task:goal_2"][aria-pressed="true"]').waitFor();
       await shot(page, `plan-task-node-${locale}-${width}`);
       await visitRun(page, plan.id);
@@ -563,7 +563,7 @@ try {
       await visitRun(page, partial.id);
       await page.locator('[data-chat-recovery="continue-checked"]').click();
       await page.locator('#run-settings[open]').waitFor();
-      assert.match(await page.locator('#settings-continuation').innerText(), /add_zero/u);
+      assert.match(await page.locator('#settings-continuation').innerText(), /cube_mod_six/u);
       assert.equal(await page.locator('#source').inputValue(), partial.source);
       await closeSettings(page);
       assert.equal(await page.locator('[data-continuation-preview] code').innerText(), helper.proof.commit);
@@ -730,7 +730,7 @@ try {
       assert.ok(shown.includes(expectedReceipt.id));
       assert.equal(
         await page.getByRole('textbox', { name: locale === 'zh' ? '名称' : 'Name', exact: true }).inputValue(),
-        'Tutorial.add_zero',
+        'Tutorial.cube_mod_six',
       );
       assert.equal(
         (await libraryList(page)).length,

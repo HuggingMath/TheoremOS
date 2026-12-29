@@ -6,16 +6,16 @@ The public proof packages can be checked with Lean and the original benchmark to
 
 ## Quick check: the website replay example
 
-Install Git, Python 3, and [Elan / Lean](https://lean-lang.org/install/). The [short example](./examples/lean-check/Submission.lean) proves the two statements shown in the [website's preset replay](https://theoremos.huggingmath.com/en/#demo), `Tutorial.add_zero` and `Tutorial.zero_add`, using only Lean's standard library:
+Install Git, Python 3 and [Elan / Lean](https://lean-lang.org/install/). The [Cantor example](./examples/lean-check/Submission.lean) uses only the Lean standard library. The [website replay](https://theoremos.huggingmath.com/en/archive.html#view=quickstart) shows the same proof, first ruling out a surjection onto the power set and then an injection in the reverse direction.
 
 ```bash
 git clone --depth 1 https://github.com/HuggingMath/TheoremOS.git
 cd TheoremOS
-elan toolchain install leanprover/lean4:v4.33.0
-lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
+elan toolchain install leanprover/lean4:v4.37.1
+lean +leanprover/lean4:v4.37.1 docs/examples/lean-check/Submission.lean
 ```
 
-The command should exit successfully and print that each theorem does not depend on any axioms. This example demonstrates the checking workflow without Mathlib or model calls; the research proof records below have their own statements and environments.
+Lean reports no axioms for `no_surjection`. The second theorem, `no_injection`, uses `propext` and `Quot.sound`.
 
 ## Dimitrov: reproduce an archived proof
 

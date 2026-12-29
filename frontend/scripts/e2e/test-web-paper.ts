@@ -1,3 +1,4 @@
+import { fifthTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -26,7 +27,7 @@ const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-paper-'));
 const owner = crypto.randomUUID(),
   csrf = crypto.randomUUID().replaceAll('-', '').repeat(2),
   id = crypto.randomUUID();
-const source = 'theorem zero_add (n : Nat) : 0 + n = n := by\n  exact Nat.zero_add n\n';
+const source = `theorem fifth_mod_thirty (n : Nat) : n ^ 5 % 30 = n % 30 := by\n  ${fifthTactic}\n`;
 const at = new Date().toISOString();
 const run: WebRun = {
   id,
@@ -55,10 +56,10 @@ storage.saveSession({ id: owner, csrf, touchedAt: Date.now() });
 storage.saveRun(owner, run);
 
 const first =
-  '\\begin{theorem}\nFor every natural number $n$, $0+n=n$.\n\\end{theorem}\n\\begin{proof}\nBy recursion.\n\\end{proof}';
+  '\\begin{theorem}\nFor every natural number $n$, $n^5 \\equiv n \\pmod{30}$.\n\\end{theorem}\n\\begin{proof}\nCheck the residues.\n\\end{proof}';
 const revised = first.replace(
-  'By recursion.',
-  'Induct on $n$. The base case follows from $0+0=0$. The recursive definition gives $0+(n+1)=(0+n)+1=n+1$.',
+  'Check the residues.',
+  'Reduce modulo $2$, $3$ and $5$. Fermat’s little theorem gives $n^5 \\equiv n$ for each of these primes. Since they are pairwise coprime, the congruence holds modulo $30$.',
 );
 const calls: Array<{
   instructions: string;
@@ -66,7 +67,7 @@ const calls: Array<{
   reasoning?: { effort: string };
   input: Array<{ content: string }>;
 }> = [];
-const review = JSON.stringify({ findings: [{ line: 5, message: 'Spell out the base case and inductive step.' }] });
+const review = JSON.stringify({ findings: [{ line: 5, message: 'Explain how to combine the prime moduli.' }] });
 let releaseFirstCall!: () => void;
 const firstCallGate = new Promise<void>(resolve => {
   releaseFirstCall = resolve;
@@ -135,7 +136,7 @@ try {
   await page.goto(`${origin}/paper.html?run=${id}&lang=zh`);
   await page.getByRole('heading', { name: '尚无论文初稿' }).waitFor();
   assert.equal(await page.getByLabel('正文语言', { exact: true }).count(), 0);
-  const downloadPath = `${origin}/api/runs/${id}/paper/download?target=zero_add`;
+  const downloadPath = `${origin}/api/runs/${id}/paper/download?target=fifth_mod_thirty`;
   assert.equal((await context.request.get(downloadPath)).status(), 404);
   await page.getByRole('button', { name: '生成初稿', exact: true }).click();
   const dialog = page.getByRole('dialog'),
@@ -180,7 +181,7 @@ try {
   await page.getByText('模型审阅完成', { exact: true }).waitFor();
   assert.deepEqual(localOperations(temporary).queues.paper, { running: 0, queued: 0 });
   maintenanceFile(temporary, false);
-  assert.match(await page.getByLabel('main.tex', { exact: true }).innerText(), /Induct on/);
+  assert.match(await page.getByLabel('main.tex', { exact: true }).innerText(), /Reduce modulo/);
   assert.equal(calls.length, 4);
   assert.deepEqual(
     calls.map(item => item.model),
@@ -188,15 +189,15 @@ try {
   );
   assert.ok(calls.every(item => item.reasoning?.effort === 'max'));
   assert.equal(JSON.parse(calls[0].input[0].content).proof, source);
-  assert.equal(JSON.parse(calls[0].input[0].content).target, 'zero_add');
-  assert.match(JSON.parse(calls[2].input[0].content).findings[0].message, /base case/);
+  assert.equal(JSON.parse(calls[0].input[0].content).target, 'fifth_mod_thirty');
+  assert.match(JSON.parse(calls[2].input[0].content).findings[0].message, /prime moduli/);
   const zipPath = path.join(temporary, 'paper.zip');
   const download = await context.request.get(downloadPath);
   assert.equal(download.status(), 200);
   await fs.writeFile(zipPath, await download.body());
   assert.equal(execFileSync('unzip', ['-p', zipPath, 'main.tex'], { encoding: 'utf8' }), revised + '\n');
   assert.equal(execFileSync('unzip', ['-p', zipPath, 'template.tex'], { encoding: 'utf8' }), paperTemplate.source);
-  const pdfDownload = await context.request.get(origin + '/api/runs/' + id + '/paper/pdf?target=zero_add');
+  const pdfDownload = await context.request.get(origin + '/api/runs/' + id + '/paper/pdf?target=fifth_mod_thirty');
   assert.equal(pdfDownload.status(), 200);
   assert.equal(pdfDownload.headers()['content-type'], 'application/pdf');
   assert.equal(

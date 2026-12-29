@@ -10,7 +10,7 @@ import { WebKnowledgeService } from '../apps/web/knowledgeService';
 import { WebResearchWorkspace } from '../apps/web/researchWorkspace';
 import { researchProblemEvidence, WebResearchProblems } from '../apps/web/researchProblems';
 import { WebResearchApi } from '../apps/web/researchApi';
-import { loadWebSample } from '../apps/web/sample';
+import { loadCooperativeSample } from './helpers/cooperativeSample';
 import type { WebJobs } from '../apps/web/jobs';
 import type { WebRunner } from '../apps/web/runner';
 import type { WebRun } from '../apps/web/shared';
@@ -393,7 +393,7 @@ function fixture(storage = new WebStorage()) {
   return { storage, projects, assets, knowledge, jobs, workspace, problems, save };
 }
 function recorded(title = 'Recorded proof') {
-  const sample = loadWebSample()!,
+  const sample = loadCooperativeSample(),
     run = structuredClone(sample.run);
   run.id = crypto.randomUUID();
   run.title = title;

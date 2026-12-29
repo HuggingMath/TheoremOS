@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { buildSiteCatalog } from '../docs/web/catalog';
 import { acceptedProofRows, featuredProof, researchReplay } from '../docs/web/presentation';
-import { LOCAL_EXAMPLE_FAILED_PROOF, LOCAL_EXAMPLE_PROOF } from '../src/math/localExample';
+import { failedCandidate, repairedCandidate } from './mathematics/proofReplay';
 import { analyticsWebsiteId, customDomain, pagesOrigin } from '../docs/web/site';
 import { archiveAssetVersions, archiveCounts, buildArchive, versionArchivePage } from './site-archive';
 
@@ -73,7 +73,7 @@ for (const [locale, directory] of [
       page = versionArchivePage(
         archiveCounts(page, catalog).replace(
           '<!-- research-replay -->',
-          researchReplay(LOCAL_EXAMPLE_FAILED_PROOF, LOCAL_EXAMPLE_PROOF, replay, locale, 'archive'),
+          researchReplay(failedCandidate, repairedCandidate, replay, locale, 'archive'),
         ),
         archiveVersions,
       );

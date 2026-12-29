@@ -21,7 +21,7 @@
     <a href="https://github.com/HuggingMath/TheoremOS/actions/workflows/repository-checks.yml"><img alt="Repository Checks CI" src="https://img.shields.io/github/actions/workflow/status/HuggingMath/TheoremOS/repository-checks.yml?branch=main&amp;style=flat&amp;labelColor=292524&amp;label=CI"></a>
     <a href="https://westlakenlp.com/"><img alt="WestlakeNLP Lab" src="https://img.shields.io/badge/Lab-WestlakeNLP-1e3a5f?style=flat&amp;labelColor=292524"></a>
     <a href="./docs/CHANGELOG.md"><img alt="Research preview v0.1.0-preview.2" src="https://img.shields.io/badge/preview-v0.1.0--preview.2-57534e?style=flat&amp;labelColor=292524"></a>
-    <a href="./docs/VERIFY.zh-CN.md"><img alt="Lean 4.33.0" src="https://img.shields.io/badge/Lean-4.33.0-2f6f56?style=flat&amp;labelColor=292524"></a>
+    <a href="./docs/VERIFY.zh-CN.md"><img alt="Lean 4.37.1" src="https://img.shields.io/badge/Lean-4.37.1-2f6f56?style=flat&amp;labelColor=292524"></a>
   </p>
 </div>
 
@@ -60,14 +60,14 @@
 
 ## 快速开始
 
-30 秒在本地独立核验预设 Lean 4.33.0 示例（无需下载 Mathlib 或模型 Key）：
+30 秒在本地独立核验预设 Lean 4.37.1 示例（无需下载 Mathlib 或模型 Key）：
 
 ```bash
 git clone --depth 1 https://github.com/HuggingMath/TheoremOS.git && cd TheoremOS
-elan toolchain install leanprover/lean4:v4.33.0
-lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
-# 'Tutorial.add_zero' does not depend on any axioms
-# 'Tutorial.zero_add' does not depend on any axioms
+elan toolchain install leanprover/lean4:v4.37.1
+lean +leanprover/lean4:v4.37.1 docs/examples/lean-check/Submission.lean
+# 'no_surjection' does not depend on any axioms
+# 'no_injection' depends on axioms: [propext, Quot.sound]
 ```
 
 - **免配置直接体验** — [在线证明档案](https://theoremos.huggingmath.com/archive.html) · [平面 Anderson 算子谱案例](./docs/CASE-STUDY.zh-CN.md) · [1 分钟演示](https://github.com/user-attachments/assets/57562769-aa15-474c-87ff-73265f097ec8)
@@ -79,7 +79,7 @@ lean +leanprover/lean4:v4.33.0 docs/examples/lean-check/Submission.lean
 <summary><b>展开查看工作台截图与四步 Lean 独立验收回放</b></summary>
 <br>
 <p><img src="./frontend/published/assets/workbench-desktop.png" alt="TheoremOS 工作台界面：题目输入、协同模式与预算设置" width="100%"></p>
-<p><img src="./frontend/published/assets/proof-replay-zh.gif" alt="Lean 4 四步验收回放" width="100%"></p>
+<p><a href="https://theoremos.huggingmath.com/archive.html#view=quickstart">回放康托尔定理的两次候选与 Lean 验收结果</a></p>
 </details>
 
 ---

@@ -245,6 +245,6 @@ export function checkLeanFile(action: WebAgentAction): string | undefined {
   return /--file\s+'?([^\s']+)/u.exec(command)?.[1] ?? '';
 }
 
-/** A task as a reader knows it: the last part of its theorem's name (Tutorial.add_zero → add_zero). */
+/** A task as a reader knows it: the last part of its theorem's name (Cantor.no_injection → no_injection). */
 export const taskNames = (tasks: readonly { id: string; theorem?: string }[]) =>
   new Map(tasks.flatMap(task => (task.theorem ? [[task.id, task.theorem.split('.').at(-1)!] as const] : [])));

@@ -252,23 +252,6 @@ export const leanModules = [
   }),
 ];
 
-export const verificationReport =
-  'https://github.com/HuggingMath/theorem-os-harness/blob/505888fc98ec4b7e109fa1b46036cbfb607c1f48/research/solver-comparison-2026-12-03.md';
-export const verificationExamples = [
-  { zh: '布尔代数分配律', en: 'Boolean distributivity' },
-  { zh: '存在量词下的合取交换律', en: 'Swapping predicates under an existential' },
-  { zh: 'Option.bind 结合律', en: 'Associativity of Option.bind' },
-  { zh: '整数线性不等式的上界', en: 'Combining linear bounds on integers' },
-  { zh: '满二叉树的叶节点与内部节点计数', en: 'Leaves and internal nodes of a full binary tree' },
-  { zh: '互补掩码重构 8 位向量', en: 'Reconstructing a byte from complementary masks' },
-  { zh: '列表拼接的奇偶校验', en: 'Parity under list concatenation' },
-  { zh: '保关系映射下的路径可达性', en: 'Path preservation under a relation homomorphism' },
-  { zh: '递推数列的二次闭式', en: 'A quadratic closed form for a recurrence' },
-  { zh: '表达式代入与求值的一致性', en: 'Evaluation under substitution' },
-  { zh: '函数迭代的加法法则', en: 'Addition law for iterates' },
-  { zh: '分段列表与累加器拼接', en: 'Concatenation with a list accumulator' },
-];
-
 export function localResultsText() {
   const title = { zh: '本地核验记录', en: 'Locally checked results' };
   const note = {
@@ -285,7 +268,5 @@ export function localResultsText() {
   }
   lines.push('', 'Lean 4');
   for (const item of leanModules) lines.push('', item.zh + ' / ' + item.en + ' · ' + item.count, item.source);
-  lines.push('', verificationReport);
-  for (const item of verificationExamples) lines.push(item.zh + ' / ' + item.en);
   return lines.join('\n') + '\n';
 }

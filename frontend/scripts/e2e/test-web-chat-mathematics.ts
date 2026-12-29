@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // Read-only local API records in the real workbench; never runs a model, Lean, or explanation generation.
 // Browser waits are bounded; fixture budgets do not invoke any model or proof runner.
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -83,9 +84,13 @@ const mark = (name: string) => {
   console.log(`PASS ${name}`);
 };
 const at = '2026-11-10T07:00:00.000Z';
-const originalTask = '请说明自然数加法的两个性质。';
-const source =
-  'theorem swap_sum (a b : Nat) : a + b = b + a := by\n  exact Nat.add_comm a b\n\ntheorem identity_sum (a : Nat) : a + 0 = a := by\n  exact Nat.add_zero a\n';
+const originalTask = '请说明自然数运算的性质。';
+const source = `theorem gcd_lcm_product (a b : Nat) : Nat.gcd a b * Nat.lcm a b = a * b := by
+  exact Nat.gcd_mul_lcm a b
+
+theorem cubic_residue (n : Nat) : n ^ 3 % 6 = n % 6 := by
+  ${cubeTactic}
+`;
 const budgetInputs = [
   '#formalize-minutes',
   '#formalize-tokens',
@@ -122,8 +127,8 @@ function observation(webRunId: string): WebObservation {
     resultDigest: null,
   };
   const tasks = [
-    task('checked_comm', { informalStatement: '已检查：自然数加法可以交换次序。' }),
-    task('checked_zero', { informalStatement: '已检查：加上零不改变自然数。' }),
+    task('checked_gcd', { informalStatement: '已检查：最大公因数与最小公倍数之积等于原数之积。' }),
+    task('checked_cube', { informalStatement: '已检查：自然数与其立方模六同余。' }),
     task('checked_assoc', { informalStatement: '已检查：自然数加法满足结合律。' }),
     task('checked_fourth', { informalStatement: '已检查：第四个辅助引理保留在展开项中。' }),
     task('working_target', {
@@ -158,7 +163,7 @@ function observation(webRunId: string): WebObservation {
       kind: 'research',
       status: 'completed',
       proof: { status: 'not-applicable' },
-      finding: '已记录的研究结果：先使用结合律，再应用交换律。',
+      finding: '已记录的研究结果：先确定最大公因数，再用它求最小公倍数。',
     }),
   ];
   return {
@@ -300,15 +305,15 @@ function conversation(value: WebRun): WebConversation {
   };
 }
 function explanationDocument(target: string, language: 'zh' | 'en' = 'zh'): WebExplanationDocument {
-  const first = target === 'swap_sum',
+  const first = target === 'gcd_lcm_product',
     english = language === 'en';
   const statement = english
     ? first
-      ? 'For any natural numbers a and b, a + b = b + a.'
-      : 'For any natural number a, a + 0 = a.'
+      ? 'For any natural numbers a and b, gcd(a,b) · lcm(a,b) = a · b.'
+      : 'For any natural number n, n ^ 3 % 6 = n % 6.'
     : first
-      ? '对任意自然数 a、b，a + b = b + a。'
-      : '对任意自然数 a，a + 0 = a。';
+      ? '对任意自然数 a、b，gcd(a,b) · lcm(a,b) = a · b。'
+      : '对任意自然数 n，n ^ 3 % 6 = n % 6。';
   return {
     schema: 'theorem-os.web-explanation.v1',
     target,
@@ -317,11 +322,11 @@ function explanationDocument(target: string, language: 'zh' | 'en' = 'zh'): WebE
     mathlibRevision: null,
     overview: english
       ? first
-        ? 'The saved proof uses commutativity of natural number addition.'
-        : 'Zero is a right identity for natural number addition.'
+        ? 'The saved proof uses the product formula for the gcd and lcm.'
+        : 'Each natural number is congruent to its cube modulo six.'
       : first
-        ? '已有讲解概览：使用自然数加法交换律得到第一个结论。'
-        : '已有讲解概览：零是自然数加法的右单位元。',
+        ? '已有讲解概览：使用自然数的公因数与公倍数乘积公式得到第一个结论。'
+        : '已有讲解概览：自然数与其立方模六同余。',
     axioms: [],
     sections: [
       {
@@ -330,11 +335,11 @@ function explanationDocument(target: string, language: 'zh' | 'en' = 'zh'): WebE
         target: true,
         title: english
           ? first
-            ? 'Commutativity of addition'
-            : 'Right identity for addition'
+            ? 'The gcd–lcm product formula'
+            : 'Cubes modulo six'
           : first
-            ? '加法交换律'
-            : '加法右单位元',
+            ? '公因数与公倍数乘积公式'
+            : '立方模六',
         statement,
         lines: { start: 1, end: 2 },
         signature: { start: 1, end: 1 },
@@ -344,13 +349,13 @@ function explanationDocument(target: string, language: 'zh' | 'en' = 'zh'): WebE
           {
             text: english
               ? first
-                ? 'Apply commutativity of addition to the natural numbers a and b.'
-                : 'Apply the natural number addition-by-zero theorem.'
+                ? 'Apply the gcd–lcm product formula to the natural numbers a and b.'
+                : 'Reduce the base modulo six and check all possible residues.'
               : first
-                ? '将自然数 a 和 b 代入加法交换律，得到所需等式。'
-                : '应用自然数加零定理，直接得到目标。',
+                ? '将自然数 a 和 b 代入公因数与公倍数乘积公式，得到所需等式。'
+                : '对六取余，逐一检查所有可能的余数。',
             uses: [
-              { name: first ? 'Nat.add_comm' : 'Nat.add_zero', place: 'step', spans: [] },
+              { name: first ? 'Nat.gcd_mul_lcm' : 'Nat.pow_mod', place: 'step', spans: [] },
               ...(first ? [{ name: 'supporting_identity', place: 'declaration' as const, spans: [] }] : []),
             ],
             lines: [{ start: 2, end: 2 }],
@@ -421,13 +426,13 @@ function overview(
       proof: value.result!.proof,
     },
     targets: [
-      { name: 'swap_sum', declarations: 2 },
-      { name: 'identity_sum', declarations: 2 },
+      { name: 'gcd_lcm_product', declarations: 2 },
+      { name: 'cubic_residue', declarations: 2 },
     ],
     explanations:
       entries ??
       (available
-        ? ['swap_sum', 'identity_sum'].map(target => {
+        ? ['gcd_lcm_product', 'cubic_residue'].map(target => {
             const { document: _, ...item } = explanation(value, target, language);
             return item;
           })
@@ -461,12 +466,16 @@ async function screenshot(page: Page, name: string) {
   screenshots.push(name);
 }
 async function visibleNavigation(page: Page, language: 'zh' | 'en') {
-  const labels = language === 'en'
-    ? ['My research', 'Theorem', 'Members', 'Resources', 'Research community', 'HuggingMath community']
-    : ['我的研究', '定理', '社区成员', '研究资源', '研究社区', 'HuggingMath 社区'];
+  const labels =
+    language === 'en'
+      ? ['My research', 'Theorem', 'Members', 'Resources', 'Research community', 'HuggingMath community']
+      : ['我的研究', '定理', '社区成员', '研究资源', '研究社区', 'HuggingMath 社区'];
   await openNavigationMenu(page);
   const links = page.locator('#topbar .research-space-links a:not(#open-classics)');
-  assert.deepEqual((await links.allTextContents()).map(label => label.trim()), labels);
+  assert.deepEqual(
+    (await links.allTextContents()).map(label => label.trim()),
+    labels,
+  );
   assert.equal(await links.nth(4).getAttribute('href'), 'community.html?lang=' + language + '#research');
   assert.equal(await links.nth(5).getAttribute('href'), 'https://huggingmath.com/');
   assert.equal(await page.locator('#workbench-home:visible').count(), 1, 'the brand returns to the workbench');
@@ -564,8 +573,8 @@ async function nextAnswerWithKeyboard(page: Page, language: 'zh' | 'en' = 'zh') 
   await select.focus();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await page.locator('[data-chat-answer-document="identity_sum"]').waitFor({ timeout: 15_000 });
-  assert.equal(await select.inputValue(), 'identity_sum');
+  await page.locator('[data-chat-answer-document="cubic_residue"]').waitFor({ timeout: 15_000 });
+  assert.equal(await select.inputValue(), 'cubic_residue');
   assert.equal(
     await select.evaluate(element => document.activeElement === element),
     true,
@@ -687,7 +696,7 @@ try {
       conversations = runs.map(conversation);
     const statementFixtures = [
       { run: repeatedStatement, text: ` \n${originalTask}\n ` },
-      { run: refinedStatement, text: '对任意自然数 a、b，还需要说明 b + a = a + b 的逆向等式。' },
+      { run: refinedStatement, text: '对任意自然数 a、b，还需要说明 a · b = gcd(a,b) · lcm(a,b) 的逆向等式。' },
     ].map(({ run: value, text }) => {
       const item: WebFormalization = {
         id: crypto.randomUUID(),
@@ -841,7 +850,7 @@ try {
           const entries = fixtureStatus
             ? [
                 {
-                  ...explanation(selectedRun, 'swap_sum', explanationLanguage),
+                  ...explanation(selectedRun, 'gcd_lcm_product', explanationLanguage),
                   document: undefined,
                   status: fixtureStatus,
                   ...(selectedRun === waitingReview
@@ -878,8 +887,8 @@ try {
           );
           if (selectedRun === waitingReview) savedOverview.generation = { available: false, reason: 'not_accepted' };
           if (selectedRun === singleTarget) {
-            savedOverview.targets = savedOverview.targets.filter(target => target.name === 'swap_sum');
-            savedOverview.explanations = savedOverview.explanations.filter(item => item.target === 'swap_sum');
+            savedOverview.targets = savedOverview.targets.filter(target => target.name === 'gcd_lcm_product');
+            savedOverview.explanations = savedOverview.explanations.filter(item => item.target === 'gcd_lcm_product');
           }
           await route.fulfill({ json: savedOverview });
           return;
@@ -892,14 +901,14 @@ try {
           );
           assert.equal(url.searchParams.get('language'), explanationLanguage);
           const target = url.searchParams.get('target');
-          assert.ok(['swap_sum', 'identity_sum'].includes(target!));
+          assert.ok(['gcd_lcm_product', 'cubic_residue'].includes(target!));
           const saved = explanation(selectedRun, target!, explanationLanguage);
           if (selectedRun === missingTarget || selectedRun === emptyStatement) {
             const selected = saved.document!.sections[0]!;
             if (selectedRun === missingTarget) saved.document!.sections.shift();
             else selected.statement = '';
             saved.document!.sections.unshift({
-              ...explanationDocument('identity_sum').sections[0]!,
+              ...explanationDocument('cubic_residue').sections[0]!,
               statement: '这是另一目标的已保存陈述，不能作为当前目标的结论。',
             });
           }
@@ -1004,7 +1013,7 @@ try {
     browsingSaved = true;
     await page.goto(`${origin}/?chat=${conversations[0].id}`, { timeout: 15_000 });
     const answer = page.locator('[data-chat-answer]');
-    await answer.locator('[data-chat-answer-document="swap_sum"]').waitFor({ timeout: 15_000 });
+    await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').waitFor({ timeout: 15_000 });
     const draftLink = page.locator('[data-chat-paper]');
     assert.equal(
       await draftLink.evaluate(element => element.previousElementSibling?.getAttribute('data-research-artifact')),
@@ -1023,15 +1032,15 @@ try {
     await draftLink.click();
     assert.equal(new URL(page.url()).searchParams.get('run'), accepted.id);
     assert.equal(new URL(page.url()).searchParams.get('chat'), conversations[0].id);
-    await page.getByText('swap_sum', { exact: true }).first().waitFor();
+    await page.getByText('gcd_lcm_product', { exact: true }).first().waitFor();
     await page.getByRole('heading', { name: '尚无论文初稿' }).waitFor();
     assert.equal(await page.getByText('main.tex', { exact: true }).count(), 0);
     assert.equal(await page.locator('a[download]').count(), 0);
     await fit(page);
     if (width === 1440) {
       assert.deepEqual(await page.getByLabel('目标定理').locator('option').allTextContents(), [
-        'swap_sum',
-        'identity_sum',
+        'gcd_lcm_product',
+        'cubic_residue',
       ]);
       await page.getByRole('button', { name: '生成初稿', exact: true }).click();
       await page.getByRole('dialog').getByLabel('API Key').waitFor();
@@ -1039,7 +1048,7 @@ try {
     }
     await page.getByRole('link', { name: '返回对话', exact: true }).click();
     await page.locator(`[data-conversation="${conversations[0].id}"] [data-chat-paper]`).waitFor();
-    await answer.locator('[data-chat-answer-document="swap_sum"]').waitFor({ timeout: 15_000 });
+    await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').waitFor({ timeout: 15_000 });
     mark(
       `${width}: accepted proof opens an empty paper draft without a model request and returns to the same conversation`,
     );
@@ -1060,32 +1069,42 @@ try {
       'readable answers keep secondary explanation actions in the existing details',
     );
     assert.equal(await more.evaluate((node: HTMLDetailsElement) => node.open), false);
-    assert.match(await answer.innerText(), /已有讲解概览：使用自然数加法交换律/u);
-    assert.match(await answer.locator('.chat-answer-steps').innerText(), /将自然数 a 和 b 代入加法交换律/u);
-    assert.equal(await answer.locator('.chat-answer-uses code').innerText(), 'Nat.add_comm');
+    assert.match(await answer.innerText(), /已有讲解概览：使用自然数的公因数与公倍数乘积公式/u);
+    assert.match(await answer.locator('.chat-answer-steps').innerText(), /将自然数 a 和 b 代入公因数与公倍数乘积公式/u);
+    assert.equal(await answer.locator('.chat-answer-uses code').innerText(), 'Nat.gcd_mul_lcm');
     assert.equal(
       await answer.locator('.chat-answer-support').evaluate((element: HTMLDetailsElement) => element.open),
       false,
     );
     assert.equal(await answer.locator('[data-chat-answer-select] option').count(), 2);
-    assert.equal(await answer.locator('[data-chat-answer-select] option:checked').innerText(), '加法交换律');
-    await answerOrder(page, 'swap_sum');
     assert.equal(
-      await answer.locator('[data-chat-answer-target="swap_sum"]').getAttribute('id'),
-      `chat-answer-${accepted.id}-swap_sum-swap_sum`,
+      await answer.locator('[data-chat-answer-select] option:checked').innerText(),
+      '公因数与公倍数乘积公式',
+    );
+    await answerOrder(page, 'gcd_lcm_product');
+    assert.equal(
+      await answer.locator('[data-chat-answer-target="gcd_lcm_product"]').getAttribute('id'),
+      `chat-answer-${accepted.id}-gcd_lcm_product-gcd_lcm_product`,
     );
     await beforeProcess(page, '[data-chat-answer]');
     await answer.locator('h3').scrollIntoViewIfNeeded();
     await fit(page);
     await screenshot(page, `${width}-saved-explanation.png`);
     await input.fill('保留已写的独立追问。');
-    await answer.locator('[data-chat-answer-question="swap_sum:0"]').focus();
+    await answer.locator('[data-chat-answer-question="gcd_lcm_product:0"]').focus();
     await page.keyboard.press('Enter');
     const followup = await input.inputValue();
     assert.ok(followup.startsWith('保留已写的独立追问。\n\n'));
-    for (const text of ['加法交换律', '第 1 步', '对任意自然数', '将自然数 a 和 b', 'Nat.add_comm', accepted.id])
+    for (const text of [
+      '公因数与公倍数乘积公式',
+      '第 1 步',
+      '对任意自然数',
+      '将自然数 a 和 b',
+      'Nat.gcd_mul_lcm',
+      accepted.id,
+    ])
       assert.ok(followup.includes(text));
-    const stepUrl = `${origin}/explain.html?run=${accepted.id}&target=swap_sum&language=zh#at=swap_sum&step=1`;
+    const stepUrl = `${origin}/explain.html?run=${accepted.id}&target=gcd_lcm_product&language=zh#at=gcd_lcm_product&step=1`;
     assert.ok(followup.includes(stepUrl));
     if (width === 1440) {
       const reader = await context.newPage();
@@ -1094,7 +1113,7 @@ try {
         await reader.goto(stepUrl);
         await reader
           .locator('.explain-section.is-target .explain-steps > li.is-active')
-          .filter({ hasText: '将自然数 a 和 b 代入加法交换律' })
+          .filter({ hasText: '将自然数 a 和 b 代入公因数与公倍数乘积公式' })
           .waitFor();
       } finally {
         await reader.close();
@@ -1142,7 +1161,7 @@ try {
     const explanationUrl = new URL((await explanationLink.getAttribute('href')) ?? '', page.url());
     assert.equal(explanationUrl.pathname, '/explain.html');
     assert.equal(explanationUrl.searchParams.get('run'), accepted.id);
-    assert.equal(explanationUrl.searchParams.get('target'), 'swap_sum');
+    assert.equal(explanationUrl.searchParams.get('target'), 'gcd_lcm_product');
     const readsBeforeRefresh = reads.length;
     failAcceptedOverview = true;
     await more.locator('[data-chat-answer-refresh]').click();
@@ -1151,11 +1170,11 @@ try {
       reads.slice(readsBeforeRefresh).includes(`/api/runs/${accepted.id}/explanations`),
       'the relocated refresh reads the saved explanation overview',
     );
-    assert.equal(await answer.locator('[data-chat-answer-document="swap_sum"]').count(), 1);
+    assert.equal(await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').count(), 1);
     assert.match(await answer.innerText(), /刷新失败，下面保留上次读取的解答/u);
     assert.match(
-      await answer.locator('[data-chat-answer-document="swap_sum"]').innerText(),
-      /将自然数 a 和 b 代入加法交换律/u,
+      await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').innerText(),
+      /将自然数 a 和 b 代入公因数与公倍数乘积公式/u,
     );
     assert.equal(await answer.locator('[data-chat-explain], [data-chat-answer-refresh]').count(), 0);
     assert.equal(await input.inputValue(), followup);
@@ -1169,7 +1188,7 @@ try {
     await page.waitForFunction(() => !document.querySelector('[data-chat-answer-retry]'), undefined, {
       timeout: 15_000,
     });
-    assert.equal(await answer.locator('[data-chat-answer-document="swap_sum"]').count(), 1);
+    assert.equal(await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').count(), 1);
     assert.equal(await input.inputValue(), followup);
     assert.deepEqual(writes, []);
     assert.deepEqual(forbiddenCalls, []);
@@ -1177,11 +1196,11 @@ try {
     assert.equal(await more.evaluate((node: HTMLDetailsElement) => node.open), false);
     mark(`${width}: transient read failure preserves the readable solution and retry recovers in place`);
     await nextAnswerWithKeyboard(page);
-    await answer.locator('[data-chat-answer-document="identity_sum"]').waitFor({ timeout: 15_000 });
-    assert.match(await answer.innerText(), /零是自然数加法的右单位元/u);
-    assert.equal(await answer.locator('.chat-answer-uses code').innerText(), 'Nat.add_zero');
-    assert.equal(await answer.locator('[data-chat-answer-document="swap_sum"]').count(), 0);
-    await answerOrder(page, 'identity_sum');
+    await answer.locator('[data-chat-answer-document="cubic_residue"]').waitFor({ timeout: 15_000 });
+    assert.match(await answer.innerText(), /自然数与其立方模六同余/u);
+    assert.equal(await answer.locator('.chat-answer-uses code').innerText(), 'Nat.pow_mod');
+    assert.equal(await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').count(), 0);
+    await answerOrder(page, 'cubic_residue');
     await answer.locator('h3').scrollIntoViewIfNeeded();
     await fit(page);
     await screenshot(page, `${width}-second-target.png`);
@@ -1202,7 +1221,7 @@ try {
     assert.equal(selectedExplanation.searchParams.get('run'), accepted.id);
     assert.equal(
       selectedExplanation.searchParams.get('target'),
-      'identity_sum',
+      'cubic_residue',
       'the details link follows the current canonical target',
     );
     for (const selector of [
@@ -1222,7 +1241,7 @@ try {
     await page.locator('[data-chat-editing-problem]').waitFor({ timeout: 15_000 });
     assert.equal(new URL(page.url()).searchParams.get('editProblem'), conversations[0].id);
     assert.equal(await input.inputValue(), conversations[0].messages[0].text);
-    const edited = '任务 A 的独立修改：请进一步证明交换律的变体。';
+    const edited = '任务 A 的独立修改：请进一步证明乘积公式的变体。';
     await input.fill(edited);
     await page.reload({ timeout: 15_000 });
     await page.waitForFunction(
@@ -1285,7 +1304,7 @@ try {
     const generationUrl = new URL((await generate.getAttribute('href')) ?? '', page.url());
     assert.equal(generationUrl.pathname, '/explain.html');
     assert.equal(generationUrl.searchParams.get('run'), missing.id);
-    assert.equal(generationUrl.searchParams.get('target'), 'swap_sum');
+    assert.equal(generationUrl.searchParams.get('target'), 'gcd_lcm_product');
     assert.equal(await page.locator('[data-chat-answer-document]').count(), 0);
     assert.equal(
       reads.some(url => url.includes(`/api/runs/${missing.id}/explanations/item`)),
@@ -1359,7 +1378,7 @@ try {
           await screenshot(page, `${width}-explanation-retrying.png`);
         }
         generated = true;
-        await page.locator('[data-chat-answer-document="swap_sum"]').waitFor({ timeout: 15_000 });
+        await page.locator('[data-chat-answer-document="gcd_lcm_product"]').waitFor({ timeout: 15_000 });
       }
       if (status === 'error') assert.equal(await state.getByText('模型请求失败 3 次').isVisible(), true);
       await fit(page);
@@ -1421,7 +1440,7 @@ try {
       [emptyStatement, 'empty-statement'],
     ] as const) {
       await page.goto(`${origin}/?chat=${conversations[runs.indexOf(value)]!.id}`, { timeout: 15_000 });
-      const document = answer.locator('[data-chat-answer-document="swap_sum"]');
+      const document = answer.locator('[data-chat-answer-document="gcd_lcm_product"]');
       await document.waitFor({ timeout: 15_000 });
       assert.equal(
         await document.locator('[data-chat-answer-conclusion]').count(),
@@ -1430,7 +1449,7 @@ try {
       );
       assert.ok(
         (await document.locator('[data-chat-answer-idea]').innerText()).includes(
-          explanationDocument('swap_sum').overview,
+          explanationDocument('gcd_lcm_product').overview,
         ),
       );
       assert.equal(
@@ -1451,24 +1470,24 @@ try {
         ),
       );
       assert.equal(
-        await document.getByRole('heading', { name: '加法右单位元', exact: true }).isVisible(),
+        await document.getByRole('heading', { name: '立方模六', exact: true }).isVisible(),
         true,
         'another saved target keeps its visible name even when the selector names the current target',
       );
       if (value === emptyStatement) {
         assert.equal(
-          await document.getByRole('heading', { name: '加法交换律', exact: true }).isVisible(),
+          await document.getByRole('heading', { name: '公因数与公倍数乘积公式', exact: true }).isVisible(),
           true,
           'both target titles remain visible in a document with multiple target sections',
         );
         assert.equal(
-          await document.locator('[data-chat-answer-target="swap_sum"]').getAttribute('id'),
-          `chat-answer-${value.id}-swap_sum-swap_sum`,
+          await document.locator('[data-chat-answer-target="gcd_lcm_product"]').getAttribute('id'),
+          `chat-answer-${value.id}-gcd_lcm_product-gcd_lcm_product`,
         );
-        await answer.locator('[data-chat-answer-question="swap_sum:0"]').click();
+        await answer.locator('[data-chat-answer-question="gcd_lcm_product:0"]').click();
         assert.ok(
           (await input.inputValue()).includes(
-            `${origin}/explain.html?run=${value.id}&target=swap_sum&language=zh#at=swap_sum&step=1`,
+            `${origin}/explain.html?run=${value.id}&target=gcd_lcm_product&language=zh#at=gcd_lcm_product&step=1`,
           ),
           'the selected step retains the original saved section index after other target sections',
         );
@@ -1484,20 +1503,20 @@ try {
     );
 
     await page.goto(`${origin}/?chat=${conversations[runs.indexOf(singleTarget)]!.id}`, { timeout: 15_000 });
-    await answer.locator('[data-chat-answer-document="swap_sum"]').waitFor({ timeout: 15_000 });
+    await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').waitFor({ timeout: 15_000 });
     assert.equal(await answer.locator('[data-chat-answer-select]').count(), 0);
-    await answerOrder(page, 'swap_sum', 'zh', false);
-    assert.equal(await answer.getByRole('heading', { name: '加法交换律', exact: true }).isVisible(), true);
+    await answerOrder(page, 'gcd_lcm_product', 'zh', false);
+    assert.equal(await answer.getByRole('heading', { name: '公因数与公倍数乘积公式', exact: true }).isVisible(), true);
     await input.fill('保留只有一个阅读目标的追问。');
-    await answer.locator('[data-chat-answer-question="swap_sum:0"]').focus();
+    await answer.locator('[data-chat-answer-question="gcd_lcm_product:0"]').focus();
     await page.keyboard.press('Enter');
     const singleFollowup = await input.inputValue();
     assert.ok(singleFollowup.startsWith('保留只有一个阅读目标的追问。\n\n'));
     for (const text of [
-      '加法交换律',
+      '公因数与公倍数乘积公式',
       '对任意自然数',
-      'Nat.add_comm',
-      `${origin}/explain.html?run=${singleTarget.id}&target=swap_sum&language=zh#at=swap_sum&step=1`,
+      'Nat.gcd_mul_lcm',
+      `${origin}/explain.html?run=${singleTarget.id}&target=gcd_lcm_product&language=zh#at=gcd_lcm_product&step=1`,
     ])
       assert.ok(singleFollowup.includes(text));
     assert.deepEqual(writes, []);
@@ -1512,7 +1531,7 @@ try {
     legacyMath = true;
     singleTarget.observation = observation(singleTarget.id);
     await page.reload();
-    const matrix = answer.locator('[data-chat-answer-document="swap_sum"]');
+    const matrix = answer.locator('[data-chat-answer-document="gcd_lcm_product"]');
     await matrix.locator('h4 strong .math[data-math-state="ready"]').waitFor();
     assert.equal(await matrix.locator('h4 strong .math').getAttribute('title'), 'n');
     for (const [name, formula] of [
@@ -1606,7 +1625,10 @@ try {
       await mathematics.locator('[data-chat-math-blockers]').innerText(),
       /主目标的归纳步骤仍缺少一个等式变换/u,
     );
-    assert.match(await mathematics.locator('[data-chat-math-finding]').innerText(), /先使用结合律，再应用交换律/u);
+    assert.match(
+      await mathematics.locator('[data-chat-math-finding]').innerText(),
+      /先确定最大公因数，再用它求最小公倍数/u,
+    );
     assert.equal(
       await mathematics.locator('[data-chat-math-finding] time').count(),
       0,
@@ -1652,7 +1674,7 @@ try {
       '主目标的归纳步骤仍缺少一个等式变换。',
       '正在把辅助引理组合成主目标。',
       '正在证明',
-      '已检查：自然数加法可以交换次序。',
+      '已检查：最大公因数与最小公倍数之积等于原数之积。',
     ])
       assert.ok(summaryText.includes(text), `simple reading shows the recorded fact: ${text}`);
     assert.equal(
@@ -1662,10 +1684,10 @@ try {
     assert.equal(await summary.locator('[data-chat-math-summary-checked] h4').innerText(), '已检查的引理与目标（4）');
     assert.equal(await summary.locator('[data-chat-math-summary-status="running"]').innerText(), '正在证明');
     for (const text of [
-      '已检查：加上零不改变自然数。',
+      '已检查：自然数与其立方模六同余。',
       '已检查：自然数加法满足结合律。',
       '已暂停的引理',
-      '先使用结合律，再应用交换律',
+      '先确定最大公因数，再用它求最小公倍数',
     ])
       assert.ok(
         !summaryText.includes(text),
@@ -1728,7 +1750,7 @@ try {
     );
 
     await page.goto(`${origin}/?chat=${conversations[0].id}`, { timeout: 15_000 });
-    await answer.locator('[data-chat-answer-document="swap_sum"]').waitFor({ timeout: 15_000 });
+    await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').waitFor({ timeout: 15_000 });
     const acceptedStatus = page.locator('.research-conversation-status'),
       acceptedDescription = page.locator('.research-conversation-description'),
       acceptedMetadata = page.locator('[data-chat-run-meta]');
@@ -1748,9 +1770,9 @@ try {
     assert.equal(await page.locator('[data-research-stop]').count(), 0);
     assert.equal(await page.locator('[data-research-artifact="source"]').count(), 1);
     assert.equal(await answer.isVisible(), true);
-    await answerOrder(page, 'swap_sum');
+    await answerOrder(page, 'gcd_lcm_product');
     await input.fill('保留简洁模式的独立追问。');
-    await answer.locator('[data-chat-answer-question="swap_sum:0"]').click();
+    await answer.locator('[data-chat-answer-question="gcd_lcm_product:0"]').click();
     const simpleFollowup = await input.inputValue();
     assert.ok(simpleFollowup.startsWith('保留简洁模式的独立追问。\n\n'));
     assert.ok(simpleFollowup.includes(stepUrl));
@@ -1761,7 +1783,7 @@ try {
     assert.equal(await acceptedDescription.isVisible(), true);
     assert.equal(await acceptedDescription.innerText(), fullAcceptedDescription);
     assert.equal(await acceptedMetadata.isVisible(), true);
-    assert.equal(await answer.locator('[data-chat-answer-document="swap_sum"]').count(), 1);
+    assert.equal(await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').count(), 1);
     assert.equal(await input.inputValue(), simpleFollowup);
     await acceptedDescription.scrollIntoViewIfNeeded();
     await fit(page);
@@ -1769,16 +1791,16 @@ try {
     await more.locator(':scope > summary').click();
     assert.equal(await acceptedDescription.isVisible(), false);
     assert.equal(await acceptedMetadata.isVisible(), false);
-    await answer.locator('[data-chat-answer-select]').selectOption('identity_sum');
-    await answer.locator('[data-chat-answer-document="identity_sum"]').waitFor({ timeout: 15_000 });
-    await answerOrder(page, 'identity_sum');
-    assert.equal(await answer.locator('[data-chat-answer-document="swap_sum"]').count(), 0);
+    await answer.locator('[data-chat-answer-select]').selectOption('cubic_residue');
+    await answer.locator('[data-chat-answer-document="cubic_residue"]').waitFor({ timeout: 15_000 });
+    await answerOrder(page, 'cubic_residue');
+    assert.equal(await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').count(), 0);
     assert.equal(await input.inputValue(), simpleFollowup);
     assert.equal(
       new URL((await more.locator('[data-chat-explain]').getAttribute('href')) ?? '', page.url()).searchParams.get(
         'target',
       ),
-      'identity_sum',
+      'cubic_residue',
     );
     assert.equal(await acceptedDescription.count(), 1);
     assert.equal(await acceptedMetadata.count(), 1);
@@ -1913,8 +1935,8 @@ try {
         'closing with Enter keeps focus on the native summary',
       );
       await page.goto(`${origin}/?chat=${conversations[0].id}`, { timeout: 15_000 });
-      await answer.locator('[data-chat-answer-document="swap_sum"]').waitFor({ timeout: 15_000 });
-      await answerOrder(page, 'swap_sum', 'en');
+      await answer.locator('[data-chat-answer-document="gcd_lcm_product"]').waitFor({ timeout: 15_000 });
+      await answerOrder(page, 'gcd_lcm_product', 'en');
       assert.equal(
         await acceptedStatus.locator('.research-conversation-state strong').innerText(),
         'Original problem accepted',
@@ -1940,7 +1962,7 @@ try {
       assert.equal(await acceptedMetadata.isVisible(), false);
       assert.equal(await input.inputValue(), englishFollowup);
       await nextAnswerWithKeyboard(page, 'en');
-      await answerOrder(page, 'identity_sum', 'en');
+      await answerOrder(page, 'cubic_residue', 'en');
       assert.equal(await input.inputValue(), englishFollowup);
       assert.deepEqual(writes, []);
       assert.deepEqual(forbiddenCalls, []);

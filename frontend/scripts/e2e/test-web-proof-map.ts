@@ -8,6 +8,7 @@ import path from 'node:path';
 import type { Browser, Page } from 'playwright';
 import { readWebConfig } from '../../apps/web/config';
 import { createWebService } from '../../apps/web/server';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import type { WebRunner } from '../../apps/web/runner';
 import type { WebObservation } from '../../apps/web/collaboration';
 import type { WorkerMessage } from '../../apps/web/shared';
@@ -438,6 +439,7 @@ const config = readWebConfig({
 });
 config.providers = [{ id: 'local', name: 'Proof Map Fixture', baseUrl: `http://127.0.0.1:${provider.port}/v1` }];
 const service = createWebService(config, runner, {
+  sample: loadCooperativeSample(),
   mailer: async () => {
     throw new Error('No mail');
   },

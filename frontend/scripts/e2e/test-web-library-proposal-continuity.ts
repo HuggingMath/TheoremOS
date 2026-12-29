@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 // Disposable HTTP/Chromium fixtures only. No models, Lean processes or mail are invoked.
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -28,7 +29,7 @@ await fs.access(path.join(staticRoot, 'library.html'));
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-browser-library-trials-'));
 const original =
-  'theorem preserved : 1 = 1 := by rfl\nnamespace Research\ntheorem target (n : Nat) : n + 0 = n := by sorry\nend Research';
+  'theorem preserved (a b : Nat) : Nat.gcd a b * Nat.lcm a b = a * b := Nat.gcd_mul_lcm a b\nnamespace Research\ntheorem target (n : Nat) : n ^ 3 % 6 = n % 6 := by sorry\nend Research';
 const commit = 'a'.repeat(40),
   environmentDigest = mathDigest('browser-fixture-recorded-runtime-environment');
 let workerCalls = 0,
@@ -57,9 +58,9 @@ const runner: WebRunner = {
       {
         id: 'target',
         kind: 'goal',
-        objective: 'Prove the addition identity',
+        objective: 'Prove the congruence',
         theorem: 'Research.target',
-        type: '(n : Nat) : n + 0 = n',
+        type: '(n : Nat) : n ^ 3 % 6 = n % 6',
         group: 'main',
         status: 'working',
         control: 'active',
@@ -79,7 +80,7 @@ const runner: WebRunner = {
         {
           id: 'target',
           kind: 'goal',
-          objective: 'Prove the addition identity',
+          objective: 'Prove the congruence',
           dependsOn: [],
           revision: 1,
           proofPath: 'Main.lean',
@@ -149,13 +150,13 @@ const fixtures = new WebResearchAssets(service.storage, {
     return {
       environment: 'standard',
       environmentDigest: getLeanTaskEnvironment('standard').dependencyDigest,
-      declarations: [{ name: 'Shared.zero', type: '(n : Nat) : n + 0 = n', file: 'Submission/Library/Shared.lean' }],
+      declarations: [{ name: 'Shared.cube_mod_six', type: '(n : Nat) : n ^ 3 % 6 = n % 6', file: 'Submission/Library/Shared.lean' }],
       pack: {
         schema: 'theorem-os.library-pack.v1',
         modules: [
           {
             file: 'Submission/Library/Shared.lean',
-            source: 'namespace Shared\ntheorem zero (n : Nat) : n + 0 = n := by simp\nend Shared\n',
+            source: `namespace Shared\ntheorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by ${cubeTactic}\nend Shared\n`,
             origin: { kind: 'run', runId: 'browser-publication', commit, file: 'Main.lean' },
           },
         ],
@@ -184,19 +185,19 @@ async function publish(owner: string, id: string) {
   const asset = fixtures.create(owner, {
     requestId: id,
     type: 'mathematics',
-    name: `Addition ${id}`,
+    name: `Congruence ${id}`,
     content: {
       source: { kind: 'run', runId: 'browser-publication', commit },
       usage: {
         conditions: 'For $n \\in \\mathbb{N}$.',
-        result: 'Conclude $n + 0 = n$.',
+        result: 'Conclude $n ^ 3 \\equiv n \\pmod{6}$.',
         examples: [
           {
             id: 'universal',
-            title: 'Quantified addition identity',
-            declaration: 'Shared.zero',
-            type: '∀ n : Nat, n + 0 = n',
-            proof: 'by\n  intro n\n  exact Shared.zero n',
+            title: 'Quantified congruence',
+            declaration: 'Shared.cube_mod_six',
+            type: '∀ n : Nat, n ^ 3 % 6 = n % 6',
+            proof: 'by\n  intro n\n  exact Shared.cube_mod_six n',
             argumentNotes: 'n is an arbitrary natural number.',
           },
         ],
@@ -252,7 +253,7 @@ try {
         effort: 'high',
         environment: 'standard',
         source: original,
-        task: 'Addition trial fixture',
+        task: 'Congruence trial fixture',
         maxTurns: 1,
         maxRunSeconds: 30,
         workers: 1,
@@ -263,7 +264,7 @@ try {
     for (let attempt = 0; attempt < 40 && run.status !== 'completed'; attempt++)
       await new Promise<void>(resolve => setImmediate(resolve));
     assert.equal(run.status, 'completed');
-    const projects = ['First addition project', 'Second addition project'].map((title, index) => {
+    const projects = ['First congruence project', 'Second congruence project'].map((title, index) => {
       let project = service.research.projects.create(owner, {
         requestId: `project-${index}`,
         title,
@@ -272,7 +273,7 @@ try {
       project = service.research.projects.addVersion(owner, project.id, {
         requestId: 'statement',
         expectedRevision: project.revision,
-        statement: 'Addition identity',
+        statement: 'Cubic congruence',
         source: original,
         environment: 'standard',
       });
@@ -294,8 +295,8 @@ try {
         requestId,
         releaseDigest: release.digest,
         target: target.ref,
-        declaration: 'Shared.zero',
-        proof: 'by\n  exact Shared.zero n',
+        declaration: 'Shared.cube_mod_six',
+        proof: 'by\n  exact Shared.cube_mod_six n',
         argumentNotes: 'Library n maps to task n',
         missingPremises: '',
       });
@@ -326,8 +327,8 @@ try {
     const initialProject = await projectSelect.inputValue(),
       selectedProject = projects.find(item => item.id !== initialProject)!;
     const note = tx(
-      '参数 n 对应当前目标中的自然数；不增加前提。请核对固定 Shared.zero 的导入与目标类型，再批准新尝试。',
-      'The argument n matches the natural number in this goal and adds no premise. Check the fixed Shared.zero import and goal type before approving a new attempt.',
+      '参数 n 对应当前目标中的自然数；不增加前提。请核对固定 Shared.cube_mod_six 的导入与目标类型，再批准新尝试。',
+      'The argument n matches the natural number in this goal and adds no premise. Check the fixed Shared.cube_mod_six import and goal type before approving a new attempt.',
     );
     phase = `LIB1-reload-${language}`;
     await projectSelect.selectOption(selectedProject.id);

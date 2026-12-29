@@ -6,26 +6,16 @@ import {
   researchEntryQuery,
   resolveResearchEntry,
 } from '../apps/web/client/researchEntry';
-import type { WebTemplate } from '../apps/web/shared';
-
-const templates: WebTemplate[] = [
-  {
-    id: 'add-zero',
-    name: 'Addition',
-    environment: 'mathlib',
-    source: 'theorem example (n : Nat) : n + 0 = n := by sorry',
-    task: 'Keep this original statement.',
-  },
-  {
-    id: 'polynomial',
-    name: 'Square expansion',
-    environment: 'mathlib',
-    source: 'import Mathlib\n-- fixed polynomial example',
-    task: 'Prove the fixed polynomial.',
-  },
-];
+import { webTemplates as templates } from '../apps/web/config';
+import { cantorExample } from '../apps/web/problemExamples';
+import { replayStatement } from '../scripts/mathematics/proofReplay';
 
 describe('public research entry continuity', () => {
+  it('offers the recorded Cantor statement in the template picker and exposes the supported templates', () => {
+    expect(templates.find(template => template.id === 'cantor')?.source).toBe(replayStatement);
+    expect(templates.map(template => template.id)).toEqual(['cantor', 'cauchy-schwarz', 'schur-cubic']);
+  });
+
   it.each(['zh', 'en'])('resolves the %s homepage links to this deployment’s exact templates', language => {
     const html = fs.readFileSync(
       new URL(`../docs/${language === 'en' ? 'en/' : ''}index.html`, import.meta.url),
@@ -54,7 +44,7 @@ describe('public research entry continuity', () => {
     );
     expect(
       consumeResearchEntry(
-        '?entry=statement&template=add-zero&environment=standard&lang=en&text=private&key=ignored',
+        '?entry=statement&template=cantor&environment=standard&lang=en&text=private&key=ignored',
         templates,
         { statement, lean },
       ),
@@ -63,25 +53,29 @@ describe('public research entry continuity', () => {
       expect.objectContaining({
         language: 'en',
         environment: 'mathlib',
-        statement: 'For every natural number n, prove that n + 0 = n.',
+        statement: cantorExample.originalEn,
       }),
     );
     expect(statement.mock.calls[0]![0]).not.toHaveProperty('key');
     expect(statement.mock.calls[0]![0]).not.toHaveProperty('text');
     expect(lean).not.toHaveBeenCalled();
     expect(
-      consumeResearchEntry('?entry=lean&template=polynomial&environment=mathlib&lang=zh', templates, {
+      consumeResearchEntry('?entry=lean&template=cauchy-schwarz&environment=mathlib&lang=zh', templates, {
         statement,
         lean,
       }),
     ).toBe(true);
     expect(lean).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ source: templates[1]!.source, environment: 'mathlib' }),
+      expect.objectContaining({
+        source: templates.find(item => item.id === 'cauchy-schwarz')!.source,
+        environment: 'mathlib',
+      }),
     );
   });
 
   it.each([
     '?entry=remote',
+    '?entry=statement&template=unknown',
     '?entry=lean&template=../../private',
     '?entry=statement&environment=unknown',
     '?entry=lean&lang=invalid',
@@ -97,6 +91,10 @@ describe('public research entry continuity', () => {
   it('does not substitute another template or environment when a deployment lacks the selected example', () => {
     const entry = readResearchEntry('?entry=lean')!;
     expect(resolveResearchEntry(entry, templates.slice(0, 1))).toBeUndefined();
-    expect(resolveResearchEntry(entry, [{ ...templates[1]!, environment: 'standard' }])).toBeUndefined();
+    expect(
+      resolveResearchEntry(entry, [
+        { ...templates.find(item => item.id === 'cauchy-schwarz')!, environment: 'standard' },
+      ]),
+    ).toBeUndefined();
   });
 });

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { collaborationDetailStorageKey } from '../../apps/web/client/runAwareness';
 import { readWebConfig } from '../../apps/web/config';
 import { createWebService } from '../../apps/web/server';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import type { WebRunner } from '../../apps/web/runner';
 import type { WebRunInput, WorkerMessage } from '../../apps/web/shared';
 import { audit } from './web-a11y';
@@ -26,7 +26,7 @@ const root = path.resolve(import.meta.dirname, '../..'),
 await fs.mkdir(output, { recursive: true });
 const port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
-const recording = withFailedAttempt(loadWebSample()!);
+const recording = withFailedAttempt(loadCooperativeSample());
 const gate = () => {
   let arrive = () => {},
     release = () => {};
@@ -197,7 +197,7 @@ try {
   assert.equal(await node('evaluation').getAttribute('data-status'), 'passed');
   assert.match(
     await node('task:goal_2').locator('.solution-route-node-summary').innerText(),
-    /0 \+ n = n/u,
+    /n \^ 5 % 30 = n % 30/u,
     'the recorded proposition is visible on the node',
   );
   assert.ok(
@@ -221,7 +221,7 @@ try {
   await node('task:goal_2').click();
   assert.match(
     await page.locator('[data-solution-inspector]').innerText(),
-    /Tutorial\.zero_add/u,
+    /Tutorial\.fifth_mod_thirty/u,
     'the full theorem name is available in the inspector',
   );
   assert.deepEqual(await attempts().evaluateAll(items => items.map(item => item.getAttribute('data-status'))), [
@@ -255,12 +255,12 @@ try {
   await page.locator('.roadmap-detail').waitFor();
   assert.match(
     await page.locator('.roadmap-detail-summary').innerText(),
-    /0 \+ n = n/u,
+    /n \^ 5 % 30 = n % 30/u,
     'the selected task keeps its full proposition',
   );
   assert.match(
     await page.locator('.roadmap-detail-summary').innerText(),
-    /可以直接用 Nat\.zero_add/u,
+    /使用 Nat\.mod_lt 限定余数范围/u,
     'the task objective remains available in the detail reader',
   );
   assert.equal(await page.locator('.roadmap-detail .trajectory-step[data-kind="attempt"]').count(), 2);

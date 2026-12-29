@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { createWebService } from '../../apps/web/server';
 import { readWebConfig } from '../../apps/web/config';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { mathDigest } from '../../src/math/mathRuntimeIo';
 import type { WebRunner } from '../../apps/web/runner';
 import type { WebRun } from '../../apps/web/shared';
@@ -20,7 +20,7 @@ const root = path.resolve(import.meta.dirname, '../..'),
   output = process.env.THEOREMOS_TEST_OUTPUT ?? path.join(root, 'out/product-continuity/problem');
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-problem-ui-'));
-const sample = loadWebSample()!,
+const sample = loadCooperativeSample(),
   port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 let runs = 0,
@@ -34,18 +34,18 @@ const runner: WebRunner = {
     const observation = structuredClone(sample.observations.at(-1)!);
     observation.webRunId = input.id;
     const task = observation.inspection.tasks[0];
-    task.informalStatement = 'For every natural number $n$, $n+0=n$.';
+    task.informalStatement = 'For every natural number $n$, $n^3\\equiv n\\pmod{6}$.';
     task.informalProof = input.input.task.startsWith('Earlier')
-      ? 'First unfold $n+0$. This reduces the expression to $n$, so the remaining equality is $n=n$.'
-      : 'Use the preceding reduction of $n+0$ to $n$. Reflexivity then closes $n=n$.';
+      ? 'First reduce the base modulo six. This leaves six possible remainders.'
+      : 'Use the preceding reduction and check that cubing preserves each of the six remainders.';
     const reduction = structuredClone(task);
     reduction.id = 'reduction';
     reduction.kind = 'research';
     reduction.theorem = undefined;
     reduction.version = input.input.task.startsWith('Earlier') ? 'reduction-v1' : 'reduction-v2';
-    reduction.objective = 'Unfold addition at zero';
-    reduction.informalProof = 'The second argument of addition is $0$. Applying its defining equation gives $n+0=n$.';
-    reduction.finding = 'The next goal is the reflexive equality $n=n$.';
+    reduction.objective = 'Reduce the base modulo six';
+    reduction.informalProof = 'Cubing commutes with reduction modulo six.';
+    reduction.finding = 'The remaining cases are the six possible remainders.';
     reduction.proof = { status: 'not-started' };
     reduction.status = 'completed';
     task.plannedDependencies = ['reduction'];
@@ -60,7 +60,7 @@ const runner: WebRunner = {
     baseline.checks = [];
     baseline.inspection.tasks.find(item => item.id === task.id)!.version = 'fixture-goal-before';
     baseline.inspection.tasks.find(item => item.id === task.id)!.informalProof =
-      'Unfold zero addition, then justify the cancellation step.';
+      'Reduce modulo six, then check every residue.';
     send({ type: 'observation', observation: baseline });
     observation.sequence = 2;
     observation.snapshot.stateDigest = mathDigest(`result:${input.id}`);
@@ -80,7 +80,7 @@ const runner: WebRunner = {
         id: 'fixture-human-guidance',
         recipient: { kind: 'task', id: task.id },
         taskRef: { id: task.id, version: 'fixture-goal-before' },
-        text: 'Make the cancellation step explicit.',
+        text: 'List the six remainders.',
         observationRef: { sequence: 1, stateDigest: baseline.snapshot.stateDigest },
         status: 'delivered',
         createdAt: new Date().toISOString(),
@@ -210,7 +210,7 @@ try {
             id: crypto.randomUUID(),
             role: 'user',
             kind: 'text',
-            text: 'Why does $n+0$ reduce to $n$?',
+            text: 'Why does it suffice to test just six remainders?',
             status: 'complete',
             createdAt: selected.createdAt,
           },
@@ -316,10 +316,7 @@ try {
       await page.locator('[data-problem-select-decision="fixture-human-guidance"]').click();
       const decision = page.locator('[data-problem-decision-evidence="fixture-human-guidance"]');
       await decision.waitFor();
-      assert.match(
-        await decision.locator('[data-decision-snapshot="before"]').innerText(),
-        /justify the cancellation step/,
-      );
+      assert.match(await decision.locator('[data-decision-snapshot="before"]').innerText(), /check every residue/);
       assert.match(await decision.locator('[data-decision-snapshot="after"]').innerText(), /preceding reduction/);
       await page.waitForFunction(
         () => document.querySelector('[data-solution-node="task:goal_1"]')?.getAttribute('data-connected') === 'true',
@@ -339,16 +336,16 @@ try {
       await page.locator('.problem-change[data-change=changed]').first().waitFor();
       assert.equal(await page.locator('.problem-comparison .solution-route').count(), 2);
       await page.locator('[data-problem-attempt-task-comparison]').waitFor();
-      await page.locator('.problem-change').filter({ hasText: 'Unfold addition at zero' }).click();
+      await page.locator('.problem-change').filter({ hasText: 'Reduce the base modulo six' }).click();
       const waitForReductionInBoth = () =>
         page.waitForFunction(() => {
           const headings = [...document.querySelectorAll('.problem-comparison [data-solution-heading]')];
-          return headings.length === 2 && headings.every(item => item.textContent?.includes('Unfold addition'));
+          return headings.length === 2 && headings.every(item => item.textContent?.includes('Reduce the base'));
         });
       await waitForReductionInBoth();
       await page.locator('.problem-comparison [data-solution-node="decision:fixture-human-guidance"]').last().click();
       await page.locator('.problem-comparison [data-solution-heading="decision:fixture-human-guidance"]').waitFor();
-      await page.locator('.problem-change').filter({ hasText: 'Unfold addition at zero' }).click();
+      await page.locator('.problem-change').filter({ hasText: 'Reduce the base modulo six' }).click();
       await waitForReductionInBoth();
       await page.screenshot({ path: path.join(output, `comparison-${language}-${width}.png`), fullPage: true });
       const layout = await page.evaluate(() => ({ viewport: innerWidth, width: document.documentElement.scrollWidth }));
@@ -368,13 +365,13 @@ try {
       const title = language === 'zh' ? '阶段名称' : 'Stage title',
         conclusion = language === 'zh' ? '已确认的结论' : 'Confirmed conclusion';
       await page.getByLabel(title, { exact: true }).fill('Reduction reviewed');
-      await page.getByLabel(conclusion, { exact: true }).fill('Unfold $n+0$, then use reflexivity.');
+      await page.getByLabel(conclusion, { exact: true }).fill('Reduce the base modulo six, then check every residue.');
       await settled(page);
       await clickTab('route');
       await clickTab('stages');
       assert.equal(
         await page.getByLabel(conclusion, { exact: true }).inputValue(),
-        'Unfold $n+0$, then use reflexivity.',
+        'Reduce the base modulo six, then check every residue.',
       );
       await page.reload();
       await page.getByLabel(title, { exact: true }).waitFor();
@@ -444,7 +441,7 @@ try {
       project = service.research.projects.addVersion(owner, project.id, {
         requestId: 'problem-version',
         expectedRevision: project.revision,
-        statement: 'For each natural number, adding zero leaves it unchanged.',
+        statement: 'Each natural number is congruent to its cube modulo six.',
         source: selected.source,
         environment: selected.environment,
       });
@@ -472,7 +469,7 @@ try {
         expectedRevision: project.revision,
         target: currentTarget,
         title: 'Review the cancellation argument',
-        text: 'Check how this step connects to the final reflexive equality.',
+        text: 'Check how this step connects to the final congruence.',
       });
       for (let index = 0; index < 6; index++)
         service.research.projects.createIssue(owner, project.id, {
@@ -509,7 +506,7 @@ try {
       );
       await page.locator('[data-research-feedback-workspace]').waitFor();
       const discussion = page.getByLabel(language === 'zh' ? '讨论内容' : 'Discussion', { exact: true });
-      await discussion.fill('A human review of the route: use $n=n$.');
+      await discussion.fill('A human review of the route: use $1=1$.');
       await settled(page);
       await clickTab('route');
       await clickTab('discussion');
@@ -519,11 +516,11 @@ try {
         await drafts.locator('[data-restore-draft]').first().click();
       };
       await restoreDiscussion();
-      assert.equal(await discussion.inputValue(), 'A human review of the route: use $n=n$.');
+      assert.equal(await discussion.inputValue(), 'A human review of the route: use $1=1$.');
       await page.reload();
       await discussion.waitFor();
       await restoreDiscussion();
-      assert.equal(await discussion.inputValue(), 'A human review of the route: use $n=n$.');
+      assert.equal(await discussion.inputValue(), 'A human review of the route: use $1=1$.');
       await page.getByRole('button', { name: language === 'zh' ? '保存讨论' : 'Save discussion', exact: true }).click();
       await page.locator('.research-feedback-event').filter({ hasText: 'A human review of the route' }).waitFor();
       assert.equal(new URL(page.url()).searchParams.get('task'), task.id);

@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { createWebService } from '../../apps/web/server';
 import { readWebConfig } from '../../apps/web/config';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import { mathDigest } from '../../src/math/mathRuntimeIo';
 import type { WebRunner } from '../../apps/web/runner';
 import type { WebRun } from '../../apps/web/shared';
@@ -20,7 +20,7 @@ const root = path.resolve(import.meta.dirname, '../..'),
   output = process.env.THEOREMOS_TEST_OUTPUT ?? path.join(root, 'out/product-continuity/research-depth/journey');
 await fs.mkdir(output, { recursive: true });
 const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-journey-ui-'));
-const sample = loadWebSample()!,
+const sample = loadCooperativeSample(),
   port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
 let runCount = 0,
@@ -52,18 +52,18 @@ const runner: WebRunner = {
     observation.sources = observation.sources.filter(
       item => item.taskId !== source.taskId || item.commit !== source.commit || item.taskVersion === source.taskVersion,
     );
-    task.informalStatement = 'For natural numbers $n$, prove $n+0=n$.';
-    task.informalProof = 'Unfold the zero case of addition. The remaining goal is $n=n$, which reflexivity proves.';
+    task.informalStatement = 'For natural numbers $n$, prove $n^3\\equiv n\\pmod{6}$.';
+    task.informalProof = 'Reduce the base modulo six and check the six possible residues.';
     const reduction = structuredClone(task);
     reduction.id = 'journey-reduction';
     reduction.kind = 'research';
     reduction.theorem = undefined;
     reduction.version = 'journey-reduction-version';
-    reduction.objective = 'Reduce addition at zero';
+    reduction.objective = 'Reduce the base modulo six';
     reduction.plannedDependencies = [];
     reduction.informalProof =
-      'The defining equation of addition gives $n+0=n$. Substitute this into the closing equality.';
-    reduction.finding = 'The next step is the reflexive equality $n=n$.';
+      'Reduction modulo six commutes with cubing. It suffices to check the six remainders.';
+    reduction.finding = 'Each of the six residues is fixed by cubing.';
     reduction.proof = { status: 'not-started' };
     reduction.status = 'completed';
     task.plannedDependencies = [reduction.id];
@@ -234,7 +234,7 @@ try {
       await proofButton.focus();
       await page.keyboard.press('Enter');
       await view.locator(`[data-journey-task-detail="${inherited.taskId}"]`).waitFor();
-      assert.match(await view.locator('.journey-task-detail').innerText(), /Unfold the zero case/);
+      assert.match(await view.locator('.journey-task-detail').innerText(), /Reduce the base modulo six/);
       const participate = new URL((await view.locator('[data-journey-participate]').getAttribute('href'))!, origin);
       assert.equal(participate.searchParams.get('run'), parent.id);
       assert.equal(participate.searchParams.get('task'), inherited.taskId);
@@ -242,7 +242,7 @@ try {
       assert.equal(participate.searchParams.get('commit'), inherited.commit);
       await view.locator('.journey-connections button').first().click();
       await view.locator('[data-journey-task-detail="journey-reduction"]').waitFor();
-      assert.match(await view.locator('.journey-task-detail').innerText(), /defining equation of addition/);
+      assert.match(await view.locator('.journey-task-detail').innerText(), /Reduction modulo six/);
       await view.locator('.journey-connections button').first().click();
       await view.locator(`[data-journey-task-detail="${inherited.taskId}"]`).waitFor();
       await view.locator('[data-journey-open-source]').click();
@@ -296,7 +296,7 @@ try {
         .first();
       await taskChange.locator('[data-research-change-link]').first().click();
       await page.locator('[data-research-change-record] h4').waitFor();
-      assert.match(await page.locator('[data-research-change-record]').innerText(), /Unfold the zero case/);
+      assert.match(await page.locator('[data-research-change-record]').innerText(), /Reduce the base modulo six/);
       const exactLink = await taskChange.locator('[data-research-change-link]').last().getAttribute('href');
       await page.goto(new URL(exactLink!, origin).href);
       await page.locator('[data-research-change-record]').waitFor();

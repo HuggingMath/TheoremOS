@@ -162,7 +162,7 @@ try {
     );
     await page.locator('.guide-toc a[href="#proof"]').click();
     assert.equal(new URL(page.url()).hash, '#proof');
-    assert.match(await page.locator('#proof').innerText(), /Counting[.]sum_odds/u);
+    assert.match(await page.locator('#proof').innerText(), /no_injection/u);
     // A section high enough on the page to scroll to the top; the last ones end where the page does.
     await page.locator('.guide-toc a[href="#results"]').click();
     await settled(page);

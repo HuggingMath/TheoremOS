@@ -154,15 +154,15 @@ describe('mathematical progress from recorded work', () => {
     expect(chatMathematicsSummary(chatMathematics(), [])).toBeUndefined();
     const recorded = {
       ...chatMathematics(),
-      latest: { kind: 'statement' as const, text: 'For every n, n + 1 = 1 + n.' },
+      latest: { kind: 'statement' as const, text: 'For every n, n ^ 3 % 6 = n % 6.' },
     };
-    expect(chatMathematicsSummary(recorded, ['  For every n, n + 1 = 1 + n.\n'])).toBeUndefined();
-    expect(recorded.latest.text).toBe('For every n, n + 1 = 1 + n.');
+    expect(chatMathematicsSummary(recorded, ['  For every n, n ^ 3 % 6 = n % 6.\n'])).toBeUndefined();
+    expect(recorded.latest.text).toBe('For every n, n ^ 3 % 6 = n % 6.');
   });
 
   it('retains different statements, research findings and actual mathematical work beside a repeated statement', () => {
     const work = { ...chatMathematics(), latest: { kind: 'statement' as const, text: 'The goal also needs n > 0.' } };
-    expect(chatMathematicsSummary(work, ['For every n, n + 1 = 1 + n.'])).toEqual(work);
+    expect(chatMathematicsSummary(work, ['For every n, n ^ 3 % 6 = n % 6.'])).toEqual(work);
     const finding = { ...work, latest: { kind: 'finding' as const, text: 'The goal also needs n > 0.' } };
     expect(chatMathematicsSummary(finding, [finding.latest.text])).toEqual(finding);
     const blocked = { ...work, blockers: [{ id: 'goal', text: 'The induction step is still missing.' }] };

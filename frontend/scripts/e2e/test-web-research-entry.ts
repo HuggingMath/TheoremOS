@@ -186,7 +186,7 @@ try {
             await page.locator('body[data-entry=lean]').waitFor({ state: 'attached' });
             assert.equal(await page.locator('#source').inputValue(), draft.source);
             assert.equal(await page.locator('#environment').inputValue(), 'mathlib');
-            assert.equal(await page.locator('#template').inputValue(), 'polynomial');
+            assert.equal(await page.locator('#template').inputValue(), 'cauchy-schwarz');
             await page.waitForFunction(
               () => {
                 const input = document.querySelector<HTMLTextAreaElement>('#source');
@@ -240,7 +240,7 @@ try {
     return { noLinkedLanguage: true, switchedBothWays: true, draftPreserved: true };
   });
   await scenario('linked-login-locale-switch', 'zh', false, async page => {
-    await page.goto(`${origin}/?entry=statement&template=add-zero&environment=standard&lang=zh`);
+    await page.goto(`${origin}/?entry=statement&template=cantor&environment=standard&lang=zh`);
     await page.locator('#send-code:enabled').waitFor();
     await page.locator('#locale-switch').click();
     await expectLanguage(page, 'en');
@@ -248,7 +248,7 @@ try {
     return { linkedLanguage: true, userCanOverride: true, entryPreserved: true };
   });
   await scenario('linked-workbench-locale-switch', 'zh', true, async page => {
-    await page.goto(`${origin}/?entry=statement&template=add-zero&environment=standard&lang=zh`);
+    await page.goto(`${origin}/?entry=statement&template=cantor&environment=standard&lang=zh`);
     await page.waitForFunction(() => !new URL(location.href).searchParams.has('entry'));
     await page.locator('#formalize-original').waitFor();
     await clickWorkbenchAction(page, '#locale-switch');
@@ -264,7 +264,7 @@ try {
         },
       }),
     );
-    await page.goto(`${origin}/?entry=lean&template=polynomial&environment=mathlib&lang=en`);
+    await page.goto(`${origin}/?entry=lean&template=cauchy-schwarz&environment=mathlib&lang=en`);
     await page.waitForFunction(() => !new URL(location.href).searchParams.has('entry'));
     await page.locator('body[data-entry=lean]').waitFor({ state: 'attached' });
     await expectLanguage(page, 'en');

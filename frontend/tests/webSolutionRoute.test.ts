@@ -5,7 +5,7 @@ import { solutionRouteLayout } from '../apps/web/solutionRouteView';
 import { explanationSolutionRoute } from '../apps/web/client/explainSolutionRoute';
 import { buildTrajectory, emptyTrajectory, trajectoryTally, type TrajectoryStep } from '../apps/web/client/trajectory';
 import type { WebExplanationDocument } from '../apps/web/shared';
-import { loadWebSample } from '../apps/web/sample';
+import { loadCooperativeSample } from './helpers/cooperativeSample';
 import {
   recordedTrajectory,
   trajectoryPage,
@@ -590,7 +590,7 @@ describe('universal workbench solution route', () => {
 
 describe('complete recorded explanation projection', () => {
   it('retains long mathematics and evidence through the saved-observation trajectory index, including same-status enrichment', () => {
-    const sample = loadWebSample()!,
+    const sample = loadCooperativeSample(),
       observation = structuredClone(sample.observations.at(-1)!) as WebObservation;
     const text = 'a mathematical explanation '.repeat(300);
     observation.plan!.tasks[0] = {

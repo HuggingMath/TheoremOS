@@ -1,9 +1,10 @@
+import { cantorExample, cauchyExample } from '../problemExamples';
 import type { WebTemplate } from '../shared';
 import { webTaskEnvironment } from '../environment';
 
 export type ResearchEntry = {
   kind: 'statement' | 'lean';
-  template: 'add-zero' | 'polynomial';
+  template: typeof cantorExample.id | typeof cauchyExample.id;
   environment: 'standard' | 'mathlib';
   language: 'zh' | 'en';
 };
@@ -15,10 +16,10 @@ export function readResearchEntry(search: string | URLSearchParams): ResearchEnt
   const kind = params.get('entry'),
     language = params.get('lang') ?? 'zh';
   if ((kind !== 'statement' && kind !== 'lean') || (language !== 'zh' && language !== 'en')) return;
-  const template = kind === 'statement' ? 'add-zero' : 'polynomial';
+  const template = kind === 'statement' ? cantorExample.id : cauchyExample.id;
   const environment = webTaskEnvironment;
   if (params.has('template') && params.get('template') !== template) return;
-  // Published addition links used standard before the Web environment was unified.
+  // Earlier statement links used standard before the Web environment was unified.
   if (
     params.has('environment') &&
     params.get('environment') !== environment &&
@@ -41,14 +42,8 @@ export function resolveResearchEntry(
   if (!fixed) return;
   const template = templates.find(item => item.id === fixed.template && item.environment === fixed.environment);
   if (!template) return;
-  const tx = (zh: string, en: string) => (fixed.language === 'en' ? en : zh);
-  const statement =
-    fixed.kind === 'statement'
-      ? tx('对任意自然数 n，证明 n + 0 = n。', 'For every natural number n, prove that n + 0 = n.')
-      : tx(
-          '对任意实数 x、y，证明 (x + y)^2 = x^2 + 2*x*y + y^2。',
-          'For real numbers x and y, prove (x + y)^2 = x^2 + 2*x*y + y^2.',
-        );
+  const example = fixed.kind === 'statement' ? cantorExample : cauchyExample;
+  const statement = fixed.language === 'en' ? example.originalEn : example.original;
   return { ...fixed, source: template.source, task: template.task, statement };
 }
 

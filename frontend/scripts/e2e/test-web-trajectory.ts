@@ -10,7 +10,7 @@ import type { Page } from 'playwright';
 import { readWebConfig } from '../../apps/web/config';
 import { webSkillWithoutCooperation } from '../../apps/web/researchMode';
 import { createWebService } from '../../apps/web/server';
-import { loadWebSample } from '../../apps/web/sample';
+import { loadCooperativeSample } from '../../tests/helpers/cooperativeSample';
 import type { WebRunner } from '../../apps/web/runner';
 import type { WebRunInput, WorkerInput } from '../../apps/web/shared';
 import {
@@ -44,7 +44,7 @@ await fs.access(path.join(root, 'out/web/app.js')).catch(() => {
 await fs.mkdir(output, { recursive: true });
 const port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
-const sample = loadWebSample()!,
+const sample = loadCooperativeSample(),
   recording = withFailedAttempt(sample);
 const doubleCheckTask = 'Fixture for explaining two Lean checks of the same commit';
 /** A pause in the replay before one of its observations: `reached` once the replay waits there, `release` to go on. */
@@ -91,7 +91,7 @@ const runner: WebRunner = {
         type: 'result',
         result: {
           status: 'incomplete',
-          proof: input.continuation.source.replace('exact Nat.zero_add n', 'simp'),
+          proof: input.continuation.source.replace('rw [Nat.pow_mod]; exact (show ∀ r : Fin 30, r.val ^ 5 % 30 = r.val by decide) ⟨n % 30, Nat.mod_lt _ (by decide)⟩', 'skip; rw [Nat.pow_mod]; exact (show ∀ r : Fin 30, r.val ^ 5 % 30 = r.val by decide) ⟨n % 30, Nat.mod_lt _ (by decide)⟩'),
           report: {},
         },
       });
@@ -145,7 +145,7 @@ const explained: {
 let answerNext = () => {},
   dropped = 0;
 const explanation =
-  '**原因**：`rfl` 只在两边按定义算出来相同的时候成立。`Nat` 的加法对第二个参数递归，`0 + n` 算不下去。\n\n改用引理：\n\n```lean\ntheorem zero_add (n : Nat) : 0 + n = n := by\n  exact Nat.zero_add n\n```';
+  '**原因**：`rfl` 只在两边按定义算出来相同的时候成立。这里需要先对底数取余，再检查三十种余数。\n\n先用 `Nat.pow_mod` 改写。\n\n```lean\ntheorem fifth_mod_thirty (n : Nat) : n ^ 5 % 30 = n % 30 := by\n  rw [Nat.pow_mod]; exact (show ∀ r : Fin 30, r.val ^ 5 % 30 = r.val by decide) ⟨n % 30, Nat.mod_lt _ (by decide)⟩\n```';
 const provider = http.createServer((request, response) => {
   const chunks: Buffer[] = [];
   request.on('data', chunk => chunks.push(chunk));
@@ -282,14 +282,14 @@ try {
     'true',
     '简洁 is the default',
   );
-  assert.match(await step(page, '[data-kind="problem"]').innerText(), /add_zero[\s\S]*zero_add/u);
+  assert.match(await step(page, '[data-kind="problem"]').innerText(), /cube_mod_six[\s\S]*fifth_mod_thirty/u);
   assert.equal(await step(page, '[data-kind="evaluation"]').getAttribute('data-tone'), 'passed');
   const assembled = step(page, '[data-kind="proof"]');
   assert.equal(await assembled.getAttribute('data-open'), 'false', 'a passed step folds to its title line');
   assert.equal(await assembled.locator('[data-trajectory-mode]').count(), 0);
   await open(page, assembled, 'code');
   assert.equal(await assembled.getAttribute('data-open'), 'true');
-  assert.match(await viewer(page).locator('.trajectory-code-text').innerText(), /exact Nat\.zero_add n/u);
+  assert.match(await viewer(page).locator('.trajectory-code-text').innerText(), /show ∀ r : Fin 30/u);
   const code = assembled.locator('[data-trajectory-mode="code"]');
   assert.equal(await code.getAttribute('aria-expanded'), 'true');
   assert.equal(await code.getAttribute('aria-controls'), 'trajectory-viewer');
@@ -331,7 +331,7 @@ try {
   assert.deepEqual(await tallyAgents(page), [
     'Lead 写了 1 版计划 · 组装完整证明 1 次',
     'Researcher 提交 1 份报告',
-    'Engineer 做了 add_zero zero_add · 通过 2 个 · 尝试 2 次',
+    'Engineer 做了 cube_mod_six fifth_mod_thirty · 通过 2 个 · 尝试 2 次',
   ]);
   await openTab(page, 'collaboration');
   assert.equal(
@@ -409,7 +409,7 @@ try {
   const lines = (await viewer(page).locator('.trajectory-code-text').innerText()).split('\n');
   assert.equal(lines[0], 'namespace Tutorial');
   assert.equal(lines[1], '');
-  assert.match(lines[2]!, /^theorem add_zero/u);
+  assert.match(lines[2]!, /^theorem cube_mod_six/u);
   assert.deepEqual(await audit(page, { scope: '#detail-panel' }), [], 'Live trajectory accessibility');
   if (webSkillWithoutCooperation(run)) {
     assert.equal(await gutter.count(), 0, 'independent runs have no hidden guidance destination');
@@ -435,7 +435,7 @@ try {
   await page.locator('#detail-tab-collaboration[aria-selected="true"]').waitFor();
   const draft = page.locator('#detail-panel [data-guidance-text]');
   await draft.waitFor();
-  assert.equal(await draft.inputValue(), 'Submission.lean 第 3 行：theorem add_zero (n : Nat) : n + 0 = n := by rfl');
+  assert.equal(await draft.inputValue(), 'Submission.lean 第 3 行：theorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by rw [Nat.pow_mod]; exact (show ∀ r : Fin 6, r.val ^ 3 % 6 = r.val by decide) ⟨n % 6, Nat.mod_lt _ (by decide)⟩');
   assert.equal(
     await page.locator('#detail-panel [data-guidance-notice]').innerText(),
     '代码行已加入本地指导草稿，尚未发送',
@@ -502,7 +502,7 @@ try {
     '简洁 leaves out the attempt a later one replaced',
   );
   await page.locator('[data-trajectory-detail="full"]').click();
-  // 详细 has zero_add's two attempts as one line, folded once the second passed, and opening to both.
+  // 详细 has fifth_mod_thirty's two attempts as one line, folded once the second passed, and opening to both.
   const retries = step(page, '[data-kind="retries"]');
   await retries.waitFor();
   assert.deepEqual(await kinds(page), [
@@ -520,7 +520,7 @@ try {
   assert.equal(await retries.getAttribute('data-open'), 'false', 'the attempts fold once the last one passed');
   assert.equal(
     (await retries.locator('h4').innerText()).replace(/\s+/gu, ' ').trim(),
-    'zero_add Engineer 试了 2 次 第 2 次通过 已集成 通过',
+    'fifth_mod_thirty Engineer 试了 2 次 第 2 次通过 已集成 通过',
     'one line, with the tone spoken for a screen reader',
   );
   await retries.locator('.trajectory-fold').first().click();
@@ -550,7 +550,7 @@ try {
   );
   assert.ok(Number(reads.at(-1)!.searchParams.get('since')) > 0, 'later reads skip versions already held');
   mark(
-    `the finished run settles into the same steps; 详细 has zero_add's two attempts as one folded line that opens to both (${reads.length} incremental reads in ${liveSeconds.toFixed(0)} s)`,
+    `the finished run settles into the same steps; 详细 has fifth_mod_thirty's two attempts as one folded line that opens to both (${reads.length} incremental reads in ${liveSeconds.toFixed(0)} s)`,
   );
 
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -578,7 +578,7 @@ try {
   assert.equal(await page.locator(`#${await feedback.getAttribute('aria-controls')}`).count(), 1);
   assert.match(
     await viewer(page).locator('.trajectory-feedback').innerText(),
-    /The rfl tactic failed[\s\S]*⊢ 0 \+ n = n/u,
+    /The rfl tactic failed[\s\S]*⊢ n \^ 5 % 30 = n % 30/u,
   );
   assert.equal(await viewer(page).locator('.trajectory-gutter').count(), 0, 'line guidance ends with the run');
   await shot(page, 'trajectory-feedback-1440.png');
@@ -604,7 +604,7 @@ try {
       .evaluateAll(lines => lines.map(line => line.getAttribute('data-line'))),
     ['4'],
   );
-  assert.match(await marks.innerText(), /^第 4 行 · Lean 报错\nThe rfl tactic failed\.[\s\S]*\n⊢ 0 \+ n = n$/u);
+  assert.match(await marks.innerText(), /^第 4 行 · Lean 报错\nThe rfl tactic failed\.[\s\S]*\n⊢ n \^ 5 % 30 = n % 30$/u);
   assert.deepEqual(await viewer(page).locator('[data-marks-line]').allInnerTexts(), ['第 4 行']);
   // Each number stays level with its line: the column has blank rows beside the message.
   const level = await viewer(page)
@@ -641,7 +641,7 @@ try {
     .evaluateAll(rows => rows.map(row => `${row.className} ${row.querySelector('[data-diff-text]')?.textContent}`));
   assert.ok(
     changed.some(row => row.startsWith('diff-removed') && row.includes('by rfl')) &&
-      changed.some(row => row.startsWith('diff-added') && row.includes('exact Nat.zero_add n')),
+      changed.some(row => row.startsWith('diff-added') && row.includes('rw [Nat.pow_mod]; exact (show ∀ r : Fin 30, r.val ^ 5 % 30 = r.val by decide) ⟨n % 30, Nat.mod_lt _ (by decide)⟩')),
     changed.join('\n'),
   );
   assert.equal(await page.locator('#detail-panel .trajectory-feedback').count(), 0, 'one panel is open at a time');
@@ -656,7 +656,7 @@ try {
   );
   await modes.filter({ hasText: '看代码' }).click();
   await viewer(page).locator('.trajectory-code-text').waitFor();
-  assert.match(await viewer(page).locator('.trajectory-code-text').innerText(), /exact Nat\.zero_add n/u);
+  assert.match(await viewer(page).locator('.trajectory-code-text').innerText(), /show ∀ r : Fin 30/u);
   assert.equal(
     await viewer(page).locator('.lean-marks, [data-marks-summary]').count(),
     0,
@@ -725,12 +725,12 @@ try {
           item => `${item.querySelector('.trajectory-task')?.textContent}×${item.getAttribute('data-retries') ?? 1}`,
         ),
     );
-  await page.locator('#detail-panel .trajectory-filter select').selectOption({ label: 'zero_add' });
-  assert.deepEqual(await attemptTasks(), ['zero_add×2']);
+  await page.locator('#detail-panel .trajectory-filter select').selectOption({ label: 'fifth_mod_thirty' });
+  assert.deepEqual(await attemptTasks(), ['fifth_mod_thirty×2']);
   await openTab(page, 'result');
   await openTab(page, 'trajectory');
-  assert.equal(await page.locator('#detail-panel .trajectory-filter select option:checked').innerText(), 'zero_add');
-  assert.deepEqual(await attemptTasks(), ['zero_add×2']);
+  assert.equal(await page.locator('#detail-panel .trajectory-filter select option:checked').innerText(), 'fifth_mod_thirty');
+  assert.deepEqual(await attemptTasks(), ['fifth_mod_thirty×2']);
   const idle = trajectoryReads(requests).length;
   await page.waitForTimeout(4_000);
   assert.equal(trajectoryReads(requests).length, idle, 'a finished run is not polled');
@@ -795,7 +795,7 @@ try {
     'continuing asks for the key first',
   );
   assert.equal(await page.locator('#draft-continuation').isHidden(), false);
-  assert.equal(await page.locator('#draft-continuation-label').innerText(), '从「zero_add · 第 2 次」继续');
+  assert.equal(await page.locator('#draft-continuation-label').innerText(), '从「fifth_mod_thirty · 第 2 次」继续');
   assert.equal(await page.locator('#task').inputValue(), sample.run.task, 'the new draft is the same problem');
   await closeSettings(page);
   await shot(page, 'trajectory-continue-draft-1440.png');
@@ -827,12 +827,12 @@ try {
   const note = page.locator('[data-run-continuation]');
   await note.waitFor();
   await continuedHeading.getByText('运行结束', { exact: true }).waitFor();
-  assert.match(await note.innerText(), /从「zero_add · 第 2 次」继续/u);
+  assert.match(await note.innerText(), /从「fifth_mod_thirty · 第 2 次」继续/u);
   assert.equal(continued.length, 1);
   assert.equal(continued[0]!.continuation?.runId, run.id);
   assert.match(
     continued[0]!.continuation?.source ?? '',
-    /exact Nat\.zero_add n/u,
+    /show ∀ r : Fin 30/u,
     'the worker receives the saved code of that version',
   );
   assert.equal(await page.locator('#draft-continuation').isHidden(), true, 'one submission uses the continuation');
@@ -847,7 +847,7 @@ try {
   assert.equal(await later.locator('h3').innerText(), '历次研究\n1');
   const row = later.locator('[data-action="open-continued"]');
   assert.equal(await row.getAttribute('data-run-id'), continuedId);
-  assert.match(await row.innerText(), /^zero_add · 第 2 次\s+运行结束\s+\S/u);
+  assert.match(await row.innerText(), /^fifth_mod_thirty · 第 2 次\s+运行结束\s+\S/u);
   assert.deepEqual(await audit(page, { scope: '#detail-panel [data-result-later]' }), [], 'Later runs accessibility');
   await later.scrollIntoViewIfNeeded();
   await shot(page, 'trajectory-later-1440.png');
@@ -859,14 +859,14 @@ try {
   await comparison.waitFor();
   assert.equal(await compare.getAttribute('aria-pressed'), 'true');
   assert.equal(await comparison.locator('h4').innerText(), '比较研究');
-  assert.match(await comparison.locator('.side-viewer-title>p').innerText(), /与「zero_add · 第 2 次」的研究记录对照/u);
+  assert.match(await comparison.locator('.side-viewer-title>p').innerText(), /与「fifth_mod_thirty · 第 2 次」的研究记录对照/u);
   await comparison.locator('details > summary').filter({ hasText: '对比代码' }).click();
   assert.match(
     (await comparison.locator('tr.diff-added').allInnerTexts()).join('\n'),
-    /by simp/u,
+    /by skip/u,
     "the later run's change is shown as added",
   );
-  assert.match((await comparison.locator('tr.diff-removed').allInnerTexts()).join('\n'), /exact Nat\.zero_add n/u);
+  assert.match((await comparison.locator('tr.diff-removed').allInnerTexts()).join('\n'), /show ∀ r : Fin 30/u);
   const folded = comparison.locator('[data-action="compare-folded"]');
   const wasFolded = await folded.isChecked();
   await folded.click();
@@ -967,7 +967,7 @@ try {
     /^原因：rfl 只在两边/u,
     'bold and code spans are kept, without their marks',
   );
-  assert.match(await answer.locator('.trajectory-ask-code').innerText(), /exact Nat\.zero_add n/u);
+  assert.match(await answer.locator('.trajectory-ask-code').innerText(), /show ∀ r : Fin 30/u);
   assert.equal(
     (await answer.locator('.trajectory-ask-code .lean-keyword').count()) > 0,
     true,
@@ -981,7 +981,7 @@ try {
   assert.deepEqual(await audit(page, { scope: '#detail-panel' }), [], 'Ask panel accessibility');
   await viewer(page).locator('[data-ask-submit]').scrollIntoViewIfNeeded();
   await shot(page, 'trajectory-ask-1440.png');
-  await question.fill('为什么 simp 也可以？');
+  await question.fill('为什么余数枚举可以完成证明？');
   await question.press('Control+Enter');
   for (let tries = 0; explained.length < 2 && tries < 50; tries++) await page.waitForTimeout(100);
   assert.deepEqual(

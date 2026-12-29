@@ -255,7 +255,7 @@ describe('editable proof notebooks', () => {
     expect(integerTrial('', 'x^2 + x >= 0')).toEqual({ tested: 201, witness: undefined });
   });
   it('rejects unsupported relations and exponents without evaluating them', () => {
-    for (const bad of ['0 < x < 5', 'x^13=1', 'x^0=1', '2*3=6', 'x=x+', 'x+1', 'x(a)=4']) {
+    for (const bad of ['0 < x < 5', 'x^13=1', 'x^3%6=x%6', '2*3=6', 'x=x+', 'x+1', 'x(a)=4']) {
       expect(integerTrial('', bad)).toBeUndefined();
       expect(integerTrial(bad, 'x=1')).toBeUndefined();
     }

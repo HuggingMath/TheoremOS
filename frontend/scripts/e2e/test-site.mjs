@@ -197,7 +197,7 @@ try {
   assert.match(await page.locator('.quickstart-access').innerText(), /申请内测/);
   assert.equal(await page.locator('.quickstart-access a').getAttribute('href'), 'index.html#start');
   assert.equal(await page.locator('[data-action^="copy-install"], [data-action^="copy-replay"]').count(), 0);
-  assert.match(await page.locator('#stage-verified').innerText(), /exact Nat.zero_add n/u);
+  assert.match(await page.locator('#stage-verified').innerText(), /inj q p hq/u);
   assert.equal(await page.locator('.replay-playback').isVisible(), true);
   assert.equal(await page.locator('.receipt-evidence').getAttribute('href'), 'assets/replay.json');
   await page.screenshot({ path: path.join(output, 'quickstart.png'), fullPage: true });

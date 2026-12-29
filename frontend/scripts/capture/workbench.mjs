@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const origin = process.argv[2] ?? 'http://127.0.0.1:8787';
-const draftSource = 'import Mathlib\ntheorem square_add (x y : ℝ) :\n  (x+y)^2 = x^2+2*x*y+y^2 := by sorry';
+const draftSource = 'import Mathlib\ntheorem inner_product_sq_le (n : ℕ) (a b : Fin n → ℝ) :\n  (∑ i, a i * b i) ^ 2 ≤ (∑ i, a i ^ 2) * ∑ i, b i ^ 2 := by sorry';
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 500 }, reducedMotion: 'reduce' });

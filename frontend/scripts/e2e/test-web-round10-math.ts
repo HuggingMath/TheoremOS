@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 // Presentation fixtures only: no model, Lean process or newly established mathematical acceptance.
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -20,9 +21,9 @@ await fs.mkdir(output, { recursive: true });
 const data = await fs.mkdtemp(path.join(os.tmpdir(), 'theoremos-round10-math-'));
 const port = await freePort(),
   origin = `http://127.0.0.1:${port}`;
-const source = 'theorem addition (n : Nat) : n + 0 = n := by\n  sorry\n',
-  proof = source.replace('sorry', 'rfl');
-const original = '对任意自然数 $n$，证明 $n + 0 = n$。\n\n$$\\forall n\\in\\mathbb{N},\\quad n+0=n.$$';
+const source = 'theorem cube_mod_six (n : Nat) : n ^ 3 % 6 = n % 6 := by\n  sorry\n',
+  proof = source.replace('sorry', cubeTactic);
+const original = '对任意自然数 $n$，证明 $n ^ 3 \\equiv n \\pmod{6}$。\n\n$$\\forall n\\in\\mathbb{N},\\quad n^3\\equiv n\\pmod{6}.$$';
 const unsupported = String.raw`$\unsupportedRoundTenCommand{x}$`;
 const unsafe = '<img src=x onerror="window.roundTenInjected=true">';
 const results: object[] = [],
@@ -50,13 +51,13 @@ const service = createWebService(
           proof,
           report: {
             fixture: true,
-            candidateCheck: { passed: true, results: [{ theoremName: 'addition', status: 'kernel_verified' }] },
+            candidateCheck: { passed: true, results: [{ theoremName: 'cube_mod_six', status: 'kernel_verified' }] },
             evaluator: {
               status: 'passed',
               method: 'host-lean-kernel-all-targets',
               verification: {
                 sourceDigest: 'a'.repeat(64),
-                verification: { results: [{ theoremName: 'addition', status: 'kernel_verified' }] },
+                verification: { results: [{ theoremName: 'cube_mod_six', status: 'kernel_verified' }] },
               },
             },
           },
@@ -145,24 +146,24 @@ try {
         environment: 'standard',
         toolchain: 'fixture',
         mathlibRevision: null,
-        targets: [{ name: 'addition', lines: { start: 1, end: 2 } }],
+        targets: [{ name: 'cube_mod_six', lines: { start: 1, end: 2 } }],
         backtranslation: {
-          mathematics: 'For every natural number $n$, $n + 0 = n$.',
+          mathematics: 'For every natural number $n$, $n ^ 3 \\equiv n \\pmod{6}$.',
           assumptions: ['$n \\in \\mathbb{N}$'],
-          definitions: ['Let $f(n) = n + 0$.'],
-          targets: [{ name: 'addition', mathematics: '$n+0=n$' }],
+          definitions: ['Let $f(n) = n ^ 3 \\bmod 6$.'],
+          targets: [{ name: 'cube_mod_six', mathematics: '$n^3\\equiv n\\pmod{6}$' }],
         },
         correspondences: [
           {
             aspect: 'conclusions',
             relation: 'direct',
-            original: '$n + 0 = n$',
-            originalStart: original.indexOf('$n + 0'),
-            originalEnd: original.indexOf('$n + 0') + '$n + 0 = n$'.length,
-            leanText: 'n + 0 = n',
+            original: '$n ^ 3 \\equiv n \\pmod{6}$',
+            originalStart: original.indexOf('$n ^ 3'),
+            originalEnd: original.indexOf('$n ^ 3') + '$n ^ 3 \\equiv n \\pmod{6}$'.length,
+            leanText: 'n ^ 3 % 6 = n % 6',
             lean: [{ line: 1, start: 31, end: 40 }],
             reviewers: 2,
-            explanations: ['The equality is $n + 0 = n$.', `${unsupported}\n${unsafe}`],
+            explanations: ['The congruence is $n ^ 3 \\equiv n \\pmod{6}$.', `${unsupported}\n${unsafe}`],
           },
         ],
         coverage: [],

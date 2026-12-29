@@ -88,10 +88,10 @@ const service = createWebService(
   runner,
 );
 const mark = (text: string) => console.log(`PASS ${text}`);
-const good = 'theorem fixture_add (a b : Nat) : a + b = b + a := by\n  sorry\n';
+const good = 'theorem fixture_cube (n : Nat) : n ^ 3 % 6 = n % 6 := by\n  sorry\n';
 // The error sits after a wide character on its line, so a UTF-16 column would select the wrong text.
 const broken =
-  'theorem fixture_add (a b : Nat) : a + b = b + a := by\n  sorry\n\ntheorem fixture_two (x : Nat) : x = x := by\n  -- 𝔽 note\n  exact foo x\n';
+  'theorem fixture_cube (n : Nat) : n ^ 3 % 6 = n % 6 := by\n  sorry\n\ntheorem fixture_two (n : Nat) : n ^ 5 % 30 = n % 30 := by\n  -- 𝔽 note\n  exact foo x\n';
 
 async function setSource(page: Page, source: string) {
   await page.evaluate(value => {
@@ -151,7 +151,7 @@ try {
 
     // A statement that compiles: the composer says so once the edit settles, and the list stays empty.
     // Each locale uses its own text, since the service answers a repeated statement from its cache.
-    const first = good.replace('fixture_add', `fixture_first_${locale}`);
+    const first = good.replace('fixture_cube', `fixture_first_${locale}`);
     await setSource(page, first);
     await chipTone(page, 'good');
     assert.equal(compiled.at(-1), first);
@@ -243,7 +243,7 @@ try {
     // A newer edit replaces a slow check, and the slow compile is stopped.
     await setSource(page, 'theorem fixture_slow : True := by sorry -- SLOW\n');
     await page.locator('#source-check .source-check[data-tone="busy"]').waitFor();
-    await setSource(page, good.replace('fixture_add', `fixture_${locale}`));
+    await setSource(page, good.replace('fixture_cube', `fixture_${locale}`));
     await page.locator('#source-check .source-check[data-tone="good"]').waitFor();
     for (let attempt = 0; attempt < 20 && !aborted.some(source => source.includes('SLOW')); attempt++)
       await page.waitForTimeout(50);

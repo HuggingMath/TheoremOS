@@ -36,11 +36,11 @@ const captures: object[] = [],
   externalRequests: string[] = [],
   errors: string[] = [];
 const labels = {
-  zh: { language: 'zh-CN', title: '今天想证明什么？', problem: '证明：对任意自然数 n，n + 0 = n。' },
+  zh: { language: 'zh-CN', title: '今天想证明什么？', problem: '设 α 为任意集合，证明 α 到其幂集不存在满射。' },
   en: {
     language: 'en-US',
     title: 'What would you like to prove?',
-    problem: 'Prove that n + 0 = n for every natural number n.',
+    problem: 'Prove that no set maps onto its power set.',
   },
 };
 try {

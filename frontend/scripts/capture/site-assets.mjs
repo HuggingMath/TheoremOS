@@ -15,7 +15,7 @@ assert.equal(result.status, 'evaluated_passed');
 assert.equal(result.evaluator?.official, false);
 const batch = result.evaluator.verification.verification;
 assert.equal(batch.status, 'kernel_verified');
-assert.ok(batch.results.length > 0);
+assert.deepEqual(batch.results.map(item => item.theoremName), ['no_surjection', 'no_injection']);
 assert.ok(batch.results.every(item => item.status === 'kernel_verified' && item.sorryCount === 0));
 const evidence = {
   schema: 'theoremos.site-replay-evidence.v1',

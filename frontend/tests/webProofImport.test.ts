@@ -138,7 +138,7 @@ describe('importing a Lean proof', () => {
   it('recognizes attributes on the declaration itself and stops before the next attributed command', () => {
     const source = [
       'namespace Sample',
-      '@[simp] theorem identity (n : Nat) : n + 0 = n := by',
+      '@[simp] theorem identity (n : Nat) : n ^ 3 % 6 = n % 6 := by',
       '  rfl',
       '@[simp]',
       'theorem next : True := trivial',

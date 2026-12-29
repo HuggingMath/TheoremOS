@@ -6,7 +6,7 @@ const source = `import Mathlib
 /-- A doc comment that mentions theorem not_a_heading. -/
 namespace Fixture
 
-@[simp] theorem helper (n : Nat) : n + 0 = n := by
+@[simp] theorem helper (n : Nat) : n ^ 3 % 6 = n % 6 := by
   simp
 
 -- lemma commented_out : True := trivial
@@ -77,8 +77,8 @@ describe('Lean declaration outline', () => {
   it('writes a declaration the way the file does, keeping names it does not declare or declares twice in full', () => {
     const written = writtenNames(leanOutline(source));
     expect(
-      ['Fixture.helper', 'Fixture.Point', 'global_fact', 'trustMe', 'Nat.add_zero', 'propext'].map(written),
-    ).toEqual(['helper', 'Point', 'global_fact', 'trustMe', 'Nat.add_zero', 'propext']);
+      ['Fixture.helper', 'Fixture.Point', 'global_fact', 'trustMe', 'Nat.pow_mod', 'propext'].map(written),
+    ).toEqual(['helper', 'Point', 'global_fact', 'trustMe', 'Nat.pow_mod', 'propext']);
     const twice = writtenNames(
       leanOutline(
         'namespace A\ntheorem same : True := trivial\nend A\nnamespace B\ntheorem same : True := trivial\nend B\n',

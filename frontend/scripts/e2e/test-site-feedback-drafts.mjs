@@ -100,7 +100,7 @@ try {
     const exact = {
       kind: 'feature',
       area: 'lean',
-      subject: '完整推导路线 $n+0=n$',
+      subject: '完整推导路线 $n^3\\equiv n\\pmod{6}$',
       description: '  推导细节：\n\n1. 展开定义\n2. 保留 $\\sum_{i=1}^n i$\n<script>plain text</script>  ',
       environment: '中文 · Linux · 390×900',
     };

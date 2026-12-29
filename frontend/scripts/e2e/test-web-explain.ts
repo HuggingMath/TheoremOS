@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { cubeTactic } from '../../tests/helpers/residueFixture';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -38,29 +39,32 @@ const credential = 'sk-theoremos-explain-fixture';
 // Six helper lemmas and a target long enough that both panes scroll at 1440×900.
 const helper = (index: number) =>
   [
-    `theorem step_${index} (a b : Nat) : a + b + ${index} = b + a + ${index} := by`,
-    ...Array.from({ length: 10 }, (_, line) => `  have h${line} : a + b = b + a := Nat.add_comm a b`),
+    `theorem step_${index} (a b : Nat) : Nat.gcd a b * Nat.lcm a b + ${index} = a * b + ${index} := by`,
+    ...Array.from(
+      { length: 10 },
+      (_, line) => `  have h${line} : Nat.gcd a b * Nat.lcm a b = a * b := Nat.gcd_mul_lcm a b`,
+    ),
     '  omega',
   ].join('\n');
 const helpers = Array.from({ length: 6 }, (_, index) => helper(index + 1));
 const target = [
-  'theorem target_thm (a b : Nat) : a + b + 1 = b + a + 1 := by',
+  'theorem target_thm (a b : Nat) : Nat.gcd a b * Nat.lcm a b + 1 = a * b + 1 := by',
   ...helpers.map((_, index) => `  have k${index + 1} := step_${index + 1} a b`),
   '  omega',
 ].join('\n');
 const proof = [...helpers, target, ''].join('\n\n');
-// Each lemma cites Nat.add_comm, written in its Lean, and Nat.add_assoc, which is not; the target's steps skip `have k4`.
+// Each lemma cites Nat.gcd_mul_lcm, written in its Lean, and Nat.lcm_dvd, which is not; the target's steps skip `have k4`.
 const units: FixtureUnit[] = [
   ...helpers.map((snippet, index) => ({
     name: `step_${index + 1}`,
     kind: 'theorem' as const,
     snippet,
-    external: ['Nat.add_comm', 'Nat.add_assoc'],
-    cites: [['Nat.add_comm'], ['Nat.add_assoc']],
+    external: ['Nat.gcd_mul_lcm', 'Nat.lcm_dvd'],
+    cites: [['Nat.gcd_mul_lcm'], ['Nat.lcm_dvd']],
     steps: [snippet.split('\n').slice(1, 6), snippet.split('\n').slice(6)],
     texts: [
-      `对任意 $a, b \\in \\mathbb{N}$，加法交换律给出 $a + b = b + a$，这一步重复写了 ${index + 1} 次。`,
-      `两边同时加上 $${index + 1}$，由 $\\frac{a+b}{1} = a + b$ 得到 $a + b + ${index + 1} = b + a + ${index + 1}$。`,
+      `对任意 $a, b \\in \\mathbb{N}$，乘积公式给出 $g \\cdot L = ab$，其中 $g$ 和 $L$ 分别是最大公因数和最小公倍数。`,
+      `两边同时加上 $${index + 1}$，得到 $gL + ${index + 1} = ab + ${index + 1}$。`,
     ],
   })),
   {
@@ -70,9 +74,9 @@ const units: FixtureUnit[] = [
     uses: helpers.map((_, index) => `step_${index + 1}`),
     steps: [target.split('\n').slice(1, 4), target.split('\n').slice(5)],
     texts: [
-      '先用 **前三个引理** 得到 $\\sum_{i=1}^{3} (a + b + i) = \\sum_{i=1}^{3} (b + a + i)$，其中 `step_1` 给出第一项。',
+      '先用 **前三个引理** 得到 $\\sum_{i=1}^{3} (gL + i) = \\sum_{i=1}^{3} (ab + i)$，其中 `step_1` 给出第一项。',
       '其余引理同理；未闭合的 $x^{$ 按原文显示，最后由 `omega` 结束：' +
-        '$a + b + 1 = \\mathrm{succ}\\,(a + b) = \\mathrm{succ}\\,(b + a) = b + a + 1$。',
+        '$gL + 1 = \\mathrm{succ}\\,(gL) = \\mathrm{succ}\\,(ab) = ab + 1$。',
     ],
   },
 ];
@@ -80,8 +84,11 @@ const units: FixtureUnit[] = [
 const goalAfter = (count: number) =>
   [
     'a b : Nat',
-    ...Array.from({ length: count }, (_, index) => `k${index + 1} : a + b + ${index + 1} = b + a + ${index + 1}`),
-    '⊢ a + b + 1 = b + a + 1',
+    ...Array.from(
+      { length: count },
+      (_, index) => `k${index + 1} : Nat.gcd a b * Nat.lcm a b + ${index + 1} = a * b + ${index + 1}`,
+    ),
+    '⊢ Nat.gcd a b * Nat.lcm a b + 1 = a * b + 1',
   ].join('\n');
 units[units.length - 1]!.goals = [
   ...helpers.map((_, index) => ({
@@ -92,7 +99,7 @@ units[units.length - 1]!.goals = [
   { snippet: 'omega', before: [goalAfter(helpers.length)], after: [] },
 ];
 const lineCount = proof.replace(/\n$/u, '').split('\n').length;
-const shortProof = 'theorem viewport_target (n : Nat) : n + 0 = n := by\n  simp\n';
+const shortProof = `theorem viewport_target (n : Nat) : n ^ 3 % 6 = n % 6 := by\n  ${cubeTactic}\n`;
 const input: WebRunInput = {
   providerId: 'sub2api',
   apiKey: credential,
@@ -100,7 +107,7 @@ const input: WebRunInput = {
   effort: 'xhigh',
   environment: 'standard',
   autoExplain: false,
-  source: 'theorem target_thm (a b : Nat) : a + b + 1 = b + a + 1 := by\n  sorry\n',
+  source: 'theorem target_thm (a b : Nat) : Nat.gcd a b * Nat.lcm a b + 1 = a * b + 1 := by\n  sorry\n',
   task: 'Explain fixture',
   maxTurns: 1,
   maxRunSeconds: 60,
@@ -139,9 +146,9 @@ const runner: WebRunner = {
                   name: value.target,
                   kind: 'theorem',
                   snippet: shortProof.trim(),
-                  steps: [['simp']],
-                  statement: '对任意自然数，右侧加零不改变它的值。',
-                  texts: ['由自然数加法的定义，$n + 0 = n$。'],
+                  steps: [[cubeTactic]],
+                  statement: '任意自然数与其立方模六同余。',
+                  texts: ['对底数先取余，逐一验证六种余数，得到 $n ^ 3 \\equiv n \\pmod{6}$。'],
                 },
               ],
             }),
@@ -1147,7 +1154,7 @@ try {
 
   // A cited library name is marked where the Lean writes it; one the Lean does not write stays plain text.
   const written = sections[0]!.steps[0]!.uses[0]!;
-  assert.deepEqual([written.name, written.place, written.spans.length], ['Nat.add_comm', 'step', 5]);
+  assert.deepEqual([written.name, written.place, written.spans.length], ['Nat.gcd_mul_lcm', 'step', 5]);
   const highlighted = () =>
     page.evaluate(() => [...(CSS.highlights.get('explain-use') ?? [])].map(item => (item as Range).toString()));
   const chip = page.locator('.explain-steps > li[data-anchor="0"][data-step="0"] [data-action="use-lean"]');
@@ -1161,7 +1168,7 @@ try {
   await chip.click();
   assert.equal(await split.getAttribute('data-layout'), 'compare', 'an explicit Lean citation opens comparison');
   await until(async () => (await highlighted()).length === 5, 'clicking the name highlights each place it is written');
-  assert.deepEqual([...new Set(await highlighted())], ['Nat.add_comm']);
+  assert.deepEqual([...new Set(await highlighted())], ['Nat.gcd_mul_lcm']);
   await until(
     () => shown(page, `.lean-row[data-line="${written.spans[0]!.line}"]`),
     'the Lean pane scrolls to the name',
@@ -1174,7 +1181,7 @@ try {
     'choosing a line clears the name marks',
   );
   const plain = page.locator('.explain-steps > li[data-anchor="0"][data-step="1"] code.explain-use.place-implicit');
-  assert.equal(await plain.evaluate(node => node.firstChild?.textContent), 'Nat.add_assoc');
+  assert.equal(await plain.evaluate(node => node.firstChild?.textContent), 'Nat.lcm_dvd');
   assert.match((await plain.getAttribute('title')) ?? '', /没有直接写出/u);
   // An owned lemma cited on a line its step does not quote still links to the lemma.
   assert.equal(
@@ -1268,13 +1275,13 @@ try {
   await route.locator('[data-solution-library]').click();
   assert.equal(await route.locator('[data-solution-node^="library:"]').count(), 2);
   assert.equal(
-    await route.locator('[data-solution-edge="reference"][data-from="library:Nat.add_comm"]').count(),
+    await route.locator('[data-solution-edge="reference"][data-from="library:Nat.gcd_mul_lcm"]').count(),
     6,
     'a library result points at each declaration citing it',
   );
-  await route.locator('[data-solution-node="library:Nat.add_comm"]').click();
+  await route.locator('[data-solution-node="library:Nat.gcd_mul_lcm"]').click();
   await until(
-    async () => new URLSearchParams(new URL(page.url()).hash.slice(1)).get('node') === 'library:Nat.add_comm',
+    async () => new URLSearchParams(new URL(page.url()).hash.slice(1)).get('node') === 'library:Nat.gcd_mul_lcm',
     'the address names the chosen route node',
   );
   await route.locator('[data-solution-node="declaration:step_1"]').click();
@@ -1515,7 +1522,7 @@ try {
     overflow: true,
     scrollable: true,
     scrolled: true,
-    source: 'a + b + 1 = \\mathrm{succ}\\,(a + b) = \\mathrm{succ}\\,(b + a) = b + a + 1',
+    source: 'gL + 1 = \\mathrm{succ}\\,(gL) = \\mathrm{succ}\\,(ab) = ab + 1',
   });
   const phoneGoals = phone.page.locator(`.explain-steps > li[data-anchor="${last}"][data-step="0"] > details`);
   await phoneGoals.locator('summary').click();
@@ -1668,7 +1675,7 @@ try {
   // A short completed proof leaves its technical metadata available without expanding it in the reading flow.
   const shortRun = await postRun(
     { page },
-    { ...input, task: 'Short viewport fixture', source: shortProof.replace('simp', 'sorry') },
+    { ...input, task: 'Short viewport fixture', source: shortProof.replace(cubeTactic, 'sorry') },
   );
   await until(
     async () => (await readRun({ page }, shortRun.id)).status === 'completed',

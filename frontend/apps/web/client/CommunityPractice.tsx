@@ -1,5 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { practiceCalibrationRules, type PracticeAttempt, type PracticeOverview } from '../communityTypes';
+import {
+  practiceCalibrationRules,
+  type PracticeAttempt,
+  type PracticeOverview,
+  type PracticeRefresh,
+} from '../communityTypes';
 import { localizeMessage } from '../i18n';
 import { loginHref, type WebSession } from '../shared';
 import { Icon } from './ui/Icon';
@@ -103,6 +108,22 @@ function DifficultyDetails({ problem, language }: { problem: Problem; language: 
   );
 }
 
+const pageSize = 80;
+
+// Keep immutable problems only. Every refresh supplies the current account's full progress and publications.
+function catalogBase(problem: Problem): Problem {
+  if (!problem.solvers && !problem.lastAttemptAt && !problem.calibration?.sample) return problem;
+  const baseline = problem.calibration?.baseline ?? problem.difficulty;
+  return {
+    ...problem,
+    difficulty: baseline,
+    calibration: { baseline },
+    solvers: 0,
+    solved: false,
+    lastAttemptAt: undefined,
+  };
+}
+
 export function CommunityPractice(props: Props) {
   const { language, problemId, call } = props;
   const tx = translate(language);
@@ -113,6 +134,9 @@ export function CommunityPractice(props: Props) {
   const [level, setLevel] = useState('');
   const [status, setStatus] = useState('');
   const [topic, setTopic] = useState('');
+  const [page, setPage] = useState(0);
+  const catalog = useRef<{ version: string; problems: Problem[] }>();
+  const filtersRef = useRef<HTMLDivElement>(null);
   const signed = !!props.session.account || props.session.auth === 'none';
   const inbox = usePracticeInbox(call, signed && !!data?.home, props.view === 'inbox');
   const previous = useRef<string>();
@@ -142,13 +166,37 @@ export function CommunityPractice(props: Props) {
     let timer: ReturnType<typeof setTimeout>;
     const load = async () => {
       try {
-        const result = await call<PracticeOverview>('/api/community/practice');
+        const cached = catalog.current;
+        const endpoint = '/api/community/practice';
+        const result = await call<PracticeOverview | PracticeRefresh>(
+          cached ? `${endpoint}/updates/${cached.version}` : endpoint,
+        );
         if (disposed) return;
-        setData(result);
+        if ('problems' in result) {
+          catalog.current = result.catalogVersion
+            ? {
+                version: result.catalogVersion,
+                problems: result.problems.filter(problem => !problem.contribution).map(catalogBase),
+              }
+            : undefined;
+          setData(result);
+        } else if (cached && result.catalogVersion === cached.version) {
+          const { progress, published, ...overview } = result;
+          const updates = new Map(progress.map(item => [item.id, item]));
+          const builtIn = cached.problems.map(problem => {
+            const update = updates.get(problem.id);
+            return update ? { ...problem, ...update } : problem;
+          });
+          setData({ ...overview, problems: builtIn.concat(published) });
+        } else {
+          catalog.current = undefined;
+          return void load();
+        }
         setError('');
         timer = setTimeout(load, result.attempts.some(pending) ? 1200 : 30000);
       } catch (failure) {
         if (disposed) return;
+        catalog.current = undefined;
         setError(message(failure));
         timer = setTimeout(load, 5000);
       }
@@ -592,9 +640,8 @@ export function CommunityPractice(props: Props) {
         )}
       </>
     );
-  const eligible = problems.filter(
-    problem => !problem.contribution?.mine && (!track || track.taskIds.includes(problem.id)),
-  );
+  const trackIds = track && new Set(track.taskIds);
+  const eligible = problems.filter(problem => !problem.contribution?.mine && (!trackIds || trackIds.has(problem.id)));
   const completed = eligible.filter(problem => problem.solved).length;
   const progress = `${completed} / ${eligible.length}`;
   const remaining = eligible.filter(problem => !problem.solved);
@@ -606,7 +653,8 @@ export function CommunityPractice(props: Props) {
     const available = track
       ? remaining.filter(problem => !attempts.some(item => item.taskId === problem.id && pending(item)))
       : remaining;
-    const ordered = track ? track.taskIds.map(id => available.find(problem => problem.id === id)) : undefined;
+    const availableById = track && new Map(available.map(problem => [problem.id, problem]));
+    const ordered = track?.taskIds.map(id => availableById!.get(id));
     const following =
       ordered && track
         ? (ordered.slice(track.taskIds.indexOf(problemId) + 1).find(Boolean) ??
@@ -680,14 +728,42 @@ export function CommunityPractice(props: Props) {
       : problem.lastAttemptAt
         ? tx('尝试中', 'Attempted')
         : tx('未尝试', 'Untried');
+  const search = query.trim().toLowerCase();
   const shown = problems.filter(
     problem =>
       (!level || String(problem.difficulty) === level) &&
       (!topic || problem.topic[language] === topic) &&
       (!status || state(problem) === status) &&
-      `${problem.id} ${problem.title.zh} ${problem.title.en} ${problem.contribution?.author ?? ''}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      (!search ||
+        `${problem.id} ${problem.title.zh} ${problem.title.en} ${problem.source ?? ''} ${problem.contribution?.author ?? ''}`
+          .toLowerCase()
+          .includes(search)),
+  );
+  const pages = Math.ceil(shown.length / pageSize);
+  const at = Math.max(0, Math.min(page, pages - 1));
+  const offset = at * pageSize;
+  const changePage = (target: number) => {
+    setPage(target);
+    filtersRef.current?.scrollIntoView({ block: 'start' });
+  };
+  const pagination = pages > 1 && (
+    <nav class="community-pager lesson-pager" aria-label={tx('题目分页', 'Problem pages')}>
+      <button disabled={!at} aria-label={tx('首页', 'First page')} onClick={() => changePage(0)}>
+        «
+      </button>
+      <button disabled={!at} aria-label={tx('上一页', 'Previous page')} onClick={() => changePage(at - 1)}>
+        ‹
+      </button>
+      <span aria-live="polite">
+        {offset + 1}–{Math.min(offset + pageSize, shown.length)} / {shown.length}
+      </span>
+      <button disabled={at === pages - 1} aria-label={tx('下一页', 'Next page')} onClick={() => changePage(at + 1)}>
+        ›
+      </button>
+      <button disabled={at === pages - 1} aria-label={tx('末页', 'Last page')} onClick={() => changePage(pages - 1)}>
+        »
+      </button>
+    </nav>
   );
   return (
     <>
@@ -726,15 +802,18 @@ export function CommunityPractice(props: Props) {
           )
         )}
       </div>
-      <div class="lesson-filters">
+      <div class="lesson-filters" ref={filtersRef}>
         <label>
           <Icon name="search" />
           <input
             type="search"
             value={query}
             aria-label={tx('搜索题目', 'Search problems')}
-            placeholder={tx('搜索题号或标题', 'Search by ID or title')}
-            onInput={event => setQuery(event.currentTarget.value)}
+            placeholder={tx('搜索题号、标题或来源', 'Search by ID, title or source')}
+            onInput={event => {
+              setPage(0);
+              setQuery(event.currentTarget.value);
+            }}
           />
         </label>
         {filters.map(filter => (
@@ -742,7 +821,10 @@ export function CommunityPractice(props: Props) {
             key={filter.label}
             aria-label={filter.label}
             value={filter.value}
-            onChange={event => filter.change(event.currentTarget.value)}
+            onChange={event => {
+              setPage(0);
+              filter.change(event.currentTarget.value);
+            }}
           >
             <option value="">{filter.label}</option>
             {filter.options.map(option => (
@@ -753,6 +835,7 @@ export function CommunityPractice(props: Props) {
           </select>
         ))}
       </div>
+      {pagination}
       <div class="lesson-columns lesson-labels" aria-hidden="true">
         <span>{tx('状态', 'Status')}</span>
         <span>{tx('题目', 'Problem')}</span>
@@ -762,9 +845,10 @@ export function CommunityPractice(props: Props) {
       </div>
       <ol
         class="lesson-list"
+        start={offset + 1}
         aria-label={shared ? tx('社区投稿', 'Community problems') : tx('精选练习', 'Featured exercises')}
       >
-        {shown.map(problem => (
+        {shown.slice(offset, offset + pageSize).map(problem => (
           <li key={problem.id}>
             <a class="lesson-columns" data-problem={problem.id} href={problemLink(problem)}>
               <span class={`lesson-state${problem.solved ? ' lesson-success' : ''}`}>
@@ -775,6 +859,7 @@ export function CommunityPractice(props: Props) {
                 <span>{problem.id}</span>
                 <strong>
                   {problem.title[language]}
+                  {problem.source && <small>{problem.source}</small>}
                   {problem.contribution && (
                     <small>
                       @{problem.contribution.author}
@@ -800,6 +885,7 @@ export function CommunityPractice(props: Props) {
           </li>
         ))}
       </ol>
+      {pagination}
       {!shown.length && (
         <p class="community-empty">
           {problems.length ? (
@@ -808,6 +894,7 @@ export function CommunityPractice(props: Props) {
               <button
                 class="community-link"
                 onClick={() => {
+                  setPage(0);
                   setQuery('');
                   filters.forEach(filter => filter.change(''));
                 }}
@@ -933,7 +1020,9 @@ function PracticeEditor({
           )}
           {!contestId && <DifficultyDetails problem={problem} language={language} />}
           {!problem.contribution && !contestId && (
-            <p class="lesson-meta">{tx('来源 · TheoremOS 原创', 'Source · TheoremOS original')}</p>
+            <p class="lesson-meta">
+              {tx('来源', 'Source')} · {problem.source ?? tx('TheoremOS 原创', 'TheoremOS original')}
+            </p>
           )}
           {problem.contribution && (
             <p class="lesson-meta">
