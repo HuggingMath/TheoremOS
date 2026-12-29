@@ -26,6 +26,7 @@ import { CommunityReview, type ReviewSession } from './CommunityReview';
 type Problem = PracticeOverview['problems'][number];
 type Series = { back: string; label: string; link: (id: string) => string; review?: ReviewSession };
 type Props = {
+  researchContributors?: boolean;
   language: 'zh' | 'en';
   session: WebSession;
   checker: boolean;
@@ -276,10 +277,9 @@ export function CommunityPractice(props: Props) {
     ['practice-review', tx('错题本', 'Review')],
     ['practice-lists', tx('题单', 'Lists')],
     ['practice-shared', tx('社区投稿', 'Community')],
-    ['practice-contributors', tx('贡献榜', 'Contributors')],
+    ['practice-board', tx('排行榜', 'Rankings')],
     ['practice-contests', tx('周赛', 'Contests')],
     ['practice-ratings', tx('等级分', 'Ratings')],
-    ['practice-board', tx('练习榜', 'Standings')],
     ['practice-mine', tx('我的出题', 'My problems')],
     ['practice-library', tx('收藏与贡献', 'Library')],
     ['practice-inbox', tx('通知', 'Inbox')],
@@ -309,14 +309,13 @@ export function CommunityPractice(props: Props) {
       (hash !== 'practice-contests' || data.contests) &&
       (hash !== 'practice-ratings' || data.ratings) &&
       (hash !== 'practice-following' || data.following) &&
-      (hash !== 'practice-contributors' || data.contributors) &&
       (hash !== 'practice-groups' || data.studyGroups) &&
       (hash !== 'practice-library' || data.social),
   );
-  const mainLinks = ['practice', 'practice-training', 'practice-lists', 'practice-shared', 'practice-contributors'];
+  const mainLinks = ['practice', 'practice-training', 'practice-lists', 'practice-shared', 'practice-board'];
   const otherGroups = [
     [tx('我的练习', 'Personal'), ['practice-home', 'practice-review', 'practice-mine', 'practice-library']],
-    [tx('竞赛', 'Competition'), ['practice-contests', 'practice-ratings', 'practice-board']],
+    [tx('竞赛', 'Competition'), ['practice-contests', 'practice-ratings']],
     [tx('社区', 'Community'), ['practice-following', 'practice-groups', 'practice-inbox']],
   ] as const;
   const profileActive = view === 'player-' + data.memberId;
@@ -628,20 +627,19 @@ export function CommunityPractice(props: Props) {
         />
       </>
     );
-  if (view === 'board' || view === 'contributors') {
+  if (view === 'board' || view === 'board-week' || view === 'contributors') {
     const Board = view === 'contributors' ? ContributorBoard : PracticeBoard;
     return (
-      <>
-        {nav}
-        <Board
-          language={language}
-          call={call}
-          handle={data.handle}
-          signed={signed}
-          problems={data.problems}
-          view={props.view}
-        />
-      </>
+      <Board
+        language={language}
+        canSwitch={props.researchContributors}
+        contributors={data.contributors}
+        call={call}
+        handle={data.handle}
+        signed={signed}
+        problems={data.problems}
+        view={props.view}
+      />
     );
   }
   if (view && view !== 'shared' && !trainingView)

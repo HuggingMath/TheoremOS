@@ -19,6 +19,7 @@ import { Rich } from './richText';
 import { Icon } from './ui/Icon';
 
 type Props = {
+  researchContributors?: boolean;
   language: 'zh' | 'en';
   problemId?: string;
   readingPage?: ReadingPage;
@@ -778,6 +779,7 @@ function TopicLinks({ language, problem }: Pick<Props, 'language' | 'problem'>) 
 }
 
 export function OpenResearchProblems({
+  researchContributors,
   language,
   problemId,
   readingPage,
@@ -1215,6 +1217,12 @@ export function OpenResearchProblems({
           ))}
         </nav>
         <div class="journal-personal">
+          {researchContributors && (
+            <a href="#research-contributors">
+              <Icon name="trophy" />
+              {tx('排行榜', 'Rankings')}
+            </a>
+          )}
           {call && (
             <a class="inbox-entry" href="#research-inbox">
               <Icon name="bell" />
