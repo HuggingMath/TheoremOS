@@ -3915,6 +3915,9 @@ html:has(.problem-finder[open]) {
   .journal-sections:lang(en) button {
     font-size: 13px;
   }
+  .journal-personal {
+    gap: 8px;
+  }
   .journal-personal :is(a, button.community-link) {
     font-size: 13px;
   }
@@ -24044,26 +24047,20 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
   max-width: 960px;
   margin-inline: auto;
 }
-.lesson-nav:has(+ .contributor-board) {
-  margin: 0 0 clamp(22px, 3.5vw, 44px);
-  padding: 0;
-  border: 0;
+.ranking-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 18px;
+  color: var(--muted);
+  text-decoration: none;
   font-size: 14px;
 }
-.lesson-nav:has(+ .contributor-board) > div a[aria-current] {
+.ranking-back:hover {
   color: var(--ink);
 }
-.lesson-nav:has(+ .contributor-board) > div a[aria-current]::after {
-  bottom: 2px;
-  height: 2px;
-  background: var(--blue-500);
-}
-.lesson-nav:has(+ .contributor-board) > .button {
-  min-height: 34px;
-  padding: 5px 12px;
-  border-radius: 9px;
-}
 .contributor-board {
+  --research-accent: light-dark(#256962, #8fcec3);
   font-variant-numeric: tabular-nums;
   font-size: 15px;
 }
@@ -24074,22 +24071,92 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
   gap: 20px;
 }
 .contributor-summary h2 {
-  display: flex;
-  align-items: center;
-  gap: 14px;
   font: 550 clamp(28px, 3.4vw, 36px)/1.25 var(--serif);
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
-.contributor-summary .practice-seal {
-  isolation: isolate;
-  width: 1.06em;
-  color: var(--blue-500);
+.ranking-domains {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 24px;
 }
-.contributor-summary .practice-seal i {
+.research-ranking {
+  --forest: var(--research-accent);
+}
+.ranking-domains a {
+  --accent: var(--blue);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--card);
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.ranking-domains a:last-child {
+  --accent: var(--research-accent);
+}
+.ranking-domains a:is(:hover, [aria-current]) {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--card));
+  background: color-mix(in srgb, var(--accent) 7%, var(--card));
+}
+.ranking-domains a[aria-current] {
+  color: var(--accent);
+}
+.ranking-domains a > .lucide {
+  margin-left: auto;
+  color: var(--muted);
+}
+.ranking-domains a[aria-current] > .lucide {
+  color: var(--accent);
+}
+.ranking-domains small {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.ranking-domains .practice-seal,
+.research-orbit {
+  flex: none;
+  display: grid;
+  position: relative;
+  place-items: center;
+  isolation: isolate;
+  width: 38px;
+  aspect-ratio: 1;
+  color: var(--accent);
+}
+.ranking-domains .practice-seal i,
+.research-orbit i {
   width: 36%;
   height: 100%;
-  border-color: currentColor;
+  border: 1px solid currentColor;
+}
+.research-orbit i {
+  position: absolute;
+  border-radius: 50%;
+  width: 45%;
+  border-width: 1.25px;
+}
+.research-orbit::after {
+  content: '';
+  width: 16%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+}
+.contributor-goal a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .contributor-goal {
   margin-left: auto;
@@ -24275,7 +24342,7 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
   background: light-dark(#e7e9ea, #393e44);
 }
 .contributor-place[data-place='3'] {
-  color: var(--forest);
+  color: var(--blue);
   background: var(--blue-100);
 }
 .contributor-board tbody a {
@@ -24424,48 +24491,99 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
   gap: 6px;
   font: inherit;
 }
-@media (max-width: 850px) {
-  .lesson-nav:has(+ .contributor-board) {
-    column-gap: clamp(7px, 4vw - 6px, 20px);
-  }
-  .lesson-nav:has(+ .contributor-board) > div {
-    order: 0;
-    flex-basis: auto;
-    column-gap: inherit;
-  }
+.contributor-board .rank-criterion {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 14px 0 6px;
 }
-@media (max-width: 720px) {
-  .lesson-nav:has(+ .contributor-board):lang(en) > div {
-    order: 3;
-    flex-basis: 100%;
-    column-gap: 4px;
-  }
+.contributor-board[data-ranking='solved'] :is(th, td):last-child {
+  width: 48%;
 }
-@media (max-width: 420px) {
-  .lesson-nav:has(+ .contributor-board):lang(zh),
-  .lesson-nav:has(+ .contributor-board):lang(zh) > div {
-    font-size: clamp(12px, 3.4vw, 14px);
+.solve-total > span {
+  width: calc(100% - 4em);
+  display: inline-block;
+  margin-right: 1em;
+  border-radius: 4px;
+  background: var(--gray-100);
+  vertical-align: middle;
+}
+.solve-total i {
+  display: block;
+  min-width: 4px;
+  height: 5px;
+  background: var(--blue-500);
+  border-radius: inherit;
+}
+.solve-total strong {
+  display: inline-block;
+  width: 3em;
+}
+.contributor-board[data-ranking='solved'] tbody td {
+  padding-block: 13px;
+}
+.research-ranking :is(.contributor-latest, .contribution-item) a small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.research-ranking .is-mine {
+  background: color-mix(in srgb, var(--forest) 8%, var(--card));
+}
+.research-ranking .contribution-item {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.research-ranking .contribution-item > a {
+  grid-column: 1;
+}
+@media (max-width: 920px) {
+  .contributor-views {
+    gap: clamp(11px, 2vw, 18px);
   }
-  .lesson-nav:has(+ .contributor-board):lang(zh) > .button {
-    padding-inline: 6px;
-    font-size: 13px;
-  }
-  .lesson-nav:has(+ .contributor-board):lang(zh) .lesson-more summary {
-    gap: 2px;
-  }
-  .lesson-nav:has(+ .contributor-board):lang(zh) .lesson-more summary:has(strong) .lucide,
-  .lesson-nav:has(+ .contributor-board):lang(zh) > .button .lucide {
-    display: none;
+  .contributor-views a {
+    font-size: 15px;
   }
 }
 @media (max-width: 760px) {
+  .ranking-back {
+    margin-bottom: 12px;
+  }
+  .ranking-domains {
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .ranking-domains a {
+    padding: 13px 12px;
+    font-size: 16px;
+    gap: 10px;
+  }
+  .ranking-domains small {
+    display: none;
+  }
+  .ranking-domains .practice-seal,
+  .research-orbit {
+    width: 28px;
+  }
+  .contributor-board[data-ranking='solved'] tbody tr {
+    grid-template-columns: 40px minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .contributor-board[data-ranking='solved'] tbody th:nth-child(2) {
+    grid-column: 2;
+  }
+  .contributor-board[data-ranking='solved'] tr :is(th, td):last-child {
+    width: auto;
+  }
+  .solve-total > span {
+    width: calc(100% - 3.2em);
+    margin-right: 0.2em;
+  }
   .contributor-summary {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
-  }
-  .contributor-summary h2 {
-    gap: 10px;
   }
   .contributor-goal {
     text-align: left;
@@ -24593,8 +24711,26 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
   .contributor-summary:lang(en) h2 {
     font-size: clamp(22px, 6.8vw, 28px);
   }
+  .ranking-domains a:lang(en) {
+    font-size: 14px;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .ranking-domains a:lang(en) > .lucide {
+    display: none;
+  }
   .contributor-views:lang(en) a {
     font-size: clamp(12px, 3.45vw, 15px);
+  }
+  .contributor-views:lang(en):has(:nth-child(6)) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 8px;
+    text-align: center;
+  }
+  .contributor-views:lang(en):has(:nth-child(6)) a {
+    padding: 8px 0;
+    font-size: 14px;
   }
   .contributor-tools:lang(en) .button {
     padding-inline: 6px;
@@ -24604,6 +24740,25 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
   .lesson-nav > div:lang(en) {
     font-size: 12px;
     column-gap: 4px;
+  }
+  .ranking-domains a {
+    padding-inline: 9px;
+    gap: 7px;
+  }
+  .ranking-domains a > .lucide {
+    display: none;
+  }
+  .ranking-domains a:lang(en) {
+    font-size: clamp(12px, 3.8vw, 14px);
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .ranking-domains a:lang(en) .research-orbit,
+  .ranking-domains a:lang(en) .practice-seal {
+    width: 22px;
+  }
+  .contributor-views a:lang(zh) {
+    font-size: clamp(13px, 3.8vw, 15px);
   }
   .contributor-stat:lang(en) span {
     display: block;

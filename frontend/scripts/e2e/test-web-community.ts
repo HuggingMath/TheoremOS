@@ -437,7 +437,9 @@ try {
     await page.locator('.home-problems').waitFor();
   });
   await visit(undefined, 'en', 320, '#practice', 'contributor-empty', async page => {
-    await page.getByRole('link', { name: 'Contributors', exact: true }).click();
+    await page.getByRole('link', { name: 'Rankings', exact: true }).click();
+    await page.getByRole('link', { name: 'Overall', exact: true }).click();
+    await page.getByRole('button', { name: 'Last 7 days' }).click();
     await page.getByText('No public contributions in this period.').waitFor();
     const link = page.getByRole('link', { name: 'Sign in for your rank' });
     assert.match(decodeURIComponent((await link.getAttribute('href'))!), /#practice-contributors/u);
@@ -776,8 +778,18 @@ try {
   });
   await visit(peer, 'zh', 390, '#practice-board', 'practice-board', async page => {
     await page.getByRole('button', { name: '最近 7 天' }).click();
-    await page.locator('.lesson-standings tbody tr.is-mine').waitFor();
-    assert.deepEqual(await page.locator('.lesson-standings tbody td:first-child').allTextContents(), ['#1', '#1']);
+    const solves = page.locator('[data-ranking="solved"]');
+    await solves.locator('tbody tr.is-mine').waitFor();
+    assert.deepEqual(await solves.locator('tbody td:first-child').allTextContents(), ['1', '1']);
+    await solves.getByRole('link', { name: /^未解难题/u }).click();
+    const research = page.locator('.research-ranking');
+    await research.getByRole('button', { name: '最近 7 天', pressed: true }).waitFor();
+    await research.getByRole('link', { name: '引理首证' }).click();
+    await research.getByText('这段时间还没有通过 Lean 核验的引理首证。').waitFor();
+    await research.getByRole('button', { name: '累计' }).click();
+    await page.waitForURL(url => url.hash === '#research-contributors-verified-all');
+    await research.getByRole('link', { name: /^练习题/u }).click();
+    await solves.getByRole('button', { name: '累计', pressed: true }).waitFor();
   });
   await visit(bob, 'zh', 320, '#problem-P1001', 'withdrawn', async page => {
     await page.getByRole('button', { name: '撤下', exact: true }).click();
@@ -1333,7 +1345,7 @@ try {
   });
   let memberHash = '';
   await visit(peer, 'zh', 1440, '#practice-board', 'member-owner', async page => {
-    await page.locator('.lesson-standings tr.is-mine a').click();
+    await page.locator('[data-ranking="solved"] tr.is-mine a').click();
     const toggle = page.getByRole('checkbox', { name: '公开已通过的内置题和专题进度' });
     await toggle.waitFor();
     assert.equal(await toggle.isChecked(), false);

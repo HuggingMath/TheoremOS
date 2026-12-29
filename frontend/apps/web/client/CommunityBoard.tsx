@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { CommunityBoardRow, CommunityOverview, CommunityPublicTask, CommunitySubmission } from '../communityTypes';
 import { loginHref, type WebSession } from '../shared';
 import { localizeMessage } from '../i18n';
+import { ResearchBoard } from './CommunityRankings';
 import { CommunityPractice } from './CommunityPractice';
 import { Icon } from './ui/Icon';
 import { CommunityGroups } from './CommunityGroups';
@@ -118,7 +119,9 @@ function useStatusFocus(text: string | undefined) {
   return ref;
 }
 type Filter = 'open' | 'solved' | 'all';
+const isRanking = (hash: string) => /^#(?:practice-(?:board|contributors)|research-contributors)/u.test(hash);
 const route = () => {
+  const researchBoard = /^#research-contributors(?:-(reviews|verified))?(-all)?$/u.exec(location.hash);
   const inbox = inboxFilter(location.hash);
   const teamDesk = deskFilter(location.hash);
   const external = /^#research-external-(G[a-f0-9]{16})-(R[a-f0-9]{24})$/u.exec(location.hash);
@@ -167,6 +170,7 @@ const route = () => {
   return {
     inbox,
     researcher,
+    researchBoard,
     impact,
     methods,
     researchGroup: research?.[1] ?? (validSource && reading?.[1]),
@@ -200,6 +204,7 @@ const route = () => {
       impact ||
       methods ||
       researcher ||
+      researchBoard ||
       teamDesk ||
       research ||
       reading ||
@@ -219,7 +224,7 @@ const route = () => {
     practiceView:
       seriesProblem?.[1] ??
       /^#practice-(groups(?:-G[a-f0-9]{16})?)$/u.exec(location.hash)?.[1] ??
-      /^#practice-(plan|insights|review|training(?:-[a-z]+)?|lists(?:-new|-mine|-saved|-L[a-f0-9]{16}(?:-edit|-P\d{3,6})?)?|home|following|inbox|shared|board|contributors(?:-(?:liked|solutions|discussions|published))?(?:-all)?|mine|library|new|edit-P\d{3,6}|ratings|player-[a-f0-9]{24}|contests|hosted|(?:(?:contest|virtual)-C[1-9]\d*|contest-H[a-f0-9]{16})(?:-P\d{3,6})?)$/u.exec(
+      /^#practice-(plan|insights|review|training(?:-[a-z]+)?|lists(?:-new|-mine|-saved|-L[a-f0-9]{16}(?:-edit|-P\d{3,6})?)?|home|following|inbox|shared|board(?:-week)?|contributors(?:-(?:liked|solutions|discussions|published))?(?:-all)?|mine|library|new|edit-P\d{3,6}|ratings|player-[a-f0-9]{24}|contests|hosted|(?:(?:contest|virtual)-C[1-9]\d*|contest-H[a-f0-9]{16})(?:-P\d{3,6})?)$/u.exec(
         location.hash,
       )?.[1],
   };
@@ -251,6 +256,8 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
       : (overview?.readOnly && selected.tab === 'join') || (!practiceEnabled && selected.tab === 'practice')
         ? 'tasks'
         : selected.tab;
+  const ranking = tab === 'research' && overview?.researchContributors && selected.researchBoard;
+  const practiceRanking = tab === 'practice' && isRanking(location.hash);
   const titles = {
     research: selected.impact
       ? tx('跨题引用图谱', 'Lemma citations')
@@ -265,7 +272,13 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
     activity: tx('核验动态', 'Verification activity'),
     join: tx('参与共证', 'Contribute'),
   };
-  const title = tab === 'research' && selected.teamDesk ? tx('个人研究工作台', 'Research desk') : titles[tab];
+  const title = ranking
+    ? tx('未解难题排行榜', 'Open problem rankings')
+    : practiceRanking
+      ? tx('练习排行榜', 'Practice rankings')
+      : tab === 'research' && selected.teamDesk
+        ? tx('个人研究工作台', 'Research desk')
+        : titles[tab];
   useEffect(() => {
     const previous = document.title;
     document.title = title + ' · TheoremOS';
@@ -307,10 +320,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
         return next;
       });
       if (
-        !(
-          next.practiceView?.startsWith('contributors') &&
-          new URL(event.oldURL).hash.startsWith('#practice-contributors')
-        ) &&
+        !(isRanking(location.hash) && isRanking(new URL(event.oldURL).hash)) &&
         !(next.timeline && timelineRoute(new URL(event.oldURL).hash)?.base === timelineRoute(location.hash)?.base) &&
         !next.proofStep &&
         !next.lemma &&
@@ -386,6 +396,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
   const catalog =
     tab === 'research' &&
     !selected.teamDesk &&
+    !ranking &&
     !selected.external &&
     !selected.researcher &&
     !selected.impact &&
@@ -413,7 +424,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
     />
   );
   const sections = document.getElementById('community-sections');
-  const alerts = tab === 'research' && overview.publicProofs && session?.account && (
+  const alerts = tab === 'research' && !ranking && overview.publicProofs && session?.account && (
     <LemmaAlerts key={session.draftOwner ?? session.account.username} language={language} call={call} inbox={!!inbox} />
   );
   const desk = tab === 'research' && session && (selected.teamDesk || (catalog && canDiscuss)) && (
@@ -547,8 +558,8 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
         </div>
       )}
     </>
-  ) : tab === 'practice' ? (
-    <h1 class={selected.practiceView?.startsWith('contributors') ? 'sr-only' : 'practice-title'}>{title}</h1>
+  ) : tab === 'practice' || ranking ? (
+    <h1 class={ranking || practiceRanking ? 'sr-only' : 'practice-title'}>{title}</h1>
   ) : null;
   return (
     <div
@@ -562,11 +573,13 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
           {tx('这里只能浏览公开题目和证明。', 'You can browse public problems and proofs here.')}
         </p>
       )}
-      {(tab === 'practice' || (tab === 'tasks' && totals.tasks > 0)) && !overview.readOnly && !overview.checker && (
-        <p class="community-notice">
-          {tx('证明校验服务当前不可用，暂不接收提交。', 'The proof checker is unavailable; submissions are paused.')}
-        </p>
-      )}
+      {((tab === 'practice' && !practiceRanking) || (tab === 'tasks' && totals.tasks > 0)) &&
+        !overview.readOnly &&
+        !overview.checker && (
+          <p class="community-notice">
+            {tx('证明校验服务当前不可用，暂不接收提交。', 'The proof checker is unavailable; submissions are paused.')}
+          </p>
+        )}
       {error && (
         <p class="community-notice" role="alert">
           {error}
@@ -605,6 +618,16 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
             call={call}
           />
         )}
+        {ranking && (
+          <ResearchBoard
+            language={language}
+            call={call}
+            signed={canDiscuss}
+            canSwitch={!!practiceEnabled}
+            ranking={ranking[1] === 'reviews' || ranking[1] === 'verified' ? ranking[1] : 'arguments'}
+            period={ranking[2] ? 'all' : 'week'}
+          />
+        )}
         {tab === 'research' && selected.researcher && (
           <ResearchProfile key={selected.researcher} id={selected.researcher} language={language} call={call} />
         )}
@@ -625,6 +648,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
           />
         )}
         {tab === 'research' &&
+          !ranking &&
           !selected.external &&
           !selected.impact &&
           !selected.methods &&
@@ -645,6 +669,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
             >
               {!selected.researchGroup && (
                 <OpenResearchProblems
+                  researchContributors={overview.researchContributors}
                   pendingInvites={groups ? pendingInvites : 0}
                   language={language}
                   problemId={selected.reading}
@@ -689,6 +714,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
           )}
         {tab === 'practice' && session && (
           <CommunityPractice
+            researchContributors={!!(researchEnabled && overview.researchContributors)}
             key={session.draftOwner}
             language={language}
             session={session}

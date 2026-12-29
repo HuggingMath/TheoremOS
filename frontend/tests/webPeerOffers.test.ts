@@ -17,6 +17,7 @@ import { branchResponses, reviewBranchSource } from '../apps/web/client/gapCheck
 import { paperIndex, proofActivity } from '../apps/web/client/paperDiscussions';
 import { proofDependencies } from '../apps/web/client/proofGraph';
 import { questionTree } from '../apps/web/client/questionTree';
+import { researchStandings } from '../apps/web/client/researchStandings';
 import { impactNetwork } from '../apps/web/client/lemmaImpact';
 import { WebStorage } from '../apps/web/storage';
 
@@ -831,6 +832,51 @@ describe('cross-problem peer evidence', () => {
   });
 });
 describe('public researcher pages', () => {
+  it('ranks catalog problems before applying ties and uses the service cutoff for each kind of credit', () => {
+    const { community, host, guest, other, request } = example();
+    const first = request.offer.stepId;
+    const extra = { action: 'approach', title: 'New direction', body: 'Consider the limiting case.' };
+    community.changeProof(guest, 'unknown-catalog-id', extra);
+    const second = community.changeProof(host, 'twin-primes', extra).steps[0]!;
+    const gap = community
+      .changeProof(other, 'twin-primes', {
+        action: 'reply',
+        kind: 'gap',
+        parentId: second.id,
+        body: 'Needs uniformity.',
+      })
+      .steps.at(-1)!;
+    const data = community.researchContributors(guest);
+    const since = second.createdAt;
+    const alice = data.members.find(member => member.name === 'Alice')!;
+    const older = alice.credits.find(item => item.problemId === 'goldbach')!;
+    older.createdAt = new Date(Date.parse(since) - 1).toISOString();
+    const all = researchStandings(data, 'arguments', 'all');
+    expect(all).toMatchObject([
+      { name: 'Alice', rank: 1, problems: 2 },
+      { name: 'Bruno', rank: 2, problems: 1, mine: true, ahead: { rank: 1, problems: 2 } },
+      { name: 'Chen', rank: 2, problems: 1, entries: [{ href: '#research-open-twin-primes@gap-' + gap.id }] },
+    ]);
+    expect(all[0]?.entries.map(entry => entry.href)).toContain('#research-open-goldbach@' + first);
+    const recent = researchStandings({ ...data, since }, 'arguments', 'week');
+    expect(recent[0]).toMatchObject({
+      name: 'Alice',
+      problems: 1,
+      entries: [{ href: '#research-open-twin-primes@' + second.id }],
+    });
+    expect(recent.every(row => row.rank === 1 && !row.ahead)).toBe(true);
+    expect(researchStandings(data, 'verified', 'all')).toEqual([]);
+    alice.credits.push({
+      kind: 'verified',
+      problemId: 'goldbach',
+      taskId: 'L104',
+      title: 'Join the ranges',
+      createdAt: since,
+    });
+    expect(researchStandings(data, 'verified', 'week')).toMatchObject([
+      { name: 'Alice', problems: 1, entries: [{ href: '#research-open-goldbach@lemma-l104' }] },
+    ]);
+  });
   it('connects both sides of an independent check only after a result is published', () => {
     const { community, host, other, request } = example();
     const parentId = request.offer.stepId;
@@ -852,12 +898,17 @@ describe('public researcher pages', () => {
         body: 'The constant is independent of the endpoint.',
       })
       .steps.at(-1)!;
+    const reviews = () => researchStandings(community.researchContributors(), 'reviews', 'week');
+    expect(reviews()).toMatchObject([
+      { name: 'Chen', problems: 1, entries: [{ item: { kind: 'check', stepId: result.id } }] },
+    ]);
     expect(records()).toHaveLength(1);
     expect(records()[0]?.colleagues).toEqual([{ id: result.author.id, name: 'Chen', role: 'reviewer' }]);
     expect(community.researchProfile(result.author.id).records).toMatchObject([
       { kind: 'check', colleagues: [{ id: target.author.id, name: 'Alice', role: 'reviewed' }] },
     ]);
     community.changeProof(other, 'goldbach', { action: 'withdraw', id: result.id });
+    expect(reviews()).toEqual([]);
     expect(records()[0]?.colleagues).toEqual([]);
   });
   it('credits both signers without leaking private editions or the collaboration agreement', async () => {
@@ -870,6 +921,12 @@ describe('public researcher pages', () => {
     write(guest, 3, { kind: 'sign', contribution: 'Endpoint lemma' });
     expect(community.researchProfile(guestId).records.map(item => item.kind)).toEqual(['lemma']);
     write(guest, 4, { kind: 'publish' });
+    const ranks = researchStandings(community.researchContributors(guest), 'arguments', 'week');
+    expect(ranks).toMatchObject([
+      { name: 'Alice', problems: 1, rank: 1, entries: [{ item: { kind: 'joint' } }] },
+      { name: 'Bruno', problems: 1, rank: 1, entries: [{ item: { kind: 'joint' } }] },
+    ]);
+    expect(JSON.stringify(ranks.map(row => row.entries.map(entry => entry.item)))).not.toContain('Unpublished');
     const profile = community.researchProfile(guestId);
     const joint = profile.records.find(item => item.kind === 'joint')!;
     expect(joint).toMatchObject({
@@ -922,6 +979,10 @@ describe('public researcher pages', () => {
     community.setProfile(guest, { handle: 'BrunoNow' });
     const current = community.researchProfile(reviewerId);
     expect(current.name).toBe('BrunoNow');
+    const reviews = () => researchStandings(community.researchContributors(), 'reviews', 'all');
+    expect(reviews()).toMatchObject([
+      { name: 'BrunoNow', entries: [{ href: `#research-open-${problem}@reviews-${source.id}-by-${reviewerId}` }] },
+    ]);
     expect(new Set(current.records.map(item => item.problemId))).toEqual(new Set(['goldbach', problem]));
     expect(current.records.find(item => item.kind === 'review')).toMatchObject({
       stepId: source.id,
@@ -932,6 +993,7 @@ describe('public researcher pages', () => {
       { name: 'BrunoNow', role: 'reviewer' },
     ]);
     community.changeProof(guest, problem, { action: 'withdrawReview', id: source.id, authorId: reviewerId });
+    expect(reviews()).toEqual([]);
     expect(community.researchProfile(reviewerId).records).toHaveLength(1);
     const update = community
       .changeProof(host, 'goldbach', {

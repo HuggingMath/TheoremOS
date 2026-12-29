@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { practiceDifficulties } from '../communityTypes';
 import type {
   PracticeContributionFilter,
@@ -14,7 +14,7 @@ import type {
 import { localizeMessage } from '../i18n';
 import { loginHref } from '../shared';
 import { playerLink } from './CommunityRatings';
-import { PracticeSeal } from './CommunityRewards';
+import { boardHash, RankPlace, RankingsHeader, useRankingData } from './CommunityRankings';
 import { Icon } from './ui/Icon';
 
 type Common = {
@@ -27,18 +27,20 @@ const endpoint = '/api/community/practice';
 const draftsEndpoint = `${endpoint}/drafts`;
 const checking = (draft?: PracticeDraft) => draft?.check?.status === 'queued' || draft?.check?.status === 'checking';
 
-type BoardProps = Common & { signed: boolean; handle?: string };
+type BoardProps = Common & {
+  signed: boolean;
+  handle?: string;
+  canSwitch?: boolean;
+  contributors?: boolean;
+  view?: string;
+};
 type Period = 'all' | 'week';
 type Ranking = 'participation' | PracticeContributionFilter;
-const boardHash = (ranking: Ranking, period: Period) =>
-  `#practice-contributors${ranking === 'participation' ? '' : `-${ranking}`}${period === 'all' ? '-all' : ''}`;
-
 function contributionBoards(language: Common['language'], period: Period) {
   const tx = translate(language);
   return [
     {
       key: 'participation',
-      label: tx('参与榜', 'Overall'),
       title: tx('贡献排行榜', 'Contributor rankings'),
       detail: tx('贡献明细', 'Contributions'),
       total: tx('参与题数', 'Problems'),
@@ -53,7 +55,6 @@ function contributionBoards(language: Common['language'], period: Period) {
     },
     {
       key: 'liked',
-      label: tx('获赞榜', 'Likes'),
       title: tx('获赞排行榜', 'Most liked contributors'),
       detail: tx('获赞明细', 'Liked posts'),
       total: tx('获赞题数', 'Liked problems'),
@@ -68,7 +69,6 @@ function contributionBoards(language: Common['language'], period: Period) {
     },
     {
       key: 'solutions',
-      label: tx('题解榜', 'Solutions'),
       title: tx('题解排行榜', 'Solution authors'),
       detail: tx('题解明细', 'Solutions'),
       latest: tx('最新题解', 'Latest solution'),
@@ -84,7 +84,6 @@ function contributionBoards(language: Common['language'], period: Period) {
     },
     {
       key: 'discussions',
-      label: tx('讨论榜', 'Threads'),
       title: tx('讨论排行榜', 'Discussion leaders'),
       detail: tx('讨论明细', 'Discussions'),
       latest: tx('最新讨论', 'Latest discussion'),
@@ -100,7 +99,6 @@ function contributionBoards(language: Common['language'], period: Period) {
     },
     {
       key: 'published',
-      label: tx('出题榜', 'Authors'),
       title: tx('出题排行榜', 'Problem authors'),
       detail: tx('出题明细', 'Problems published'),
       latest: tx('最新出题', 'Latest problem'),
@@ -115,62 +113,6 @@ function contributionBoards(language: Common['language'], period: Period) {
       ),
     },
   ] as const;
-}
-
-function usePracticeData<Result>(language: Common['language'], call: Common['call'], path: string) {
-  const tx = translate(language);
-  const [data, setData] = useState<Result>();
-  const [error, setError] = useState('');
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    let active = true;
-    call<Result>(`${endpoint}/${path}`)
-      .then(result => {
-        if (active) {
-          setData(result);
-          setError('');
-        }
-      })
-      .catch(failure => {
-        if (active) setError(message(failure));
-      });
-    return () => {
-      active = false;
-    };
-  }, [call, path, revision]);
-  const reload = () => setRevision(value => value + 1);
-  const notice = error ? (
-    <p role="alert">
-      {error}{' '}
-      <button class="community-link" onClick={reload}>
-        {tx('重试', 'Retry')}
-      </button>
-    </p>
-  ) : (
-    !data && <p role="status">{tx('正在读取…', 'Loading…')}</p>
-  );
-  return { data, notice, reload };
-}
-
-function PeriodPicker({
-  language,
-  period,
-  setPeriod,
-}: {
-  language: Common['language'];
-  period: Period;
-  setPeriod: (period: Period) => void;
-}) {
-  const tx = translate(language);
-  return (
-    <div class="lesson-controls" role="group" aria-label={tx('统计时段', 'Time range')}>
-      {(['all', 'week'] as const).map(key => (
-        <button key={key} class="button" aria-pressed={period === key} onClick={() => setPeriod(key)}>
-          {key === 'all' ? tx('累计', 'All time') : tx('最近 7 天', 'Last 7 days')}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function contributionLabels(language: Common['language']) {
@@ -199,10 +141,10 @@ function ContributionDetails({
 }) {
   const tx = translate(language);
   const [page, setPage] = useState(1);
-  const { data, notice } = usePracticeData<PracticeContributionPage>(
+  const { data, notice } = useRankingData<PracticeContributionPage>(
     language,
     call,
-    `contributors/${player.playerId}/${period}/${page}${ranking === 'participation' ? '' : `/${ranking}`}`,
+    `practice/contributors/${player.playerId}/${period}/${page}${ranking === 'participation' ? '' : `/${ranking}`}`,
   );
   const categories = contributionLabels(language);
   return (
@@ -285,8 +227,9 @@ export function ContributorBoard({
   call,
   signed,
   problems,
+  canSwitch,
   view = 'contributors',
-}: BoardProps & { problems: Problems; view?: string }) {
+}: BoardProps & { problems: Problems }) {
   const tx = translate(language);
   const period = view.endsWith('-all') ? 'all' : 'week';
   const boards = contributionBoards(language, period);
@@ -294,11 +237,10 @@ export function ContributorBoard({
   const { key: ranking, title, detail: detailLabel } = selected;
   const liked = ranking === 'liked';
   const [expanded, setExpanded] = useState<string>();
-  const { data, notice, reload } = usePracticeData<PracticeContributors>(language, call, 'contributors');
+  const { data, notice, reload } = useRankingData<PracticeContributors>(language, call, 'practice/contributors');
   const standings = ranking === 'participation' ? data : data?.[ranking];
   const rows = standings?.[period] ?? [];
   useLayoutEffect(() => setExpanded(undefined), [view]);
-  const myLink = useRef<HTMLAnchorElement>(null);
   const me = rows.find(row => row.mine);
   const titles = useMemo(
     () => new Map(problems.map(problem => [problem.id, problem.title[language]])),
@@ -328,50 +270,6 @@ export function ContributorBoard({
     },
   } as const;
   const action = next && actions[next.kind];
-  const lead = (row: PracticeContributor) => {
-    if (row.ahead) {
-      const gap = row.ahead.problems - row.problems;
-      return liked
-        ? tx(
-            `再有 ${gap} 题获赞，追平第 ${row.ahead.rank} 名`,
-            `Likes on ${gap} more ${gap === 1 ? 'problem' : 'problems'} to tie #${row.ahead.rank}`,
-          )
-        : tx(
-            `距第 ${row.ahead.rank} 名还差 ${gap} 题`,
-            `${gap} more ${gap === 1 ? 'problem' : 'problems'} to tie #${row.ahead.rank}`,
-          );
-    }
-    const count = `${row.problems} ${row.problems === 1 ? 'problem' : 'problems'}`;
-    return liked
-      ? tx(`${row.problems} 题获赞，位居榜首`, `Leading with likes on ${count}`)
-      : tx(`共 ${row.problems} 题，位居榜首`, `Leading with ${count}`);
-  };
-  const goal = () => {
-    if (!signed)
-      return (
-        <a href={loginHref(`/community.html?lang=${language}${boardHash(ranking, period)}`)}>
-          {tx('登录查看我的排名', 'Sign in for your rank')}
-        </a>
-      );
-    if (notice) return null;
-    if (!me) {
-      if (!rows.length) return null;
-      return task || liked ? <span>{selected.join}</span> : <a href={selected.href}>{selected.join}</a>;
-    }
-    const jumpToRank = () => {
-      myLink.current?.focus({ preventScroll: true });
-      myLink.current?.scrollIntoView({ block: 'center' });
-    };
-    return (
-      <span>
-        <button type="button" onClick={jumpToRank}>
-          {tx('我的排名', 'Your rank')} <strong>#{me.rank}</strong>
-          <Icon name="arrow-down" />
-        </button>{' '}
-        <small>{lead(me)}</small>
-      </span>
-    );
-  };
   const categories = liked
     ? ([
         ['solutions', tx('题解', 'Solutions')],
@@ -382,41 +280,23 @@ export function ContributorBoard({
   const latestLabel = 'latest' in selected ? selected.latest : undefined;
   return (
     <section class="contributor-board" data-ranking={ranking}>
-      <header class="contributor-summary">
-        <h2>
-          <PracticeSeal />
-          {title}
-        </h2>
-        <div class="contributor-goal" aria-live="polite">
-          {goal()}
-        </div>
-      </header>
-      <div class="contributor-tools">
-        <div class="contributor-views" role="group" aria-label={tx('榜单类型', 'Ranking type')}>
-          {boards.map(({ key, label }) => (
-            <a key={key} href={boardHash(key, period)} aria-current={ranking === key ? 'page' : undefined}>
-              {label}
-            </a>
-          ))}
-        </div>
-        <PeriodPicker
-          language={language}
-          period={period}
-          setPeriod={key => {
-            location.hash = boardHash(ranking, key);
-          }}
-        />
-        <button
-          class="community-link"
-          aria-label={tx('刷新排行榜', 'Refresh rankings')}
-          onClick={() => {
-            setExpanded(undefined);
-            reload();
-          }}
-        >
-          <Icon name="refresh-cw" />
-        </button>
-      </div>
+      <RankingsHeader
+        language={language}
+        ranking={ranking}
+        period={period}
+        title={title}
+        signed={signed}
+        canSwitch={canSwitch}
+        me={me}
+        refresh={() => {
+          setExpanded(undefined);
+          reload();
+        }}
+      >
+        {!notice &&
+          rows.length > 0 &&
+          (task || liked ? <span>{selected.join}</span> : <a href={selected.href}>{selected.join}</a>)}
+      </RankingsHeader>
       {action && next && task && (
         <a class="contributor-next" href={`#problem-${next.taskId}${action.suffix}`}>
           <Icon name={action.icon} />
@@ -461,12 +341,10 @@ export function ContributorBoard({
                   <tbody key={row.playerId}>
                     <tr class={row.mine ? 'is-mine' : ''}>
                       <td>
-                        <span class="contributor-place" data-place={row.rank <= 3 ? row.rank : undefined}>
-                          {row.rank}
-                        </span>
+                        <RankPlace rank={row.rank} />
                       </td>
                       <th scope="row">
-                        <a href={playerLink(row.playerId)} ref={row.mine ? myLink : undefined}>
+                        <a href={playerLink(row.playerId)}>
                           <bdi>{row.name}</bdi>
                         </a>
                         {row.mine && <small>{tx('我', 'You')}</small>}
@@ -534,54 +412,70 @@ export function ContributorBoard({
   );
 }
 
-export function PracticeBoard({ language, call, signed, handle }: BoardProps) {
+export function PracticeBoard({ language, call, signed, handle, view, canSwitch, contributors }: BoardProps) {
   const tx = translate(language);
-  const [period, setPeriod] = useState<Period>('all');
-  const { data, notice } = usePracticeData<PracticeStandings>(language, call, 'standings');
+  const period = view === 'board-week' ? 'week' : 'all';
+  const { data, notice, reload } = useRankingData<PracticeStandings>(language, call, 'practice/standings');
+  const rows = data?.[period] ?? [];
+  const me = rows.find(row => row.mine);
+  const title = tx('练习解题榜', 'Practice standings');
   return (
-    <section class="lesson-standings">
-      <div class="lesson-intro">
-        <div>
-          <h2>{tx('精选练习榜', 'Featured standings')}</h2>
-          <p class="lesson-meta">
-            {tx(
-              '按首次通过的精选题数排名，允许 AI 辅助。',
-              'Ranked by first solves of featured problems. AI assistance allowed.',
-            )}
-          </p>
-        </div>
-        <PeriodPicker language={language} period={period} setPeriod={setPeriod} />
-      </div>
-      {signed && !handle && (
-        <p class="community-notice">
+    <section class="contributor-board" data-ranking="solved">
+      <RankingsHeader
+        language={language}
+        ranking="solved"
+        contributors={contributors}
+        period={period}
+        title={title}
+        signed={signed}
+        canSwitch={canSwitch}
+        me={me && { ...me, problems: me.solved }}
+        refresh={reload}
+      >
+        {handle ? (
+          <a href="#practice">{tx('通过一道精选练习即可上榜', 'Solve one featured problem to join')}</a>
+        ) : (
           <a href="#join">{tx('设置公开名称后进入练习榜', 'Set a public handle to appear in the standings')}</a>
-        </p>
-      )}
+        )}
+      </RankingsHeader>
+      <p class="rank-criterion">
+        {tx(
+          '按个人首次通过的精选练习题数排名。同一题只计一次，允许 AI 辅助。',
+          'Ranked by personal first solves of featured problems. Each problem counts once. AI assistance is allowed.',
+        )}
+      </p>
       {notice ||
-        (data && data[period].length ? (
-          <table>
+        (rows.length ? (
+          <table aria-label={title}>
             <thead>
               <tr>
-                <th>{tx('名次', 'Rank')}</th>
-                <th>{tx('解题者', 'Solver')}</th>
-                <th>{tx('通过题数', 'Solved')}</th>
+                <th scope="col">{tx('名次', 'Rank')}</th>
+                <th scope="col">{tx('解题者', 'Solver')}</th>
+                <th scope="col">{tx('通过题数', 'Solved')}</th>
               </tr>
             </thead>
             <tbody>
-              {data[period].map(row => (
-                <tr key={row.name} class={row.mine ? 'is-mine' : ''}>
-                  <td>#{row.rank}</td>
+              {rows.map(row => (
+                <tr key={row.playerId ?? row.name} class={row.mine ? 'is-mine' : ''}>
                   <td>
+                    <RankPlace rank={row.rank} />
+                  </td>
+                  <th scope="row">
                     {row.playerId ? (
-                      <a class="community-link" href={playerLink(row.playerId)}>
-                        {row.name}
+                      <a href={playerLink(row.playerId)}>
+                        <bdi>{row.name}</bdi>
                       </a>
                     ) : (
-                      row.name
-                    )}{' '}
+                      <bdi>{row.name}</bdi>
+                    )}
                     {row.mine && <small>{tx('我', 'You')}</small>}
+                  </th>
+                  <td class="solve-total">
+                    <span aria-hidden="true">
+                      <i style={{ width: `${(row.solved / rows[0]!.solved) * 100}%` }} />
+                    </span>
+                    <strong>{row.solved}</strong>
                   </td>
-                  <td>{row.solved}</td>
                 </tr>
               ))}
             </tbody>
