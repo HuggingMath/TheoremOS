@@ -145,6 +145,12 @@ export function ResearchPractice({ language = 'zh', onExit, onPrepare }: Researc
           </button>
         )}
       </div>
+      <nav class="practice-examples" aria-label={tx('其他练习', 'More exercises')}>
+        <a href={`set-steps.html?lang=${language}`}>{tx('写集合证明', 'Prove set identities')}</a>
+        <a href={`one-step.html?lang=${language}`}>{tx('核对自己的推理', 'Check an inference')}</a>
+        <a href={`example-strip.html?lang=${language}`}>{tx('复算论文例 4.20', 'Recompute Example 4.20')}</a>
+        <a href={`paper-review.html?lang=${language}`}>{tx('复核论文推导', 'Review a proof excerpt')}</a>
+      </nav>
       <div class="practice-notice">
         <Icon name="play" />
         <p>

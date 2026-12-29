@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
+import { buildReviews } from './first-review/build';
 import { buildWorkbenchClassics } from './build-workbench-classics';
 import { communityAssets } from './community-assets';
 import { bundleSources, scanBundle } from './web-i18n';
@@ -93,6 +94,7 @@ await bundle(['publicTheorem'], output, true);
 await bundle(['formalization'], reports);
 await bundle(['paper'], output);
 assets('stage');
+await buildReviews(output, 'web');
 // PDF.js runs only on the local import path. Its module worker must be served from this origin.
 fs.copyFileSync(path.join(root, 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs'), path.join(output, 'assets/pdf.worker.js'));
 fs.copyFileSync(path.join(root, 'node_modules/pdfjs-dist/LICENSE'), path.join(output, 'assets/licenses/pdfjs.txt'));
