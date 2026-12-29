@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { diffChars } from 'diff';
 import { useMemo, useState } from 'preact/hooks';
 import type { WebFormalization } from '../formalizationTypes';
@@ -7,7 +8,56 @@ import { maskLeanComments } from '../../../src/math/leanSyntax';
 
 type Target = NonNullable<WebFormalization['revisionTargets']>[number];
 export type HeaderEdit = { name: string; header: string };
-export type RevisionDraft = { baseId: string; edits: HeaderEdit[] };
+export type RevisionDraft = { baseId: string } & (
+  { edits: HeaderEdit[]; proof?: never } | { proof: { name: string; sha256: string }; edits?: never }
+);
+
+export function revisionNames(revision: RevisionDraft) {
+  return revision.proof ? [revision.proof.name] : revision.edits.map(edit => edit.name);
+}
+
+export function revisionText(item: WebFormalization, revision: RevisionDraft) {
+  if (!revision.proof) return revisedDraft(item, revision.edits);
+  const repair = item.draftImpact?.repair;
+  if (
+    !repair ||
+    !item.fixedDraft ||
+    repair.name !== revision.proof.name ||
+    repair.sha256 !== revision.proof.sha256 ||
+    item.id !== revision.baseId
+  )
+    throw new Error(t('证明修复与已核验的版本不符。请重新载入原稿。'));
+  return item.fixedDraft.slice(0, repair.start) + repair.proof + item.fixedDraft.slice(repair.end);
+}
+
+/** A reversal uses every changed statement, so its preview is the exact original comparison file. */
+export function revisionChoices(item: WebFormalization): RevisionDraft[] {
+  const impact = item.draftImpact;
+  if (
+    !item.fixedDraft ||
+    impact?.status !== 'checked' ||
+    !impact.rows.some(row => row.kind === 'theorem' && row.before.status === 'checked' && row.after.status === 'failed')
+  )
+    return [];
+  const options: RevisionDraft[] = [];
+  if (
+    impact.changes?.length === impact.targets.length &&
+    impact.changes.every(change => {
+      const range = item.revisionTargets?.find(target => target.name === change.name);
+      return !change.proof && range && item.fixedDraft!.slice(range.start, range.end) === change.after;
+    })
+  ) {
+    options.push({
+      baseId: item.id,
+      edits: impact.changes.map(change => ({ name: change.name, header: change.before })),
+    });
+  }
+  if (impact.repair) {
+    const { name, sha256 } = impact.repair;
+    options.push({ baseId: item.id, proof: { name, sha256 } });
+  }
+  return options;
+}
 
 export function restoreRevision(value: unknown, selected: unknown): RevisionDraft | undefined {
   if (
@@ -16,10 +66,26 @@ export function restoreRevision(value: unknown, selected: unknown): RevisionDraf
     !('baseId' in value) ||
     typeof selected !== 'string' ||
     !selected ||
-    value.baseId !== selected ||
-    !('edits' in value)
+    value.baseId !== selected
   )
     return;
+  if ('proof' in value) {
+    const proof = value.proof;
+    if (
+      'edits' in value ||
+      !proof ||
+      typeof proof !== 'object' ||
+      !('name' in proof) ||
+      typeof proof.name !== 'string' ||
+      !proof.name ||
+      !('sha256' in proof) ||
+      typeof proof.sha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/u.test(proof.sha256)
+    )
+      return;
+    return { baseId: selected, proof: { name: proof.name, sha256: proof.sha256 } };
+  }
+  if (!('edits' in value)) return;
   const edits = value.edits;
   if (
     !Array.isArray(edits) ||
@@ -101,6 +167,53 @@ type RowProps = {
   onChange: (header: string) => void;
 };
 
+export function StatementComparison({
+  original,
+  revised,
+  proposed,
+  proof,
+  restore,
+  children,
+}: {
+  original: string;
+  revised?: string;
+  proposed?: boolean;
+  proof?: boolean;
+  restore?: boolean;
+  children?: ComponentChildren;
+}) {
+  const editing = Boolean(children);
+  const differences = useMemo(
+    () =>
+      editing || proof || !revised ? undefined : diffChars(original, revised, { timeout: 20, maxEditLength: 500 }),
+    [original, revised, editing, proof],
+  );
+  return (
+    <div class="revision-comparison" data-proof={proof || undefined}>
+      <div>
+        <p class="field-note">{proof ? t('原证明') : restore ? t('当前陈述') : t('原陈述')}</p>
+        <pre translate={false}>
+          {differences?.map(part => (part.added ? null : part.removed ? <del>{part.value}</del> : part.value)) ??
+            original}
+        </pre>
+      </div>
+      <div>
+        <p class="field-note">
+          {proof ? t('修复后的证明') : restore ? t('恢复后的陈述') : proposed ? t('建议陈述') : t('修订后的陈述')}
+        </p>
+        {editing ? (
+          children
+        ) : (
+          <pre translate={false}>
+            {differences?.map(part => (part.removed ? null : part.added ? <ins>{part.value}</ins> : part.value)) ??
+              revised}
+          </pre>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function StatementRow({ name, original, suggestion, header, onChange }: RowProps) {
   const [editing, setEditing] = useState(false);
   const [kept, setKept] = useState(false);
@@ -108,10 +221,6 @@ function StatementRow({ name, original, suggestion, header, onChange }: RowProps
   const proposed = !changed && !!suggestion && !kept;
   const expanded = editing || changed || proposed;
   const revised = header ?? suggestion?.header;
-  const differences = useMemo(
-    () => (editing || !revised ? undefined : diffChars(original, revised, { timeout: 20, maxEditLength: 500 })),
-    [original, revised, editing],
-  );
   return (
     <section class="revision-row" data-declaration={name}>
       <div class="formalize-section-head">
@@ -164,36 +273,21 @@ function StatementRow({ name, original, suggestion, header, onChange }: RowProps
         </details>
       )}
       {expanded && (
-        <div class="revision-comparison">
-          <div>
-            <p class="field-note">{t('原陈述')}</p>
-            <pre translate={false}>
-              {differences?.map(part => (part.added ? null : part.removed ? <del>{part.value}</del> : part.value)) ??
-                original}
-            </pre>
-          </div>
-          <div>
-            <p class="field-note">{editing || changed ? t('修订后的陈述') : t('建议陈述')}</p>
-            {editing ? (
-              <textarea
-                aria-label={t('修订 {0} 的陈述', name)}
-                translate={false}
-                spellcheck={false}
-                rows={Math.min(16, Math.max(4, original.split('\n').length + 1))}
-                value={header ?? original}
-                onInput={event => {
-                  const text = event.currentTarget.value;
-                  onChange(original.includes('\r\n') ? text.replaceAll('\n', '\r\n') : text);
-                }}
-              />
-            ) : (
-              <pre translate={false}>
-                {differences?.map(part => (part.removed ? null : part.added ? <ins>{part.value}</ins> : part.value)) ??
-                  revised}
-              </pre>
-            )}
-          </div>
-        </div>
+        <StatementComparison original={original} revised={revised} proposed={proposed && !editing}>
+          {editing && (
+            <textarea
+              aria-label={t('修订 {0} 的陈述', name)}
+              translate={false}
+              spellcheck={false}
+              rows={Math.min(16, Math.max(4, original.split('\n').length + 1))}
+              value={header ?? original}
+              onInput={event => {
+                const text = event.currentTarget.value;
+                onChange(original.includes('\r\n') ? text.replaceAll('\n', '\r\n') : text);
+              }}
+            />
+          )}
+        </StatementComparison>
       )}
     </section>
   );

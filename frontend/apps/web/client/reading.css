@@ -1344,6 +1344,55 @@ body:has(> .notebook-host) > :not(.notebook-host) {
 .notebook .nb-check-row > button:first-child { border: 0; color: var(--muted); }
 .nb-check-row[data-failed='true'] :is(strong,span),
 .nb-samples [data-failed='true'], .nb-result[data-failed='true'] p { color: var(--read-red); }
+.nb-diagnosis, .nb-diagnosis-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nb-appeal, .nb-appeal-summary, .nb-appeal-form, .nb-appeal-form label, .nb-appeal-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.nb-appeal > button, .nb-appeal-summary button { justify-self: start; white-space: normal; text-align: start; }
+.nb-appeal-record, .nb-appeal-form, .nb-appeal-summary { padding: 12px; background: var(--read-soft); border-radius: 7px; }
+.nb-appeal-record p { margin: 0; }
+.nb-appeal-record .nb-repair { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.nb-appeal-form blockquote { border-left: 2px solid var(--read-rule); margin: 0; padding-left: 10px; }
+.nb-appeal-form blockquote, .nb-appeal-record .nb-repair > div { white-space: pre-wrap; max-height: 12em; overflow: auto; }
+.nb-appeal-form select { max-width: 100%; }
+.nb-priority, .nb-priority-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.nb-priority { border-left: 3px solid var(--muted); background: var(--read-soft); padding: 13px 15px; border-radius: 4px; font-size: 14px; line-height: 1.6; }
+.nb-priority .nb-row, .nb-priority .nb-options { flex-wrap: wrap; align-items: center; }
+.nb-priority label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.nb-priority select { min-width: 0; max-width: 100%; }
+.nb-priority p { margin: 0; }
+.nb-priority .nb-formula { padding: 7px 10px; background: var(--card); border-radius: 5px; }
+.nb-priority-action { font-weight: 550; }
+.nb-priority[data-kind='math'] { border-color: var(--read-red); background: var(--read-tint); }
+.nb-priority[data-kind='condition'] { border-color: #bc8730; }
+.nb-priority[data-kind='citation'] { border-color: #478675; }
+.nb-category { font-size: 14px; }
+.nb-category[data-kind='math'] { color: var(--read-red); }
+.nb-diagnosis-step:focus { outline: 2px solid var(--muted); outline-offset: 2px; }
+.nb-diagnosis-step { border-top: 1px solid var(--read-rule); padding-block: 7px; }
+.nb-diagnosis-step summary, .nb-suggestions summary { font-size: 14px; cursor: pointer; }
+.nb-suggestions summary { color: var(--muted); padding-block: 5px; }
+.nb-diagnosis .nb-repair { font-size: 14px; }
+.nb-diagnosis .nb-repair > div, .nb-formula { min-width: 0; overflow-x: auto; overflow-y: hidden; padding-block: 3px; }
+.nb-formula { font-size: 16px; line-height: 1.6; }
+.nb-diagnosis-step pre { overflow: auto; margin-block: 6px; padding: 10px; background: var(--read-soft); }
+.nb-diagnosis-step .nb-options { align-items: center; flex-wrap: wrap; }
+.nb-diagnosis-step .nb-check-row > button:first-child { max-width: 12em; white-space: normal; }
+@media (max-width: 600px) {
+  .nb-diagnosis-step .nb-check-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .nb-diagnosis-step .nb-check-row > button:first-child { grid-column: 1 / -1; justify-self: start; }
+}
 .nb-review article { margin-top: 10px; }
 .nb-first-issue {
   display: grid;
@@ -1359,6 +1408,9 @@ body:has(> .notebook-host) > :not(.notebook-host) {
 .nb-first-issue p { margin: 0; }
 .nb-repair { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; }
 .nb-repair > strong { font-weight: 600; }
+.nb-problem-given { display: flex; align-items: start; gap: 9px; margin-bottom: 10px; cursor: pointer; }
+.nb-problem-given small { display: block; overflow-wrap: anywhere; }
+.notebook .nb-problem-given input { width: 16px; height: 16px; margin: 3px 0 0; flex: none; accent-color: var(--accent); }
 .notebook .nb-premises input { width: 6em; min-width: 0; font-variant-numeric: tabular-nums; }
 .nb-first-issue .nb-row { flex-wrap: wrap; }
 .nb-evidence { padding: 10px; background: var(--card); border-radius: 6px; }

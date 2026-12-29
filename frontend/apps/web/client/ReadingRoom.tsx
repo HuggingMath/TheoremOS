@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { locale } from '../i18n';
 import type { WebExplainAnswer, WebSession } from '../shared';
+import type { CheckStep } from './informalProof';
 import type { ChatProvider } from './ui/ChatWorkspace';
 import { Icon } from './ui/Icon';
 import { Rich } from './richText';
@@ -22,6 +23,7 @@ export type ReadingAccess = {
   providerId: string;
   model: string;
   hasKey: boolean;
+  checkStep?: CheckStep;
   ask(data: Record<string, unknown>, signal: AbortSignal): Promise<WebExplainAnswer>;
   research(statement: string): void;
 };

@@ -26,6 +26,7 @@ export type ProofRoute = {
 };
 export type Version = {
   premiseCount?: number;
+  problemGiven?: true;
   projectName?: string;
   proofRoute?: ProofRoute;
   time: number;
@@ -48,7 +49,9 @@ export type ResponseNote = {
   selected: string;
   reviewPrefix?: string;
   wholeReview?: true;
+  appeal?: { step: number; reference: string; reviewTime?: number; local?: true };
   premiseCount?: number;
+  problemGiven?: true;
   time: number;
   citations: Citation[];
 };
@@ -238,6 +241,7 @@ export type LineReview = {
   index: number;
   uses?: number[];
   verdict: ProofAttemptReview['verdict'];
+  citation?: true;
   basis: string;
   conditions: string;
   next: string;
@@ -245,7 +249,7 @@ export type LineReview = {
 
 // Accept one record for every requested line, in order. Keep free-form or partial answers as prose.
 export function lineReviews(response: ResponseNote): LineReview[] | undefined {
-  if (response.kind !== 'review' || !response.reviewPrefix) return;
+  if (response.appeal || response.kind !== 'review' || !response.reviewPrefix) return;
   const selection = linesOf(response.selected);
   const prefix = linesOf(response.reviewPrefix);
   const parts = linesOf(cleanTranscription(response.answer));
@@ -257,7 +261,7 @@ export function lineReviews(response: ResponseNote): LineReview[] | undefined {
   const rows: LineReview[] = [];
   for (const [i, line] of selection.entries()) {
     const offset = i * width;
-    const header = /^@step\((\d+),\s*(sound|incorrect|gap|uncertain)\)$/u.exec(parts[offset]!);
+    const header = /^@step\((\d+),\s*(?:verdict\s+)?(sound|incorrect|gap|uncertain)\)$/u.exec(parts[offset]!);
     const index = prefix.length - selection.length + i;
     if (!header || index < 0 || Number(header[1]) !== index + 1 || line !== '[' + (index + 1) + '] ' + prefix[index])
       return;
@@ -267,6 +271,12 @@ export function lineReviews(response: ResponseNote): LineReview[] | undefined {
     if (!basis || !conditions || !next) return;
     const row: LineReview = { index, verdict: header[2] as LineReview['verdict'], basis, conditions, next };
     if (response.wholeReview) {
+      // Optional editorial advice is valid only alongside an affirmative mathematical verdict.
+      const edit = /^\[citation\]\s+(.+)$/u.exec(next)?.[1]?.trim();
+      if (row.verdict === 'sound' && edit) {
+        if (index >= (response.premiseCount ?? 0)) row.citation = true;
+        row.next = edit;
+      }
       const uses = /^@uses\s+(-|\?|[1-9]\d*(?:\s*,\s*[1-9]\d*)*)$/u.exec(parts[offset + 4]!)?.[1];
       if (!uses) return;
       if (uses !== '?') {
@@ -292,7 +302,8 @@ export function reviewIssues(rows: LineReview[]) {
 }
 
 export function matchesReview(work: Notebook, response: ResponseNote) {
-  if (!response.reviewPrefix || response.problem !== work.problem) return false;
+  if (!response.reviewPrefix || response.problem !== work.problem || response.problemGiven !== work.problemGiven)
+    return false;
   if (response.wholeReview && (response.premiseCount ?? 0) !== (work.premiseCount ?? 0)) return false;
   const submitted = response.wholeReview
     ? work.text
@@ -315,6 +326,7 @@ export function snapshot(work: Notebook): Version {
   return {
     ...(projectName ? { projectName } : {}),
     ...(work.premiseCount ? { premiseCount: work.premiseCount } : {}),
+    ...(work.problemGiven ? { problemGiven: true as const } : {}),
     ...(proofRoute ? { proofRoute } : {}),
     time,
     text,
@@ -335,6 +347,7 @@ export function withRevision(previous: Notebook | undefined, work: Notebook, now
     previous &&
     ((['text', 'problem', 'gap', 'tried', 'next', 'confirmed'] as const).some(key => previous[key] !== work[key]) ||
       previous.premiseCount !== work.premiseCount ||
+      previous.problemGiven !== work.problemGiven ||
       previous.projectName !== projectName ||
       previous.proofRoute?.name !== proofRoute?.name ||
       previous.proofRoute?.status !== proofRoute?.status ||
@@ -440,7 +453,7 @@ export function workRequest(work: Notebook, kind: Analysis, language: 'zh' | 'en
   const source = [
     work.origin &&
       ['Derived from', work.origin.title, work.origin.credit, 'SHA-256 ' + work.origin.version].join(' · '),
-    work.problem && 'Problem:\n' + work.problem,
+    work.problem && (work.problemGiven ? 'Additional given (confirmed by the author):\n' : 'Problem:\n') + work.problem,
     'Argument:\n' + numberedLines(work.text, 0, focused ? work.end : undefined),
     ...work.sources.map(
       (s, i) => '[S' + (i + 1) + '] ' + s.label + (s.arxiv ? ' · arXiv:' + s.arxiv : '') + '\n' + s.quote,
@@ -462,7 +475,9 @@ export function workRequest(work: Notebook, kind: Analysis, language: 'zh' | 'en
     wholeReview && work.premiseCount
       ? 'The author marks lines 1–' +
         work.premiseCount +
-        ' as premises. Check these against the problem for extra assumptions. They need not follow from one another.'
+        (work.problemGiven
+          ? ' as givens alongside the additional given. These form the joint hypotheses. Check consistency and do not require one given to follow from another.'
+          : ' as premises. Check these against the problem for extra assumptions. They need not follow from one another.')
       : '',
     kind === 'hint' && hint[work.depth - 1],
     kind !== 'audit' && extra.trim(),
