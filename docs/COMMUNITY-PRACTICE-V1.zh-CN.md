@@ -120,6 +120,7 @@
 | 我的练习 | 精选通过数、社区通过数、各难度通过数、最近提交 | 我学到了哪里？ |
 | 解题成就 | 首次通过内置题积累个人经验值（XP），在精选和训练页查看等级、徽章与升级进度 | 我这次解题收获了什么？ |
 | 练习榜 | 仅按当前精选题的去重通过数排序，可切换累计和最近 7 天。同数同名次 | 大家最近完成了多少题？ |
+| 贡献榜 | 按公开出题、写题解或参与讨论覆盖的不同题目数排名，显示各类题数 | 谁在帮助大家学习？ |
 | 悬赏榜 | 保留首解积分、模型和工具链榜，与练习榜分开 | 谁最先解决了开放题？ |
 | 个人等级分（Rating） | 第一版不发初始分、不展示空段位、不因刷题涨分 | 以后在同场比赛中表现如何？ |
 
@@ -170,7 +171,7 @@ P900001 至 P911000 使用独立的内置题号段。投稿从 P1001 开始编�
 
 ## 6. 实现边界与验收
 
-**第二十阶段实现（本地，尚未上线）。** 精选从 P033 起，投稿从 P1001 起。`#practice-shared` 显示投稿，`#practice-new` 新建，`#practice-mine` 管理，`#practice-board` 查看精选榜，`#practice-library` 查看个人收藏与贡献。需同时更新工作台和配套 harness；入口按服务端返回的 `contributions`、`contests`、`ratings`、`social`、`home`、`training`、`virtualContests`、`lists`、`listActions`、`review`、`insights`、`plan`、`members`、`following`、`hostedContests`、`studyGroups` 能力显示。参考证明仅用于测试。练习题面改写自 [Compfiles](https://github.com/dwrensha/compfiles/tree/4c1009c1d328939f3bb9923ffb62a796356d31da/Compfiles)、[Mathlib 经典定理集](https://github.com/leanprover-community/mathlib4/tree/58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf/Archive/Wiedijk100Theorems)、[Mathlib Archive](https://github.com/leanprover-community/mathlib4/tree/58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf/Archive/Imo) 与 [PutnamBench](https://github.com/trishullab/PutnamBench/tree/13d042960189f55d748048317c24064a0e2215ea/lean4/src)。使用 Lean 4.37.1 核验目标与公理依赖，Compfiles 与 Mathlib Archive 的参考定理仅由测试导入，Putnam 参考证明独立编写。
+**第二十阶段实现（本地，尚未上线）。** 精选从 P033 起，投稿从 P1001 起。`#practice-shared` 显示投稿，`#practice-new` 新建，`#practice-mine` 管理，`#practice-board` 查看精选榜，`#practice-contributors` 查看贡献榜，`#practice-library` 查看个人收藏与贡献。需同时更新工作台和配套 harness；入口按服务端返回的 `contributions`、`contributors`、`contests`、`ratings`、`social`、`home`、`training`、`virtualContests`、`lists`、`listActions`、`review`、`insights`、`plan`、`members`、`following`、`hostedContests`、`studyGroups` 能力显示。参考证明仅用于测试。练习题面改写自 [Compfiles](https://github.com/dwrensha/compfiles/tree/4c1009c1d328939f3bb9923ffb62a796356d31da/Compfiles)、[Mathlib 经典定理集](https://github.com/leanprover-community/mathlib4/tree/58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf/Archive/Wiedijk100Theorems)、[Mathlib Archive](https://github.com/leanprover-community/mathlib4/tree/58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf/Archive/Imo) 与 [PutnamBench](https://github.com/trishullab/PutnamBench/tree/13d042960189f55d748048317c24064a0e2215ea/lean4/src)。使用 Lean 4.37.1 核验目标与公理依赖，Compfiles 与 Mathlib Archive 的参考定理仅由测试导入，Putnam 参考证明独立编写。
 
 ### 学习小组与团队赛
 
@@ -301,6 +302,12 @@ P900001 至 P911000 使用独立的内置题号段。投稿从 P1001 开始编�
 - `#practice-home` 是练习栏目下的社区首页。`#practice` 打开精选题表，原有 `#activity` 仍是悬赏动态。`GET /api/community/practice/home` 对游客和登录用户返回相同的公开数据。近期周赛最多显示 3 场，优先当前和即将开始的比赛；赛题到截止时刻才进入普通练习和动态。
 - 近期动态展示近 7 天的投稿、讨论、题解，回复归到原帖类型。每类最多取最新 10 条，「全部」按时间合并后取 10 条。页面只显示公开名称、动作、题名和时间，不摘录正文。点题解或其回复才跳转并展开原帖。删除内容和撤下的题目不再进入动态。
 - 热门题目按近 7 天首次通过的不同账号数排序，最多 5 题，不含作者自测。没有首过记录时改为推荐精选题，优先未通过的题。活跃贡献者按同一窗口内发布、讨论或写题解所涉及的不同题目数排序，最多 5 人；同一人反复回复同一题只计一次。这两项不计入等级分。
+- 从练习导航的「贡献榜」或首页「活跃贡献者」打开排行榜。默认显示最近 7 天，可切换累计。榜单按每人参与过的公开题目数排名。同一道题既出题又写题解时，两个分项各计一题，总数只计一题。回复归入讨论，删除的帖子和已撤下的题目会从统计中移除。
+- 「题解榜」按发布题解的题数排名，「讨论榜」按发起讨论或回复的题数排名，「出题榜」按公开发布的题数排名。每个榜各自按题去重，回复题解也归入讨论榜。点最新题目可直达对应的题解、讨论或题面。
+- 「获赞榜」按有题解、讨论或回复获得他人点赞的题数排名，同一道题只计一次。点赞人数按账号去重。最近 7 天按帖子发布时间筛选，采用当前有效的赞。取消最后一个赞、删帖或撤题后重新计算。`#practice-contributors` 默认打开参与榜。链接加 `-liked`、`-solutions`、`-discussions` 或 `-published` 分别打开获赞榜、题解榜、讨论榜或出题榜。任一链接末尾加 `-all` 可打开累计视图。
+- `GET /api/community/practice/contributors` 返回参与榜 `week`、`all`，以及 `liked`、`solutions`、`discussions`、`published` 各自的 `week` 和 `all`。各榜独立排名。题数相同者并列，显示前 50 名（含并列）及登录者本人。点名称可打开公开主页，点「我的排名」可定位个人记录。追赶提示按完整排名计算，即使本人和上一名都在前 50 名之外，也能看到追平所需的题数。
+- 点榜单末列的题数可展开该榜明细。`GET /api/community/practice/contributors/<playerId>/<week|all>/<page>` 按最近贡献时间倒序返回，每页 5 题，页码从 1 开始。同题的各类贡献合并展示，题名链接到题目，题解和讨论分别链接到该用户在该时段内最新的对应帖子。链接旁标注对应帖子的当前获赞数。接口路径末尾加 `/solutions`、`/discussions` 或 `/published`，可按分榜筛选后分页。加 `/liked` 只返回获赞的题目，各类链接指向获赞最多的帖子，赞数相同取最新一条。
+- 参与榜会为登录者推荐当前时段尚未计入的题目。优先推荐有资格补上首篇题解的题，其次是其他人还没收到回复的讨论，再次是缺少题解的每日挑战。题解榜单独推荐可补题解的题目，讨论榜推荐尚未回复的讨论。成功发布讨论、题解或回复后，页面会显示这道题是否首次计入最近 7 天的贡献，并可直接查看排名。新增计榜题目时，页面显示当前参与题数和名次，首次上榜或名次上升时会给出相应提示。若某题已计入参与榜，首次为它写题解或参与讨论时仍会显示相应分榜的名次，点「查看我的排名」直达该分榜。
 - `#practice-inbox` 只向已登录的本人展示收到的回复和赞，不通知自我回复、收藏或举报。每个账号保留最近 100 条事件，读取时按题目版本、帖子状态与现有点赞关系过滤。取消点赞后通知隐藏，保留期内重新点赞沿用原时间与已读状态。撤题、删除原帖或删除相应回复后，相关通知失效。
 - `/api/community/practice/notifications` 仅接受本人浏览器访问，不接受 Agent 令牌。GET 返回当前可见通知和未读数；点通知会标记已读并跳到帖子，也可单独标记。全部已读只 POST 当前页面的未读编号 `{ ids: [...] }`，不影响稍后到达的消息。维护期间允许读，不允许写。
 

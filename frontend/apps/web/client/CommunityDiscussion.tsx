@@ -186,6 +186,7 @@ export function PersonalLibrary({ language, signed, problems, call }: Common & {
 type DiscussionProps = Common & {
   problem: Problem;
   postId?: string;
+  writeSolution?: boolean;
   admin?: boolean;
   handle?: string;
   refresh: () => void;
@@ -195,6 +196,7 @@ export function PracticeDiscussion({
   language,
   problem,
   postId,
+  writeSolution,
   admin,
   handle,
   refresh,
@@ -236,6 +238,17 @@ export function PracticeDiscussion({
     };
   }, [url, revision, problem.solved, call]);
   useEffect(() => {
+    if (writeSolution) {
+      if (!thread || focused.current === 'solution') return;
+      focused.current = 'solution';
+      if (thread.canExplain && signed && !draft && !reply) {
+        setKind('solution');
+        composer.current?.focus();
+      } else {
+        heading.current?.focus();
+      }
+      return;
+    }
     if (!postId) {
       focused.current = undefined;
       return;
@@ -246,7 +259,7 @@ export function PracticeDiscussion({
     if (details) details.open = true;
     (post ?? heading.current)?.focus();
     focused.current = postId;
-  }, [postId, thread]);
+  }, [postId, writeSolution, thread, signed, draft, reply]);
   const act = async (fields: Record<string, unknown>, form?: HTMLFormElement) => {
     if (busy) return;
     request.current++;
@@ -272,6 +285,14 @@ export function PracticeDiscussion({
       setBusy(false);
     }
   };
+  const categoryRank = thread?.weeklyCategoryRank;
+  const placement = thread?.weeklyRank ?? categoryRank;
+  const boardLabel =
+    categoryRank?.category === 'solutions'
+      ? tx('题解榜', 'Solutions')
+      : categoryRank
+        ? tx('讨论榜', 'Discussions')
+        : tx('参与榜', 'Participation');
   const posts = thread?.posts ?? [];
   const roots = posts.filter(post => !post.parentId).reverse();
   const replies = new Map<string, PracticePost[]>();
@@ -508,6 +529,49 @@ export function PracticeDiscussion({
               <a href={login}>{tx('登录参与讨论', 'Sign in to discuss')}</a>
             </p>
           ))}
+        {thread?.weeklyCredit && (
+          <div class="contribution-receipt" role="status">
+            <Icon name={placement ? 'trophy' : 'circle-check'} />
+            <div>
+              <strong>
+                {categoryRank
+                  ? tx(`${boardLabel} +1 题`, `${boardLabel} · +1 problem`)
+                  : thread.weeklyCredit === 'new'
+                    ? tx('近 7 天贡献 +1 题', '+1 problem in the last 7 days')
+                    : tx('本题已计入近 7 天贡献', 'Already counted in the last 7 days')}
+              </strong>
+              {placement && (
+                <div class="contribution-placement">
+                  {placement.previous === undefined ? tx('新上榜', 'New to the board') : boardLabel}
+                  <b>#{placement.rank}</b>
+                  {placement.previous && placement.previous > placement.rank && (
+                    <strong>
+                      <Icon name="arrow-up" />{' '}
+                      {tx(
+                        `上升 ${placement.previous - placement.rank} 名`,
+                        `Up ${placement.previous - placement.rank}`,
+                      )}
+                    </strong>
+                  )}
+                  <span>
+                    {categoryRank
+                      ? tx(
+                          `近 7 天共 ${placement.problems} 题`,
+                          `${placement.problems} ${placement.problems === 1 ? 'problem' : 'problems'} in 7 days`,
+                        )
+                      : tx(
+                          `已参与 ${placement.problems} 题`,
+                          `${placement.problems} ${placement.problems === 1 ? 'problem' : 'problems'}`,
+                        )}
+                  </span>
+                </div>
+              )}
+            </div>
+            <a href={categoryRank ? `#practice-contributors-${categoryRank.category}` : '#practice-contributors'}>
+              {tx('查看我的排名', 'View my rank')} <Icon name="arrow-right" />
+            </a>
+          </div>
+        )}
         {thread && !roots.length && (
           <p class="community-empty">{tx('暂无讨论或题解。', 'No discussions or solutions yet.')}</p>
         )}

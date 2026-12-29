@@ -25,7 +25,13 @@ function Refresh({ language, reload, disabled }: { language: Language; reload: (
   );
 }
 
-export function CommunityHome({ language, problems, call, refresh }: Common & { call: Call; refresh: () => void }) {
+export function CommunityHome({
+  language,
+  problems,
+  call,
+  refresh,
+  contributors,
+}: Common & { call: Call; refresh: () => void; contributors?: boolean }) {
   const tx = translate(language);
   const [home, setHome] = useState<PracticeHome>();
   const [error, setError] = useState('');
@@ -195,7 +201,14 @@ export function CommunityHome({ language, problems, call, refresh }: Common & { 
           <section class="home-authors">
             <div class="lesson-bar">
               <h3>{tx('活跃贡献者', 'Active contributors')}</h3>
-              <span>{tx('近 7 天参与题数', 'Problems · 7 days')}</span>
+              {contributors ? (
+                <a href="#practice-contributors">
+                  {tx('近 7 天贡献榜', '7-day rankings')}
+                  <Icon name="arrow-right" />
+                </a>
+              ) : (
+                <span>{tx('近 7 天参与题数', 'Problems · 7 days')}</span>
+              )}
             </div>
             {!home.contributors.length && (
               <p class="home-muted">{tx('近 7 天暂无公开贡献。', 'No public contributions in the last seven days.')}</p>
@@ -203,7 +216,9 @@ export function CommunityHome({ language, problems, call, refresh }: Common & { 
             {home.contributors.map(item => (
               <div class="home-author" key={item.name}>
                 <bdi>{item.name}</bdi>
-                <strong>{item.problems}</strong>
+                <strong>
+                  {tx(`${item.problems} 题`, `${item.problems} ${item.problems === 1 ? 'problem' : 'problems'}`)}
+                </strong>
               </div>
             ))}
           </section>
