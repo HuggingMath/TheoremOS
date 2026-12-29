@@ -35,6 +35,7 @@ export function bundleSources() {
 const readerPatterns = new Set(
   [
     'readingSource.ts',
+    'informalProof.ts',
     'readingGuide.ts',
     'explainText.ts',
     'explainTopics.ts',

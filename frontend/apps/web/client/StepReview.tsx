@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import type { RequestAppeal } from './AppealPanel';
 import { locale } from '../i18n';
 import {
   lineReviews,
@@ -13,7 +14,9 @@ import {
 import { stepTrial, trialBound, type Trial } from './integerTrial';
 import { stepName, verdicts } from './NotebookTimeline';
 import { ChatMessageContent } from './ui/ChatMessageContent';
+import { ProofDiagnosis, type useStepChecks } from './ProofDiagnosis';
 import { Rich } from './richText';
+import { problemRelation } from './informalProof';
 
 const tx = (zh: string, en: string) => (locale === 'zh' ? zh : en);
 const locate = (i: number) => tx('定位', 'Locate ') + stepName(i, i);
@@ -31,23 +34,31 @@ function witnessText({ x, lhs, rhs }: { x: bigint; lhs: bigint; rhs: bigint }) {
 
 function references(indices: number[]) {
   const list = indices.map(index => index + 1).join(tx('、', ', '));
-  return tx('第 ' + list + ' 行', (indices.length === 1 ? 'line ' : 'lines ') + list);
+  return tx('第 ' + list + ' 步', (indices.length === 1 ? 'step ' : 'steps ') + list);
 }
 
 export function LocalReview({
+  work,
+  checks,
+  reconsider,
   lines,
   start,
   end,
   premiseCount,
   setPremises,
+  setProblemGiven,
   focus,
   experiment,
   replay,
   disabled,
 }: ReviewActions & {
+  work: Notebook;
+  checks: ReturnType<typeof useStepChecks>;
+  reconsider: RequestAppeal;
   lines: string[];
   premiseCount: number;
   setPremises: (count: number) => void;
+  setProblemGiven: (checked: boolean) => void;
   start: number;
   end: number;
 }) {
@@ -72,53 +83,74 @@ export function LocalReview({
           />
         </label>
       )}
-      <small>
-        {whole
-          ? tx(
-              '本机按前面各行的算式试代整数。请另核题目栏中的条件。',
-              'Local integer check using all preceding lines. Check assumptions in the problem separately.',
-            )
-          : tx(
+      {whole && (work.problemGiven || problemRelation(work.problem)) && (
+        <label class="nb-problem-given">
+          <input
+            type="checkbox"
+            checked={!!work.problemGiven}
+            disabled={disabled}
+            onChange={e => setProblemGiven(e.currentTarget.checked)}
+          />
+          <span>
+            {tx('将题目栏的算式作为额外题设', 'Treat the formula in the problem field as an additional given')}
+            <small>{work.problem}</small>
+          </span>
+        </label>
+      )}
+      {whole ? (
+        <ProofDiagnosis
+          work={work}
+          checks={checks}
+          reconsider={reconsider}
+          focus={focus}
+          experiment={experiment}
+          replay={replay}
+          disabled={disabled}
+        />
+      ) : (
+        <>
+          <small>
+            {tx(
               '本机预检只比较相邻两行，未计入其他假设。',
               'Local check of adjacent lines only, excluding other assumptions.',
             )}{' '}
-        −{trialBound} ≤ x ≤ {trialBound}
-      </small>
-      {lines.slice(start, Math.min(start + limit, end + 1)).map((_, offset) => {
-        const index = start + offset;
-        const result = stepTrial(lines, index, whole, premiseCount);
-        const given = whole && index < premiseCount;
-        let message = tx('请核对题设与起点', 'Check the starting assumptions');
-        if (given) message = tx('作者标为题设', 'Marked as given');
-        else if (index) {
-          if (!result) message = tx('需核对依据与适用条件', 'Check justification and conditions');
-          else if (result.witness)
-            message = tx('仅按前文代入 · ', 'Using preceding lines · ') + witnessText(result.witness);
-          else
-            message = result.tested
-              ? tx('范围内未发现反例', 'No counterexample in range')
-              : tx('没有满足前提的整数', 'No eligible integers');
-        }
-        return (
-          <div key={index} class="nb-check-row" data-failed={!!result?.witness}>
-            <button aria-label={locate(index)} disabled={disabled} onClick={() => focus(index)}>
-              {stepName(index, index)}
-            </button>
-            <span>{message}</span>
-            {given ? null : result ? (
-              <button disabled={disabled} onClick={() => replay(result.start, index, result.trial)}>
-                {tx('复算', 'Replay')}
-              </button>
-            ) : (
-              <button disabled={disabled} onClick={() => experiment(index)}>
-                {tx('做实验', 'Test')}
-              </button>
-            )}
-          </div>
-        );
-      })}
-      {end - start + 1 > limit && (
-        <button onClick={() => setLimit(limit + 6)}>{tx('查看更多步骤', 'More steps')}</button>
+            −{trialBound} ≤ x ≤ {trialBound}
+          </small>
+          {lines.slice(start, Math.min(start + limit, end + 1)).map((_, offset) => {
+            const index = start + offset;
+            const result = stepTrial(lines, index, false);
+            let message = tx('请核对题设与起点', 'Check the starting assumptions');
+            if (index) {
+              if (!result) message = tx('需核对依据与适用条件', 'Check justification and conditions');
+              else if (result.witness)
+                message = tx('仅按前文代入 · ', 'Using preceding lines · ') + witnessText(result.witness);
+              else
+                message = result.tested
+                  ? tx('范围内未发现反例', 'No counterexample in range')
+                  : tx('没有满足前提的整数', 'No eligible integers');
+            }
+            return (
+              <div key={index} class="nb-check-row" data-failed={!!result?.witness}>
+                <button aria-label={locate(index)} disabled={disabled} onClick={() => focus(index)}>
+                  {stepName(index, index)}
+                </button>
+                <span>{message}</span>
+                {result ? (
+                  <button disabled={disabled} onClick={() => replay(result.start, index, result.trial)}>
+                    {tx('复算', 'Replay')}
+                  </button>
+                ) : (
+                  <button disabled={disabled} onClick={() => experiment(index)}>
+                    {tx('做实验', 'Test')}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {end - start + 1 > limit && (
+            <button onClick={() => setLimit(limit + 6)}>{tx('查看更多步骤', 'More steps')}</button>
+          )}
+        </>
       )}
     </div>
   );
@@ -165,8 +197,18 @@ export function ReviewAnswer({
       </>
     );
   const original = linesOf(response.reviewPrefix!);
+  const label = (index: number) =>
+    response.wholeReview ? tx('第 ' + (index + 1) + ' 步', 'Step ' + (index + 1)) : stepName(index, index);
   const { first, affected } = reviewIssues(rows);
-  const test = first && stepTrial(original, first.index, !!response.wholeReview, response.premiseCount);
+  const trialAt = (index: number) =>
+    stepTrial(
+      original,
+      index,
+      !!response.wholeReview,
+      response.premiseCount,
+      response.problemGiven ? response.problem : undefined,
+    );
+  const test = first && trialAt(first.index);
   return (
     <div class="nb-review">
       <small>
@@ -177,8 +219,10 @@ export function ReviewAnswer({
         <div class="nb-first-issue">
           <div class="nb-row">
             <strong>
-              {tx('首个待核查步骤 · ', 'First step to check · ')}
-              {stepName(first.index, first.index)} · {verdicts[first.verdict]}
+              {response.wholeReview
+                ? tx('初审首条意见 · ', 'First initial finding · ')
+                : tx('首个待核查步骤 · ', 'First step to check · ')}
+              {label(first.index)} · {verdicts[first.verdict]}
             </strong>
             {current && (
               <button disabled={disabled} onClick={() => focus(first.index)}>
@@ -233,12 +277,14 @@ export function ReviewAnswer({
         <article key={row.index}>
           <div class="nb-check-row" data-failed={row.verdict === 'incorrect' || row.verdict === 'gap'}>
             <button aria-label={locate(row.index)} disabled={disabled || !current} onClick={() => focus(row.index)}>
-              {stepName(row.index, row.index)}
+              {label(row.index)}
             </button>
             <strong>
               {affected.has(row.index) && row.verdict === 'sound'
                 ? tx('依赖待核查步骤', 'Depends on a disputed step')
-                : verdicts[row.verdict]}
+                : row.citation
+                  ? tx('引用或表述建议', 'Citation or wording suggestion')
+                  : verdicts[row.verdict]}
             </strong>
             {current && (
               <div class="nb-options">
@@ -251,7 +297,7 @@ export function ReviewAnswer({
                   <button
                     disabled={disabled}
                     onClick={() => {
-                      const check = stepTrial(original, row.index, !!response.wholeReview, response.premiseCount);
+                      const check = trialAt(row.index);
                       if (check) replay(check.start, row.index, check.trial);
                       else experiment(row.index);
                     }}

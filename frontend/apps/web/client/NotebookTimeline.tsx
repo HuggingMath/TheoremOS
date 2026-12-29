@@ -19,6 +19,7 @@ import { hypothesisReview } from './theoremTools';
 import { IntegerTrialPanel, trialScope, trialFinding } from './IntegerTrialPanel';
 import type { Trial } from './integerTrial';
 import { Icon } from './ui/Icon';
+import { appealHistory } from './AppealPanel';
 
 const tx = (zh: string, en: string) => (locale === 'zh' ? zh : en);
 export const verdicts: Record<LineReview['verdict'], string> = {
@@ -154,6 +155,7 @@ function moments(work: Notebook, labels: Record<Analysis, string>) {
       version.text !== previous.text ||
       version.problem !== previous.problem ||
       version.premiseCount !== previous.premiseCount ||
+      version.problemGiven !== previous.problemGiven ||
       version.confirmed !== previous.confirmed
     ) {
       const title = previous ? tx('更新推导', 'Revised argument') : tx('开始研究', 'Started research');
@@ -163,6 +165,7 @@ function moments(work: Notebook, labels: Record<Analysis, string>) {
         title,
         body: tx(steps.length + ' 行推导', steps.length + ' steps'),
         details: [
+          version.problemGiven && tx('题目栏已标为额外题设', 'Problem field marked as an additional given'),
           version.problem,
           version.premiseCount && stepName(0, version.premiseCount - 1) + ' · ' + tx('题设', 'Given'),
           steps.map(plainMath).join('\n'),
@@ -185,6 +188,15 @@ function moments(work: Notebook, labels: Record<Analysis, string>) {
     });
   }
   for (const response of work.responses) {
+    if (response.appeal) {
+      items.push({
+        time: response.time,
+        title: tx('第 ' + response.appeal.step + ' 步复议', 'Reconsider step ' + response.appeal.step),
+        body: response.question,
+        details: appealHistory(response),
+      });
+      continue;
+    }
     const report = hypothesisReview(response);
     if (report) {
       items.push({
@@ -218,7 +230,9 @@ function moments(work: Notebook, labels: Record<Analysis, string>) {
                   ' · ' +
                   (issues?.affected.has(row.index) && row.verdict === 'sound'
                     ? tx('依赖待核查步骤', 'Depends on a disputed step')
-                    : verdicts[row.verdict]),
+                    : row.citation
+                      ? tx('引用或表述建议', 'Citation or wording suggestion')
+                      : verdicts[row.verdict]),
                 row.basis,
                 row.conditions,
                 row.next,

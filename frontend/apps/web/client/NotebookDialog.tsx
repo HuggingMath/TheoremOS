@@ -2,6 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { locale } from '../i18n';
 import { IntegerTrialPanel } from './IntegerTrialPanel';
 import { trialBound, usesParameter, type Trial } from './integerTrial';
+import { useStepChecks } from './ProofDiagnosis';
+import { appealHistory, type RequestAppeal } from './AppealPanel';
+import { diagnoseProof } from './informalProof';
+import { parseReassessment, prepareAppeal } from './proofAppeal';
 import { LocalReview, ReviewAnswer } from './StepReview';
 import { Sources, Source, HypothesisAnswer } from './NotebookSources';
 import { ManuscriptPhoto } from './ManuscriptPhoto';
@@ -31,6 +35,7 @@ import {
   EditConflict,
   freshWork,
   linesOf,
+  matchesReview,
   selection,
   storeWork,
   workSummary,
@@ -133,6 +138,7 @@ export function NotebookDialog({
     }
   }
   const [work, setWork] = useState(blank);
+  const checks = useStepChecks(work, access.checkStep);
   const [changed, setChanged] = useState(false);
   const [library, setLibrary] = useState<WorkSummary[]>([]);
   const [panel, setPanel] = useState<'write' | 'memory' | 'sources'>(() => {
@@ -392,6 +398,50 @@ export function NotebookDialog({
       setPending('');
     }
   }
+  const reconsider: RequestAppeal = async input => {
+    if (controller.current || busy || disabled || !ready) return false;
+    const request = prepareAppeal(work, diagnoseProof(work), input, locale);
+    if (!request) return false;
+    const { note, body } = request;
+    if (!input.local && (!provider || !model || needsKey)) {
+      setConfig(true);
+      setError(tx('请选择模型并填写 API Key。', 'Choose a model and enter an API key.'));
+      return false;
+    }
+    const next = new AbortController();
+    controller.current = next;
+    setError('');
+    try {
+      if (!input.local) {
+        if (body.source.length > 100000 || body.appeal.prior.length > 16000)
+          throw new Error(tx('材料过长。请减少引用或缩短题目。', 'Shorten the problem or select fewer sources.'));
+        setConfig(false);
+        setPending(tx('正在复议…', 'Reconsidering…'));
+        const response = await access.ask({ ...body, providerId, model, apiKey: settings.key.trim() }, next.signal);
+        if (next.signal.aborted || !live.current) return false;
+        note.answer = response.answer;
+        note.model = model;
+        if (response.truncated || !parseReassessment(note))
+          throw new Error(
+            tx(
+              '复议回答未能对应原步骤和依据，请重试。',
+              'The reply could not be matched to this step and source. Retry.',
+            ),
+          );
+      }
+      change({ responses: [note, ...work.responses] });
+      requestAnimationFrame(() =>
+        page.current?.querySelector('.nb-appeal[data-step="' + input.step + '"]')?.scrollIntoView({ block: 'center' }),
+      );
+      return true;
+    } catch (e) {
+      if (!next.signal.aborted) setError(e instanceof Error ? e.message : tx('操作失败。', 'Request failed.'));
+      return false;
+    } finally {
+      controller.current = undefined;
+      setPending('');
+    }
+  };
   async function ask(kind: Analysis | 'transcribe', sourceQuestion?: string) {
     if (controller.current || busy || disabled) return;
     const recognition = kind === 'transcribe';
@@ -456,6 +506,7 @@ export function NotebookDialog({
           time: Date.now(),
           question: kind === 'audit' ? '' : extra,
           problem: work.problem,
+          problemGiven: work.problemGiven,
           depth: kind === 'hint' ? work.depth : undefined,
           selected: request.selected,
           reviewPrefix: request.reviewPrefix,
@@ -465,7 +516,10 @@ export function NotebookDialog({
         };
         change({ responses: [responseNote, ...work.responses] });
         if (kind !== 'audit' && sourceQuestion === undefined) setComment('');
-        requestAnimationFrame(() => answer.current?.scrollIntoView({ block: 'start' }));
+        requestAnimationFrame(() => {
+          const review = request.body.wholeReview && page.current?.querySelector('.nb-diagnosis');
+          (review || answer.current)?.scrollIntoView({ block: 'start' });
+        });
       }
     } catch (e) {
       if (next.signal.aborted) return;
@@ -782,7 +836,7 @@ export function NotebookDialog({
                   value={work.problem}
                   maxLength={32000}
                   disabled={busy}
-                  onInput={e => change({ problem: e.currentTarget.value })}
+                  onInput={e => change({ problem: e.currentTarget.value, problemGiven: undefined })}
                 />
               </label>
               {work.next && (
@@ -828,8 +882,8 @@ export function NotebookDialog({
                     disabled={busy}
                     onInput={e => replaceText(e.currentTarget.value)}
                     placeholder={tx(
-                      '可直接输入或粘贴推导，例如\n$x^2 = 4$\n$x = 2$',
-                      'Type or paste your steps, e.g.\n$x^2 = 4$\n$x = 2$',
+                      '粘贴自然语言或 LaTeX，每行一步。例如\n已知 $x^2 = 4$。\n由第 1 步得 $x = 2$。',
+                      'Paste prose or LaTeX, one step per line. For example,\nGiven $x^2 = 4$.\nFrom step 1, $x = 2$.',
                     )}
                   />
                   {work.text.includes('[?]') && (
@@ -1024,12 +1078,16 @@ export function NotebookDialog({
                     <>
                       {work.help === 'review' && (
                         <LocalReview
-                          key={target}
+                          work={work}
+                          checks={checks}
+                          reconsider={reconsider}
+                          key={work.id + target}
                           lines={lines}
                           start={work.start}
                           end={work.end}
                           premiseCount={work.premiseCount ?? 0}
                           setPremises={count => change({ premiseCount: count || undefined })}
+                          setProblemGiven={checked => change({ problemGiven: checked || undefined })}
                           {...reviewActions}
                         />
                       )}
@@ -1146,6 +1204,7 @@ export function NotebookDialog({
                   {(v.projectName || v.proofRoute) && (
                     <p>{[v.projectName, v.proofRoute?.name, routeStatus(v)].filter(Boolean).join(' · ')}</p>
                   )}
+                  {v.problemGiven && <p>{tx('题目栏已标为额外题设', 'Problem field marked as an additional given')}</p>}
                   <pre>
                     {[v.problem, v.proofRoute?.idea, v.text, v.gap, v.tried, v.next].filter(Boolean).join('\n\n')}
                   </pre>
@@ -1155,6 +1214,7 @@ export function NotebookDialog({
                       change({
                         text: v.text,
                         premiseCount: v.premiseCount,
+                        problemGiven: v.problemGiven,
                         projectName: v.projectName,
                         proofRoute: v.proofRoute,
                         problem: v.problem,
@@ -1197,15 +1257,26 @@ export function NotebookDialog({
         )}
         {panel !== 'memory' && !!work.responses.length && (
           <section ref={answer} class="nb-feedback">
-            <h2>{tx('AI 建议', 'AI suggestions')}</h2>
+            <h2>
+              {work.responses.some(r => r.appeal)
+                ? tx('审查与复议记录', 'Review and reconsideration history')
+                : tx('AI 建议', 'AI suggestions')}
+            </h2>
             {work.responses.map((r, i) => (
-              <details key={r.time} open={i === 0}>
+              <details key={r.time} open={i === 0 && !r.appeal && (!r.wholeReview || matchesReview(work, r))}>
                 <summary>
-                  {r.wholeReview ? tx('整份证明检查', 'Full proof review') : actions[r.kind]}
-                  {r.depth ? ' ' + r.depth + '/3' : ''} · {r.model} · {date(r.time)}
+                  {r.wholeReview && !matchesReview(work, r) && tx('旧稿 · ', 'Earlier draft · ')}
+                  {r.appeal
+                    ? tx('第 ' + r.appeal.step + ' 步复议', 'Reconsider step ' + r.appeal.step)
+                    : r.wholeReview
+                      ? tx('整份证明检查', 'Full proof review')
+                      : actions[r.kind]}
+                  {r.depth ? ' ' + r.depth + '/3' : ''} · {r.model || tx('本机代入', 'Local substitution')} ·{' '}
+                  {date(r.time)}
                 </summary>
                 <details>
                   <summary>{tx('查看当时的步骤与依据', 'Steps and sources')}</summary>
+                  {r.problemGiven && <p>{tx('题目栏已标为额外题设', 'Problem field marked as an additional given')}</p>}
                   {!!r.premiseCount && (
                     <p>
                       {stepName(0, r.premiseCount - 1)} · {tx('题设', 'Given')}
@@ -1221,7 +1292,9 @@ export function NotebookDialog({
                     <Source key={c.label} item={c} />
                   ))}
                 </details>
-                {r.kind === 'conditions' || r.kind === 'generalize' ? (
+                {r.appeal ? (
+                  <pre>{appealHistory(r)}</pre>
+                ) : r.kind === 'conditions' || r.kind === 'generalize' ? (
                   <HypothesisAnswer response={r} work={work} disabled={busy || !ready} focus={focusSteps} />
                 ) : (
                   <ReviewAnswer response={r} work={work} annotated={annotated} verify={flagReview} {...reviewActions} />
