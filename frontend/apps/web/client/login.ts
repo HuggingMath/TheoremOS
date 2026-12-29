@@ -11,7 +11,6 @@ import { shareLoginDestination } from './shareContinuation';
 createIcons({ icons: { LogIn, MailCheck, RefreshCw }, attrs: { 'aria-hidden': 'true' } });
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const tx = (zh: string, en: string) => (locale === 'en' ? en : zh);
-mountLocaleSwitch($<HTMLButtonElement>('#locale-switch'), rememberLogin);
 localizeSiteLinks();
 if (locale === 'en') {
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-en-href]')) {
@@ -47,6 +46,7 @@ const termsStep = $<HTMLFormElement>('#terms-step');
 let termsVersion: string | undefined, termsAccount: string | undefined, termsOwner: string | undefined;
 let csrf = '',
   captchaId = '',
+  sendingCode = false,
   sentTo = '',
   resendTimer: ReturnType<typeof setInterval> | undefined;
 type LoginStep = 'email' | 'password' | 'code';
@@ -132,6 +132,18 @@ function clearLogin() {
     /* Login also works without browser storage. */
   }
 }
+// Before the initial session arrives there is no owner to bind an address or challenge to.
+const pendingModeKey = 'theorem-os.login-locale-password.v1';
+mountLocaleSwitch($<HTMLButtonElement>('#locale-switch'), () => {
+  if (progressOwner) return rememberLogin();
+  if (step === 'password' && !passwordStep.hidden) {
+    try {
+      sessionStorage.setItem(pendingModeKey, '1');
+    } catch {
+      /* Switching languages still works without storage. */
+    }
+  }
+});
 /** Keep only the address and non-secret verification state across a language reload. */
 function rememberLogin() {
   if (!progressOwner) return;
@@ -265,7 +277,7 @@ async function loadCaptcha() {
     captchaId = next.id;
     captchaImage.src = next.image;
     captchaNote.textContent = captchaHint;
-    sendCode.disabled = false;
+    sendCode.disabled = sendingCode;
   } catch (error) {
     captchaNote.textContent = tx('请刷新图形验证码后重试。', 'Refresh the image to try again.');
     if (!emailStep.hidden) throw error;
@@ -385,17 +397,21 @@ emailStep.addEventListener('submit', event => {
     return;
   }
   if (!consentReady()) return;
+  sendingCode = true;
   sendCode.disabled = true;
   const label = $('#send-code span');
   const original = label.textContent;
   label.textContent = tx('正在发送…', 'Sending…');
   const revision = stepRevision,
+    submittedCaptcha = captchaId,
     requestedEmail = email.value.trim().toLowerCase();
+  const sameEmailForm = () =>
+    step === 'email' && stepRevision === revision && email.value.trim().toLowerCase() === requestedEmail;
   void guarded(async () => {
     try {
       const sent = await call<{ email: string; resendAfterSeconds: number; expiresInSeconds: number }>(
         '/api/auth/code',
-        { email: requestedEmail, captchaId, captcha: captcha.value.trim() },
+        { email: requestedEmail, captchaId: submittedCaptcha, captcha: captcha.value.trim() },
       );
       sentTo = sent.email;
       challenge = {
@@ -403,18 +419,17 @@ emailStep.addEventListener('submit', event => {
         expiresAt: Date.now() + sent.expiresInSeconds * 1000,
         resendAt: Date.now() + sent.resendAfterSeconds * 1000,
       };
-      if (step === 'email' && stepRevision === revision) {
-        if (email.value.trim().toLowerCase() === requestedEmail) showCodeStep();
-        else {
-          rememberLogin();
-          await loadCaptcha();
-        }
-      } else rememberLogin();
+      if (sameEmailForm()) showCodeStep();
+      else {
+        rememberLogin();
+        if (step === 'email' && captchaId === submittedCaptcha) await loadCaptcha();
+      }
     } catch (error) {
-      if (step !== 'email' || stepRevision !== revision) return;
-      await loadCaptcha().catch(() => undefined);
-      if (step === 'email' && stepRevision === revision) throw error;
+      // An image refreshed during delivery belongs to the next attempt.
+      if (step === 'email' && captchaId === submittedCaptcha) await loadCaptcha().catch(() => undefined);
+      if (sameEmailForm()) throw error;
     } finally {
+      sendingCode = false;
       label.textContent = original;
       sendCode.disabled = !captchaId;
     }
@@ -473,16 +488,20 @@ passwordStep.addEventListener('submit', event => {
   }
   if (!consentReady()) return;
   passwordSubmit.disabled = true;
+  const revision = stepRevision,
+    requestedLogin = passwordLogin.value.trim();
   void guarded(async () => {
     try {
       await call('/api/auth/password/login', {
-        login: passwordLogin.value.trim(),
+        login: requestedLogin,
         password: password.value,
         ...(termsVersion ? { terms: acceptTerms.checked, termsVersion } : {}),
       });
       password.value = '';
       clearLogin();
       location.replace(destination);
+    } catch (error) {
+      if (stepRevision === revision && passwordLogin.value.trim() === requestedLogin) throw error;
     } finally {
       passwordSubmit.disabled = false;
     }
@@ -596,4 +615,12 @@ $('#use-code').addEventListener('click', () => {
   if (challenge?.email === email.value.trim().toLowerCase() && showCodeStep()) return;
   showEmailStep(email);
 });
+try {
+  if (sessionStorage.getItem(pendingModeKey) === '1') {
+    sessionStorage.removeItem(pendingModeKey);
+    setStep('password');
+  }
+} catch {
+  /* Default to email when storage is unavailable. */
+}
 void guarded(start);
