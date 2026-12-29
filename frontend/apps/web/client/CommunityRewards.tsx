@@ -118,15 +118,17 @@ function Medal({ badge, earned, icon }: { badge: PracticeBadge; earned: boolean;
 }
 
 // The intersections of the rotated ellipses form a rosette around the level emblem.
-export function PracticeSeal({ icon = 'star' }: { icon?: string }) {
+export function PracticeSeal({ icon }: { icon?: string }) {
   return (
     <span class="practice-seal" aria-hidden="true">
       {Array.from({ length: 15 }, (_, index) => (
         <i key={index} style={{ transform: `rotate(${index * 12}deg)` }} />
       ))}
-      <span>
-        <Icon name={icon} />
-      </span>
+      {icon && (
+        <span>
+          <Icon name={icon} />
+        </span>
+      )}
     </span>
   );
 }
@@ -179,7 +181,7 @@ export function PracticeAchievements({
     <details class="practice-achievements" onToggle={event => setOpen(event.currentTarget.open)}>
       <summary class={rewards?.today ? 'practice-overview' : 'practice-overview is-guest'}>
         <span class="practice-rank">
-          <PracticeSeal />
+          <PracticeSeal icon="star" />
           {rewards ? (
             <LevelProgress rewards={rewards} language={language} />
           ) : (

@@ -239,11 +239,11 @@ export function ContributorBoard({
       const gap = row.ahead.problems - row.problems;
       return liked
         ? tx(
-            `再有 ${gap} 题获赞可并列第 ${row.ahead.rank} 名`,
+            `再有 ${gap} 题获赞，追平第 ${row.ahead.rank} 名`,
             `Likes on ${gap} more ${gap === 1 ? 'problem' : 'problems'} to tie #${row.ahead.rank}`,
           )
         : tx(
-            `再参与 ${gap} 道新题可并列第 ${row.ahead.rank} 名`,
+            `距第 ${row.ahead.rank} 名还差 ${gap} 题`,
             `${gap} more ${gap === 1 ? 'problem' : 'problems'} to tie #${row.ahead.rank}`,
           );
     }
@@ -293,18 +293,10 @@ export function ContributorBoard({
   return (
     <section class="contributor-board" data-ranking={liked ? 'liked' : 'participation'}>
       <header class="contributor-summary">
-        <PracticeSeal icon={liked ? 'thumbs-up' : 'trophy'} />
-        <div>
-          <h2>{title}</h2>
-          <p>
-            {liked
-              ? tx(
-                  '按题解或讨论获赞的题数排名，每题计一次。',
-                  'Each problem with a liked solution or discussion counts once.',
-                )
-              : tx('按参与的公开题数排名，每题计一次。', 'Each public problem counts once.')}
-          </p>
-        </div>
+        <h2>
+          <PracticeSeal />
+          {title}
+        </h2>
         <div class="contributor-goal" aria-live="polite">
           {goal()}
         </div>
@@ -313,7 +305,7 @@ export function ContributorBoard({
             <Icon name={action.icon} />
             <span>{action.reason}</span>
             <strong>
-              {task.id} · <bdi>{task.title[language]}</bdi>
+              <span>{task.id}</span> <bdi>{task.title[language]}</bdi>
             </strong>
             <span>
               {action.label} <Icon name="arrow-right" />
@@ -324,11 +316,9 @@ export function ContributorBoard({
       <div class="contributor-tools">
         <div class="contributor-views" role="group" aria-label={tx('榜单类型', 'Ranking type')}>
           <a href={boardHash(false, period)} aria-current={liked ? undefined : 'page'}>
-            <Icon name="trophy" />
             {tx('参与榜', 'Participation')}
           </a>
           <a href={boardHash(true, period)} aria-current={liked ? 'page' : undefined}>
-            <Icon name="thumbs-up" />
             {tx('获赞榜', 'Most liked')}
           </a>
         </div>
@@ -376,13 +366,9 @@ export function ContributorBoard({
                   <tbody key={row.playerId}>
                     <tr class={row.mine ? 'is-mine' : ''}>
                       <td>
-                        {row.rank <= 3 ? (
-                          <span class="practice-medal" data-place={row.rank}>
-                            {row.rank}
-                          </span>
-                        ) : (
-                          `#${row.rank}`
-                        )}
+                        <span class="contributor-place" data-place={row.rank <= 3 ? row.rank : undefined}>
+                          {row.rank}
+                        </span>
                       </td>
                       <th scope="row">
                         <a href={playerLink(row.playerId)} ref={row.mine ? myLink : undefined}>
@@ -405,9 +391,6 @@ export function ContributorBoard({
                         >
                           <strong>{row.problems}</strong>
                           <Icon name={open ? 'chevron-up' : 'chevron-down'} />
-                          <span aria-hidden="true">
-                            <i style={{ width: `${(100 * row.problems) / rows[0]!.problems}%` }} />
-                          </span>
                         </button>
                       </td>
                     </tr>
@@ -432,12 +415,12 @@ export function ContributorBoard({
             <p class="lesson-meta">
               {liked
                 ? tx(
-                    '按发帖时间筛选。题解和讨论分别按获赞题数统计，回复计入讨论。点赞人数按账号去重。',
-                    'Filtered by post date. Each category counts problems with likes. Replies count as discussion. Each supporter counts once.',
+                    '按发帖时间筛选。同一题获赞只计一次，回复计入讨论，点赞人数按账号去重。',
+                    'Each problem with a liked post counts once, by post date. Replies count as discussion. Each supporter counts once.',
                   )
                 : tx(
-                    '出题、题解和讨论各自按题去重，回复计入讨论。参与题数相同则并列。',
-                    'Each category counts distinct problems. Replies count as discussion. Equal totals share a rank.',
+                    '每题只计一次，回复计入讨论。题数相同则并列。',
+                    'Each public problem counts once. Replies count as discussion. Equal totals share a rank.',
                   )}
               {rows.length >= 50 && tx(' 显示前 50 名及本人。', ' Showing the top 50 ranks and your own.')}
             </p>

@@ -548,7 +548,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
       )}
     </>
   ) : tab === 'practice' ? (
-    <h1 class="practice-title">{title}</h1>
+    <h1 class={selected.practiceView?.startsWith('contributors') ? 'sr-only' : 'practice-title'}>{title}</h1>
   ) : null;
   return (
     <div
