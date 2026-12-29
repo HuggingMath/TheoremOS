@@ -60,6 +60,16 @@
       <details id="formalize-failure" hidden><summary>故障详情</summary><code id="formalize-failure-code" translate="no"></code></details>
       <details id="formalize-source"><summary>查看保存的原题全文</summary><pre id="formalize-source-text" translate="no"></pre></details>
       <details id="formalize-saved-draft" hidden><summary>查看提交的 Lean 草稿</summary><pre id="formalize-draft-text" translate="no"></pre></details>
+      <details id="formalize-kit" hidden>
+        <summary>下载独立验证包</summary>
+        <p class="field-note">包含这份记录的原题、Lean 源码、修订历史、复核意见和本机检查命令。解压后从 README.md 开始。</p>
+        <label for="formalize-kit-note">随包说明（可选）</label>
+        <textarea id="formalize-kit-note" rows="3" maxlength="4000" placeholder="向合作者说明修改的数学理由或需要复查的假设。仅写入本次下载。"></textarea>
+        <div class="formalize-actions">
+          <button type="button" class="button" id="formalize-kit-download">下载 ZIP</button>
+          <span id="formalize-kit-status" class="field-note" role="status"></span>
+        </div>
+      </details>
       <div id="formalize-draft-result"></div>
       <div id="formalize-revisions"></div>
       <div id="formalize-review" hidden>

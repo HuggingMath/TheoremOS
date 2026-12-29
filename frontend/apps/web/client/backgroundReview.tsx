@@ -1,5 +1,6 @@
-import type { WebFormalization } from '../formalizationTypes';
+import { refutationCode, type WebFormalization } from '../formalizationTypes';
 import { locale, t } from '../i18n';
+import { DraftDiagnosisPanel, DraftImpactPanel, type RepairActions } from './draftImpact';
 
 export type BackgroundReviewState = NonNullable<WebFormalization['backgroundReview']>;
 
@@ -64,14 +65,7 @@ const reviewLanguage = (result?: Review) =>
 
 type DraftSearch = NonNullable<WebFormalization['draftSearch']>;
 
-/** Recheck the exact negated declaration and print its transitive axiom dependencies. */
-export function refutationCode(hit: DraftSearch['refutations'][number], snapshot: string, index: number) {
-  const name = 'TheoremOSCounterexample.check_' + snapshot.slice(0, 12) + '_' + index;
-  const opens = hit.opens.length ? 'open ' + hit.opens.join(' ') + ' in\n' : '';
-  return opens + 'theorem ' + name + ' : ¬ type_of% @' + hit.target + ' := ' + hit.proof + '\n\n#print axioms ' + name;
-}
-
-function counterexampleResults(search: DraftSearch) {
+function counterexampleResults(search: DraftSearch, impactChecked: boolean) {
   const { refutations, status, targets, statement, snapshotDigest } = search;
   const found = refutations.length > 0;
   const outcome =
@@ -80,7 +74,9 @@ function counterexampleResults(search: DraftSearch) {
       : status === 'unavailable'
         ? t('本次反例搜索不可用，命题仍待验证。')
         : !found
-          ? t('有限搜索未发现反例，命题仍待证明。')
+          ? impactChecked
+            ? t('本次有限搜索未发现反例。')
+            : t('有限搜索未发现反例，命题仍待证明。')
           : '';
   return (
     <section class="draft-counterexamples" data-search={status}>
@@ -132,11 +128,20 @@ function counterexampleResults(search: DraftSearch) {
 export function DraftReview({
   result,
   search,
+  diagnosis,
+  impact,
+  draft,
+  actions,
 }: {
   result: NonNullable<WebFormalization['draftReview']>;
   search?: DraftSearch;
+  diagnosis?: WebFormalization['draftDiagnosis'];
+  impact?: WebFormalization['draftImpact'];
+  draft?: string;
+  actions?: RepairActions;
 }) {
   const language = reviewLanguage(result);
+  const proofs = diagnosis ?? impact;
   const labels = { approved: t('题意一致'), changes_requested: t('发现差异'), unknown: t('待确认') };
   return (
     <section class="explain-section" data-draft-verdict={result.verdict}>
@@ -144,12 +149,18 @@ export function DraftReview({
         <h3 class={`badge ${tone(result.verdict)}`}>{labels[result.verdict]}</h3>
         {languageNote(language)}
         <p class="formal-lead">
-          {search
-            ? t('Lean 陈述已编译。题意对照由独立复核给出，原稿证明未参与检查。')
-            : t('原题与 Lean 陈述已对照。本次复核未验证命题真伪或证明。')}
+          {proofs?.status === 'checked'
+            ? t('Lean 已编译陈述。题意由独立复核评估，已有证明由 Lean 另行检查。')
+            : proofs
+              ? t('Lean 已编译陈述，题意由独立复核评估。')
+              : search
+                ? t('Lean 陈述已编译。题意对照由独立复核给出，原稿证明未参与检查。')
+                : t('原题与 Lean 陈述已对照。本次复核未验证命题真伪或证明。')}
         </p>
       </header>
-      {search && counterexampleResults(search)}
+      {diagnosis && draft && <DraftDiagnosisPanel diagnosis={diagnosis} draft={draft} />}
+      {impact && draft && <DraftImpactPanel impact={impact} draft={draft} actions={actions} />}
+      {search && counterexampleResults(search, proofs?.status === 'checked')}
       <p class="explain-rich" translate={false} lang={language}>
         {result.summary}
       </p>

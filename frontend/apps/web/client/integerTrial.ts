@@ -1,6 +1,7 @@
 // Small, exact domain for testing a conjecture on paper. Parse only the displayed grammar.
 type Expression = (x: bigint, a: bigint) => bigint;
-function polynomial(text: string): Expression | undefined {
+function polynomial(text: string) {
+  const factors: string[] = [];
   const terms: Expression[] = [];
   const token = /([+-]?)(\d+)?(?:(a|\|a\|)(?:\^(1[0-2]|[1-9]))?)?(?:(x|\|x\|)(?:\^(1[0-2]|[1-9]))?)?/uy;
   let offset = 0;
@@ -12,6 +13,12 @@ function polynomial(text: string): Expression | undefined {
     const factor = BigInt(coefficient ?? '1') * (sign === '-' ? -1n : 1n);
     const ax = BigInt(aPower ?? '1');
     const degree = BigInt(xPower ?? '1');
+    // Print only parsed literals and fixed operators, never raw notebook text.
+    const parts = [];
+    if (factor !== 1n || (!parameter && !variable)) parts.push(String(factor));
+    if (parameter) parts.push(ax === 1n ? parameter : parameter + ' ^ ' + ax);
+    if (variable) parts.push(degree === 1n ? variable : variable + ' ^ ' + degree);
+    factors.push(parts.join(' * '));
     terms.push((x, a) => {
       const multiplier = parameter ? (parameter === '|a|' && a < 0n ? -a : a) ** ax : 1n;
       return factor * multiplier * (variable ? (variable === '|x|' && x < 0n ? -x : x) ** degree : 1n);
@@ -19,9 +26,10 @@ function polynomial(text: string): Expression | undefined {
     offset = token.lastIndex;
   }
   if (!terms.length) return;
-  return (x, a) => terms.reduce((sum, term) => sum + term(x, a), 0n);
+  const evaluate: Expression = (x, a) => terms.reduce((sum, term) => sum + term(x, a), 0n);
+  return { evaluate, lean: factors.join(' + ').replaceAll(' + -', ' - ') };
 }
-function relation(raw: string) {
+export function parseTrialRelation(raw: string) {
   if (raw.length > 180 || /\d\s+\d|[²³}]\s*\d/u.test(raw)) return;
   const input = raw
     .trim()
@@ -41,9 +49,9 @@ function relation(raw: string) {
   const left = polynomial(parts[0]!);
   const right = polynomial(parts[2]!);
   if (!left || !right) return;
-  return (x: bigint, a: bigint) => {
-    const lhs = left(x, a),
-      rhs = right(x, a);
+  const evaluate = (x: bigint, a: bigint) => {
+    const lhs = left.evaluate(x, a),
+      rhs = right.evaluate(x, a);
     const holds =
       parts[1] === '='
         ? lhs === rhs
@@ -56,6 +64,11 @@ function relation(raw: string) {
               : lhs >= rhs;
     return { lhs, rhs, holds };
   };
+  const op = parts[1] === '<=' ? '≤' : parts[1] === '>=' ? '≥' : parts[1];
+  return { evaluate, lean: left.lean + ' ' + op + ' ' + right.lean };
+}
+export function leanRelation(raw: string) {
+  if (!usesParameter('', raw)) return parseTrialRelation(raw)?.lean;
 }
 export const trialBound = 100;
 export const maxCases = 5000;
@@ -76,11 +89,11 @@ export function caseCount({ x, a }: Trial) {
 function compileTrial(assumption: string, conclusion: string) {
   if (assumption.length > 180) return;
   const conditions = assumption.trim().replace(/^\$([^$]+)\$$/u, '$1');
-  const given = conditions ? conditions.split(/[;,，；]/u).map(relation) : [];
+  const given = conditions ? conditions.split(/[;,，；]/u).map(parseTrialRelation) : [];
   if (!given.every(test => test !== undefined)) return;
-  const goal = relation(conclusion);
+  const goal = parseTrialRelation(conclusion);
   if (!goal) return;
-  return (x: bigint, a: bigint) => (given.every(test => test(x, a).holds) ? goal(x, a) : undefined);
+  return (x: bigint, a: bigint) => (given.every(test => test.evaluate(x, a).holds) ? goal.evaluate(x, a) : undefined);
 }
 
 // The order and decimal strings are part of the reproducible notebook record.
@@ -112,16 +125,14 @@ export function runTrial(trial: Trial) {
   return { summary, samples };
 }
 
-// Never silently drop an earlier restriction in a whole-draft check. The free-text problem
-// is not a premise here: it can contain the very conclusion being tested.
-export function stepTrial(lines: string[], index: number, whole: boolean, premiseCount = 0) {
+// Only pass a problem-field formula here if the author explicitly marked it as given.
+export function stepTrial(lines: string[], index: number, whole: boolean, premiseCount = 0, additionalGiven?: string) {
   const start = whole ? 0 : index - 1;
   // Each nonempty line and separator use at least two of the 180 available characters.
   if (index <= 0 || index >= lines.length || (whole && index < premiseCount) || index - start > 90) return;
-  const assumption = lines
-    .slice(start, index)
-    .map(line => line.replace(/^\$([^$]+)\$$/u, '$1'))
-    .join(', ');
+  const conditions = lines.slice(start, index);
+  if (additionalGiven) conditions.push(additionalGiven);
+  const assumption = conditions.map(line => line.replace(/^\$([^$]+)\$$/u, '$1')).join(', ');
   const conclusion = lines[index]!;
   const result = integerTrial(assumption, conclusion);
   if (!result) return;

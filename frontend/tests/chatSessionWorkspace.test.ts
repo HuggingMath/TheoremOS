@@ -46,6 +46,7 @@ function fixture(state: 'formalizing' | 'proving' = 'proving', wide = true) {
     answers: { sync: vi.fn() },
     reading: { rendered: vi.fn(), capture },
     refreshGuidanceFeedback: vi.fn(),
+    wide: { matches: wide },
     solve: () => ({ process, wide }),
     draftQuoteBlocks: () => [],
     activeModel: () => 'fixture',

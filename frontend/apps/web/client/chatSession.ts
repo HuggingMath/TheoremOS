@@ -9,7 +9,7 @@ import {
   type WebFormalization,
   type WebFormalizationCapabilities,
 } from '../formalizationTypes';
-import type { WebRun, WebSavedKey, WebSession } from '../shared';
+import type { WebPrecheck, WebRun, WebSavedKey, WebSession } from '../shared';
 import { locale, localizeMessage, t } from '../i18n';
 import { cantorExample, researchExamples } from '../problemExamples';
 import { webTaskEnvironment } from '../environment';
@@ -2368,6 +2368,18 @@ export class ChatSession {
           providerId: this.providerId,
           model: this.model,
           hasKey: Boolean(this.activeKey),
+          checkStep: this.options.session()?.precheck
+            ? async (source, signal) => {
+                const result = await this.options.request<{ precheck: WebPrecheck }>('/api/precheck', {
+                  method: 'POST',
+                  signal,
+                  firstResponseTimeoutMs: 180_000,
+                  timeoutMs: 180_000,
+                  body: JSON.stringify({ source, environment: 'mathlib', checkScope: crypto.randomUUID() }),
+                });
+                return result.precheck;
+              }
+            : undefined,
           ask: (data, signal) =>
             this.options.request('/api/reading/ask', {
               method: 'POST',

@@ -43,6 +43,17 @@ html.practice-root {
   color: var(--gray-900);
   max-width: 24em;
 }
+.practice-examples {
+  display: flex;
+  gap: 10px 22px;
+  flex-wrap: wrap;
+  margin: 14px 0 20px;
+}
+.practice-examples a {
+  color: var(--gray-900);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .research-practice h2 {
   font-size: 21px;
   line-height: 1.45;
