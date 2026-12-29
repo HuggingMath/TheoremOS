@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { WebFormalization } from '../apps/web/formalizationTypes';
-import { revisedDraft, suggestedHeaders, restoreRevision } from '../apps/web/client/draftRevision';
+import {
+  revisedDraft,
+  suggestedHeaders,
+  restoreRevision,
+  revisionText,
+  revisionNames,
+  revisionChoices,
+} from '../apps/web/client/draftRevision';
 import { formalizationHeaderRanges } from '../src/math/formalizationSource';
 
 const source = [
@@ -93,6 +100,58 @@ describe('author-controlled statement revisions', () => {
     const header = 'lemma t03 : 3 = untouched';
     expect(revisedDraft(record, [{ name: 'Demo.t03', header }])).toBe(source.replace('untouched = 3', '3 = untouched'));
     expect(() => revisedDraft(record, [{ name: 't03', header }])).toThrow();
+  });
+
+  it('restores all headers or applies the bound proof alone, including on reload', () => {
+    const draft = source.replace('x = 0 ↔', 'x = 0 →');
+    const record = { ...item(), fixedDraft: draft, revisionTargets: formalizationHeaderRanges(draft) };
+    const name = 'Demo.t03';
+    const start = draft.indexOf('by rfl');
+    const digest = 'b'.repeat(64);
+    const ok = { status: 'checked' as const, line: 5, deps: [] };
+    const [t03, t11, t12] = revisionTargets;
+    const repair = {
+      name,
+      start,
+      end: start + 6,
+      proof: 'by simp +contextual [Demo.untouched]',
+      sha256: digest,
+      proofs: [ok, ok, ok],
+    };
+    record.draftImpact = {
+      status: 'checked',
+      baseId: crypto.randomUUID(),
+      baseSha256: digest,
+      draftSha256: digest,
+      snapshotDigest: digest,
+      targets: [t12!.name],
+      changes: [
+        { name: t12!.name, before: source.slice(t12!.start, t12!.end), after: draft.slice(t12!.start, t12!.end) },
+      ],
+      rows: [
+        {
+          name: t03!.name,
+          kind: 'theorem',
+          before: ok,
+          after: { ...ok, status: 'failed', error: { kind: 'goals', line: 5, column: 1 } },
+        },
+        ...[t11!, t12!].map(target => ({ name: target.name, kind: 'theorem' as const, before: ok, after: ok })),
+      ],
+      repair,
+    };
+    const [undo, fix] = revisionChoices(record);
+    expect(revisionText(record, undo!)).toBe(source);
+    expect(revisionNames(undo!)).toEqual([t12!.name]);
+    expect(revisionNames(fix!)).toEqual([name]);
+    expect(revisionText(record, restoreRevision(fix, record.id)!)).toBe(draft.replace('by rfl', repair.proof));
+    expect(restoreRevision({ ...fix, edits: undo!.edits }, record.id)).toBeUndefined();
+    expect(restoreRevision(fix, 'other')).toBeUndefined();
+    expect(() => revisionText({ ...record, id: 'other' }, fix!)).toThrow();
+    record.draftImpact.repair = undefined;
+    expect(() => revisionText(record, fix!)).toThrow();
+    expect(revisionChoices(record)).toEqual([undo]);
+    record.draftImpact.changes = undefined;
+    expect(revisionChoices(record)).toEqual([]);
   });
 
   it('restores only a valid selection for the same record', () => {

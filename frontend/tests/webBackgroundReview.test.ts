@@ -7,7 +7,9 @@ import {
   backgroundReviewPending,
   type BackgroundReviewState,
 } from '../apps/web/client/backgroundReview';
-import { formalize } from '../apps/web/i18n/formalize';
+import { DraftDiagnosisPanel, DraftImpactPanel } from '../apps/web/client/draftImpact';
+import type { DraftDiagnosis, DraftImpact } from '../src/math/formalizationImpactProtocol';
+import { formalize, proofReason } from '../apps/web/i18n/formalize';
 
 const statuses: BackgroundReviewState['status'][] = [
   'queued',
@@ -85,6 +87,149 @@ function text(children: ComponentChildren): string {
 }
 
 describe('fixed draft review UI', () => {
+  it('shows the failing term, an open goal, an explicit placeholder and the downstream path on a first submission', () => {
+    const ok = { line: 1, deps: [], status: 'checked' as const };
+    const source = '  /- 🧮 -/ exact le_rfl';
+    const column = Array.from('  /- 🧮 -/ exact ').length + 1;
+    const draft = [source, 'dependent', 'next', 'theorem openGoal : True := by', '  sorry', 'independent'].join('\r\n');
+    const diagnosis: DraftDiagnosis = {
+      draftSha256: 'a'.repeat(64),
+      snapshotDigest: 'b'.repeat(64),
+      status: 'checked',
+      rows: [
+        {
+          name: 'seed',
+          kind: 'theorem',
+          proof: {
+            ...ok,
+            status: 'failed',
+            error: {
+              line: 1,
+              column,
+              endColumn: column + 6,
+              kind: 'mismatch',
+              types: { actual: '0 ≤ 0', expected: '0 < 0' },
+            },
+          },
+        },
+        { name: 'dependent', kind: 'theorem', proof: { line: 2, status: 'blocked', deps: [0], blockedBy: 0 } },
+        { name: 'next', kind: 'theorem', proof: { line: 3, status: 'blocked', deps: [1], blockedBy: 1 } },
+        {
+          name: 'openGoal',
+          kind: 'theorem',
+          proof: { line: 4, status: 'failed', deps: [], error: { line: 4, column: 28, kind: 'goals', goal: 'True' } },
+        },
+        {
+          name: 'future',
+          kind: 'theorem',
+          proof: { line: 5, status: 'placeholder', deps: [], placeholder: { line: 5, column: 3 } },
+        },
+        { name: 'independent', kind: 'theorem', proof: { ...ok, line: 6 } },
+      ],
+    };
+    const panel = DraftDiagnosisPanel({ diagnosis, draft });
+    const rendered = text(panel);
+    for (const label of [
+      '1 / 6',
+      '首处报错',
+      '这一步给出',
+      '0 ≤ 0',
+      '此处需要',
+      '0 < 0',
+      'seed → dependent → next',
+      '首个未完成的目标',
+      'True',
+      '第 5 行 · 第 3 列',
+      'independent',
+    ])
+      expect(rendered).toContain(label);
+    expect(
+      nodes(panel)
+        .filter(node => node.type === 'mark')
+        .map(text),
+    ).toEqual(['le_rfl', 'sorry']);
+    expect(rendered).not.toContain('修订后');
+    const review = { ...result.review, verdict: 'approved' as const, issues: [], questions: [] };
+    const view = DraftReview({ result: review, draft, diagnosis });
+    expect(nodes(view).some(node => node.type === DraftDiagnosisPanel)).toBe(true);
+    expect(text(view)).toContain('题意一致');
+    for (const status of ['timed_out', 'unavailable'] as const) {
+      const offline = { ...diagnosis, status, rows: [] };
+      expect(text(DraftDiagnosisPanel({ diagnosis: offline, draft }))).toContain(
+        status === 'timed_out' ? '超时' : '不可用',
+      );
+      expect(text(DraftReview({ result: review, draft, diagnosis: offline }))).not.toContain(
+        '已有证明由 Lean 另行检查',
+      );
+    }
+  });
+
+  it('explains recognized Lean failures in each language without exposing worker messages', () => {
+    for (const kind of ['rfl', 'rewrite', 'identifier', 'tactic', 'mismatch', 'goals'] as const) {
+      const error = { kind, line: 1, column: 1 };
+      expect(proofReason(error, 'zh')).toMatch(/[\p{Script=Han}]/u);
+      expect(proofReason(error, 'en')).toMatch(/[a-z]/u);
+    }
+  });
+
+  it('shows the original dependency path after Lean recovery and keeps placeholder counts separate', () => {
+    const digest = 'd'.repeat(64);
+    const ok = { line: 1, deps: [], status: 'checked' as const };
+    const impact: DraftImpact = {
+      baseId: crypto.randomUUID(),
+      baseSha256: digest,
+      draftSha256: digest,
+      snapshotDigest: digest,
+      status: 'checked',
+      targets: ['seed'],
+      rows: [
+        { name: 'seed', kind: 'theorem', before: ok, after: ok },
+        {
+          name: 'direct',
+          kind: 'theorem',
+          before: { ...ok, deps: [0] },
+          after: { line: 2, deps: [], status: 'failed', error: { line: 3, column: 3, kind: 'mismatch' } },
+        },
+        {
+          name: 'next',
+          kind: 'theorem',
+          before: { ...ok, deps: [1] },
+          after: { line: 4, deps: [1], status: 'blocked', blockedBy: 1 },
+        },
+        {
+          name: 'future',
+          kind: 'theorem',
+          before: { ...ok, status: 'placeholder' },
+          after: { ...ok, status: 'placeholder' },
+        },
+      ],
+    };
+    const draft = 'header\r\nproof\r\n  exact seed n\r\nnext';
+    const message = text(DraftImpactPanel({ impact, draft }));
+    for (const label of [
+      '原稿有 3 条证明',
+      '其中 1 条仍通过',
+      '原稿引用链',
+      'seed → direct → next',
+      '类型不匹配',
+      '第 3 行 · 第 3 列',
+      'exact seed n',
+      '首处新增错误',
+      '先检查 direct',
+      '含占位证明',
+    ])
+      expect(message).toContain(label);
+    const repaired = { ...impact, rows: impact.rows.map(row => ({ ...row, before: row.after, after: row.before })) };
+    expect(text(DraftImpactPanel({ impact: repaired, draft }))).toContain(
+      '修订后新增 2 条通过，共 3 / 4 条证明通过 Lean 检查。',
+    );
+    const placeholders = { ...impact, targets: ['future'], rows: impact.rows.slice(-1) };
+    expect(text(DraftImpactPanel({ impact: placeholders, draft }))).toContain('全部使用占位证明');
+    const timed = text(DraftImpactPanel({ impact: { ...impact, status: 'timed_out', rows: [] }, draft }));
+    expect(timed).toContain('超时');
+    expect(timed).not.toContain('仍通过');
+  });
+
   it('can show agreement and a verified refutation together without promoting an inconclusive search', () => {
     const review = { ...result.review, verdict: 'approved' as const, issues: [], questions: [] };
     const search = {
