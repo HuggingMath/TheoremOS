@@ -9,7 +9,7 @@ import {
 import { localizeMessage } from '../i18n';
 import { loginHref, type WebSession } from '../shared';
 import { Icon } from './ui/Icon';
-import { AuthorStudio, ContributionActions, PracticeBoard } from './CommunityContributions';
+import { AuthorStudio, ContributionActions, ContributorBoard, PracticeBoard } from './CommunityContributions';
 import { CommunityContests } from './CommunityContests';
 import { CommunityRatings, playerLink } from './CommunityRatings';
 import { CommunityFollowing } from './CommunityFollowing';
@@ -246,6 +246,7 @@ export function CommunityPractice(props: Props) {
     (!virtualView || data.virtualContests) &&
     (!ratingView || data.ratings) &&
     (props.view !== 'following' || data.following) &&
+    (props.view !== 'contributors' || data.contributors) &&
     (!trainingView || data.training) &&
     (props.view !== 'insights' || showInsights) &&
     (props.view !== 'plan' || showPlan) &&
@@ -271,6 +272,7 @@ export function CommunityPractice(props: Props) {
     ['practice-review', tx('错题本', 'Review')],
     ['practice-lists', tx('题单', 'Lists')],
     ['practice-shared', tx('社区投稿', 'Community')],
+    ['practice-contributors', tx('贡献榜', 'Contributors')],
     ['practice-contests', tx('周赛', 'Contests')],
     ['practice-ratings', tx('等级分', 'Ratings')],
     ['practice-board', tx('练习榜', 'Standings')],
@@ -303,10 +305,11 @@ export function CommunityPractice(props: Props) {
       (hash !== 'practice-contests' || data.contests) &&
       (hash !== 'practice-ratings' || data.ratings) &&
       (hash !== 'practice-following' || data.following) &&
+      (hash !== 'practice-contributors' || data.contributors) &&
       (hash !== 'practice-groups' || data.studyGroups) &&
       (hash !== 'practice-library' || data.social),
   );
-  const mainLinks = ['practice', 'practice-training', 'practice-lists', 'practice-shared'];
+  const mainLinks = ['practice', 'practice-training', 'practice-lists', 'practice-shared', 'practice-contributors'];
   const otherGroups = [
     [tx('我的练习', 'Personal'), ['practice-home', 'practice-review', 'practice-mine', 'practice-library']],
     [tx('竞赛', 'Competition'), ['practice-contests', 'practice-ratings', 'practice-board']],
@@ -525,7 +528,13 @@ export function CommunityPractice(props: Props) {
         {nav}
         {notice}
         {view === 'home' ? (
-          <CommunityHome language={language} problems={data.problems} call={call} refresh={refresh} />
+          <CommunityHome
+            language={language}
+            problems={data.problems}
+            contributors={data.contributors}
+            call={call}
+            refresh={refresh}
+          />
         ) : (
           <CommunityInbox language={language} problems={data.problems} signed={signed} inbox={inbox} />
         )}
@@ -614,13 +623,15 @@ export function CommunityPractice(props: Props) {
         />
       </>
     );
-  if (view === 'board')
+  if (view === 'board' || view === 'contributors') {
+    const Board = view === 'contributors' ? ContributorBoard : PracticeBoard;
     return (
       <>
         {nav}
-        <PracticeBoard language={language} call={call} handle={data.handle} signed={signed} />
+        <Board language={language} call={call} handle={data.handle} signed={signed} />
       </>
     );
+  }
   if (view && view !== 'shared' && !trainingView)
     return (
       <>

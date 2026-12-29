@@ -436,6 +436,12 @@ try {
     await page.goBack();
     await page.locator('.home-problems').waitFor();
   });
+  await visit(undefined, 'en', 320, '#practice', 'contributor-empty', async page => {
+    await page.getByRole('link', { name: 'Contributors', exact: true }).click();
+    await page.getByText('No public contributions in this period.').waitFor();
+    const link = page.getByRole('link', { name: 'Sign in for your rank' });
+    assert.match(decodeURIComponent((await link.getAttribute('href'))!), /#practice-contributors/u);
+  });
   await visit(undefined, 'zh', 390, '#practice-inbox', 'home-login', async page => {
     const link = page.getByRole('link', { name: '登录查看通知' });
     assert.match(decodeURIComponent((await link.getAttribute('href'))!), /#practice-inbox/u);
@@ -540,6 +546,19 @@ try {
     await page.locator('.solution-post[open] .discussion-post:focus').waitFor();
     await page.goBack();
     await page.locator('.home-problems').waitFor();
+  });
+  await visit(peer, 'zh', 390, '#practice-home', 'contributor-standings', async page => {
+    await page.locator('.home-authors a[href="#practice-contributors"]').click();
+    const board = page.locator('.contributor-board');
+    await board.getByRole('button', { name: '最近 7 天', pressed: true }).waitFor();
+    await board.getByRole('button', { name: /我的排名 #1/u }).click();
+    await board.locator('tr.is-mine a:focus').waitFor();
+    assert.deepEqual(await board.locator('.contributor-total strong').allTextContents(), ['1', '1']);
+    assert.deepEqual(await board.locator('tbody [data-place]').allTextContents(), ['1', '1']);
+    await board.getByRole('button', { name: '累计' }).click();
+    await board.locator('tr.is-mine a').click();
+    await page.locator('.member-contributions').waitFor();
+    assert.match(new URL(page.url()).hash, /^#practice-player-[a-f0-9]{24}$/u);
   });
   await visit(peer, 'en', 320, '#practice-home', 'home-inbox', async page => {
     await page.locator('.inbox-link strong', { hasText: '2' }).waitFor();
