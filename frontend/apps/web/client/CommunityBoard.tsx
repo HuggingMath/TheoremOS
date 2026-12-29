@@ -162,7 +162,7 @@ const route = () => {
   const topic = /^#research-topic-([a-z0-9-]+)$/u.exec(location.hash)?.[1];
   const graph = /^#research-map(?:-([a-z0-9-]+))?(@contra)?$/u.exec(location.hash);
   const task = /^#task-(T\d+)$/u.exec(location.hash)?.[1];
-  const problem = /^#problem-(P\d{3,6})(?:-(d[a-f0-9]{24}))?$/u.exec(location.hash);
+  const problem = /^#problem-(P\d{3,6})(?:-(d[a-f0-9]{24})|-(solution))?$/u.exec(location.hash);
   const seriesProblem = /^#practice-(training|review|plan)-(P\d{3,6})$/u.exec(location.hash);
   return {
     inbox,
@@ -215,6 +215,7 @@ const route = () => {
     open: task,
     problem: problem?.[1] ?? seriesProblem?.[2],
     post: problem?.[2],
+    writeSolution: !!problem?.[3],
     practiceView:
       seriesProblem?.[1] ??
       /^#practice-(groups(?:-G[a-f0-9]{16})?)$/u.exec(location.hash)?.[1] ??
@@ -690,6 +691,7 @@ export function CommunityBoard({ language }: { language: 'zh' | 'en' }) {
             checker={overview.checker}
             problemId={selected.problem}
             postId={selected.post}
+            writeSolution={selected.writeSolution}
             view={selected.practiceView}
             call={call}
           />

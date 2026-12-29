@@ -507,6 +507,13 @@ try {
     await page.goBack();
     await page.getByRole('heading', { name: '个人能力画像' }).waitFor();
   });
+  await visit(bob, 'zh', 390, '#practice-contributors', 'contributor-solution', async page => {
+    const next = page.locator('.contributor-next', { hasText: '写首篇题解' });
+    assert.equal(await next.getAttribute('href'), '#problem-P033-solution');
+    await next.click();
+    await page.locator('.discussion textarea:focus').waitFor();
+    await page.getByRole('button', { name: '写题解', pressed: true }).waitFor();
+  });
   await visit(peer, 'en', 320, '#problem-P033', 'discussion-mobile', async page => {
     await page.getByRole('button', { name: 'Bookmark', exact: true }).click();
     await page.getByRole('button', { name: 'Bookmarked', exact: true }).waitFor();
@@ -514,6 +521,16 @@ try {
     await page.getByLabel('Public post').fill('Can I induct on the number of terms?');
     await page.getByRole('button', { name: 'Post discussion' }).click();
     await page.locator('.post-body', { hasText: 'Can I induct on the number of terms?' }).waitFor();
+    await page.getByText('+1 problem in the last 7 days').waitFor();
+    await page.getByRole('link', { name: 'View my rank' }).click();
+    await page.locator('.contributor-board tr.is-mine').waitFor();
+  });
+  await visit('sign-in', 'en', 320, '#practice-contributors', 'contributor-reply', async page => {
+    await page.getByRole('link', { name: 'Sign in for your rank' }).waitFor();
+    assert.equal(await page.locator('.contributor-next').count(), 0);
+    await page.locator('.contributor-total button').click();
+    await page.locator('.contribution-item a', { hasText: 'Discussions' }).click();
+    await page.locator('.discussion-post:focus', { hasText: 'Can I induct' }).waitFor();
   });
   await visit(bob, 'zh', 1440, '#problem-P033', 'discussion-solution', async page => {
     await page.getByRole('button', { name: '点赞 0' }).click();
@@ -526,6 +543,7 @@ try {
     await page.getByLabel('公开内容').fill('展开末项，再用归纳假设消去前面的和。');
     await page.getByRole('button', { name: '公开发布题解' }).click();
     await page.locator('.solution-post summary').waitFor();
+    await page.getByText('本题已计入近 7 天贡献').waitFor();
     assert.equal(await page.locator('.solution-post .post-body').isVisible(), false);
   });
   await visit(undefined, 'zh', 390, '#problem-P033', 'discussion-guest', async page => {
@@ -555,7 +573,18 @@ try {
     await board.locator('tr.is-mine a:focus').waitFor();
     assert.deepEqual(await board.locator('.contributor-total strong').allTextContents(), ['1', '1']);
     assert.deepEqual(await board.locator('tbody [data-place]').allTextContents(), ['1', '1']);
+    const details = board.getByRole('button', { name: /bob 的贡献明细/u });
+    await details.click();
+    const item = board.locator('.contribution-item');
+    await item.getByRole('link', { name: '题解' }).waitFor();
+    assert.equal(await item.count(), 1);
+    await item.getByRole('link', { name: '讨论' }).waitFor();
     await board.getByRole('button', { name: '累计' }).click();
+    assert.equal(await item.count(), 0);
+    await details.click();
+    await item.getByRole('link', { name: '题解' }).click();
+    await page.locator('.solution-post[open] .discussion-post:focus').waitFor();
+    await page.goBack();
     await board.locator('tr.is-mine a').click();
     await page.locator('.member-contributions').waitFor();
     assert.match(new URL(page.url()).hash, /^#practice-player-[a-f0-9]{24}$/u);

@@ -1310,6 +1310,26 @@
 .discussion form {
   margin: 16px 0 24px;
 }
+.contribution-receipt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  border-radius: 9px;
+  background: var(--tint);
+  color: var(--forest);
+  padding: 12px 16px;
+  margin: -10px 0 18px;
+  font-size: 14px;
+}
+.contribution-receipt a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+  color: inherit;
+  text-underline-offset: 3px;
+}
 .discussion textarea,
 .discussion input {
   font: inherit;
@@ -23946,11 +23966,12 @@ body:has(.trail-comparison[open]) {
   font-variant-numeric: tabular-nums;
 }
 .contributor-summary {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   position: relative;
   isolation: isolate;
   align-items: center;
-  gap: 30px;
+  gap: 18px 30px;
   border-radius: 15px;
   overflow: hidden;
   padding: 24px 36px;
@@ -24000,6 +24021,39 @@ body:has(.trail-comparison[open]) {
   display: block;
   font-size: 13px;
 }
+.contributor-next {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--reward-track);
+  color: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+.contributor-next strong {
+  color: white;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.contributor-next > .lucide,
+.contributor-next span:last-child {
+  color: var(--reward-mint);
+}
+.contributor-next span:last-child {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 650;
+}
+.contributor-next:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .contributor-tools {
   display: flex;
   align-items: center;
@@ -24032,6 +24086,7 @@ body:has(.trail-comparison[open]) {
   width: 40px;
 }
 .contributor-board table {
+  table-layout: fixed;
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
@@ -24089,6 +24144,7 @@ body:has(.trail-comparison[open]) {
   text-underline-offset: 4px;
 }
 .contributor-board tbody tr:hover,
+.contributor-board tbody:has(.contributor-expanded),
 .contributor-board .is-mine {
   background: var(--tint);
 }
@@ -24110,24 +24166,107 @@ body:has(.trail-comparison[open]) {
   text-align: right;
   color: var(--forest);
 }
+.contributor-total button {
+  display: grid;
+  align-items: center;
+  justify-content: end;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 6px;
+  max-width: 150px;
+  width: 100%;
+  min-height: 38px;
+  margin-left: auto;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: right;
+  font: inherit;
+}
+.contributor-total button:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .contributor-total strong {
   font-size: 18px;
 }
-.contributor-total > span,
+.contributor-total button > span,
 .contributor-total i {
   display: block;
   border-radius: 4px;
   height: 5px;
   background: var(--rule);
 }
-.contributor-total > span {
-  width: 100%;
-  max-width: 150px;
-  margin: 4px 0 3px auto;
+.contributor-total button > span {
+  grid-column: 1 / -1;
 }
 .contributor-total i {
   min-width: 3px;
   background: var(--forest);
+}
+.contributor-board .contributor-expanded td:only-child {
+  padding: 0 14px 12px;
+  text-align: left;
+  color: var(--muted);
+}
+.contributor-details {
+  background: var(--card);
+  border-radius: 9px;
+  padding: 5px 16px;
+  font-size: 13px;
+}
+.contribution-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 90px;
+  align-items: center;
+  padding: 9px 0;
+  gap: 16px;
+}
+.contribution-item + .contribution-item,
+.contribution-pages {
+  border-top: 1px solid var(--rule);
+}
+.contribution-item > a {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.contribution-item > a span {
+  margin-right: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.contribution-item time {
+  text-align: right;
+  font-size: 12px;
+}
+.contribution-item > div,
+.contribution-pages {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.contributor-board .contribution-item div a {
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--tint);
+  color: var(--forest);
+  font-size: 12px;
+}
+.contribution-pages {
+  justify-content: center;
+  padding-top: 4px;
+}
+.contribution-pages button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+.contribution-pages button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .contributor-board .lesson-meta {
   max-width: none;
@@ -24135,7 +24274,6 @@ body:has(.trail-comparison[open]) {
 }
 @media (max-width: 760px) {
   .contributor-summary {
-    display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 12px 20px;
     padding: 18px;
@@ -24165,6 +24303,18 @@ body:has(.trail-comparison[open]) {
     flex-wrap: wrap;
     column-gap: 10px;
   }
+  .contributor-next {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    padding-top: 12px;
+    font-size: 13px;
+  }
+  .contributor-next strong {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .contributor-board :is(table, thead, tbody) {
     display: block;
   }
@@ -24186,7 +24336,7 @@ body:has(.trail-comparison[open]) {
     padding: 0;
   }
   .contributor-board thead .contributor-stat,
-  .contributor-total > span {
+  .contributor-total button > span {
     display: none;
   }
   .contributor-board th:nth-child(2) {
@@ -24197,6 +24347,28 @@ body:has(.trail-comparison[open]) {
   }
   .contributor-total {
     grid-area: 1 / 4;
+  }
+  .contributor-total button {
+    min-height: 32px;
+    gap: 2px;
+  }
+  .contributor-board tr.contributor-expanded {
+    display: block;
+    padding: 0 6px 6px;
+  }
+  .contributor-board .contributor-expanded td:only-child {
+    display: block;
+    padding: 0;
+  }
+  .contributor-details {
+    padding: 3px 10px;
+  }
+  .contribution-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+  }
+  .contribution-item > a {
+    grid-column: 1 / -1;
   }
   .contributor-stat {
     font-size: 13px;

@@ -31,6 +31,7 @@ type Props = {
   checker: boolean;
   problemId?: string;
   postId?: string;
+  writeSolution?: boolean;
   view?: string;
   call: <Result>(route: string, body?: unknown) => Promise<Result>;
 };
@@ -212,7 +213,7 @@ export function CommunityPractice(props: Props) {
   }, [call, revision, problemId]);
   useEffect(() => {
     if (!data) return;
-    if (problemId && !props.postId && previous.current !== problemId) {
+    if (problemId && !props.postId && !props.writeSolution && previous.current !== problemId) {
       document.querySelector<HTMLElement>('.lesson-title')?.focus();
     } else if (!problemId && previous.current) {
       document.querySelector<HTMLElement>(`[data-problem="${previous.current}"]`)?.focus({ preventScroll: true });
@@ -427,6 +428,7 @@ export function CommunityPractice(props: Props) {
             problem={problem}
             signed={signed}
             postId={props.postId}
+            writeSolution={props.writeSolution}
             admin={data.admin}
             handle={data.handle}
             call={call}
@@ -628,7 +630,7 @@ export function CommunityPractice(props: Props) {
     return (
       <>
         {nav}
-        <Board language={language} call={call} handle={data.handle} signed={signed} />
+        <Board language={language} call={call} handle={data.handle} signed={signed} problems={data.problems} />
       </>
     );
   }

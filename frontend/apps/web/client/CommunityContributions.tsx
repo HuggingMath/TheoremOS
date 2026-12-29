@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { practiceDifficulties } from '../communityTypes';
 import type {
+  PracticeContributionPage,
+  PracticeContributors,
   PracticeContributor,
-  PracticeRank,
   PracticeDraft,
   PracticeFields,
   PracticeOverview,
@@ -28,14 +29,14 @@ const checking = (draft?: PracticeDraft) => draft?.check?.status === 'queued' ||
 type BoardProps = Common & { signed: boolean; handle?: string };
 type Period = 'all' | 'week';
 
-function useStandings<Row>(language: Common['language'], call: Common['call'], path: string) {
+function usePracticeData<Result>(language: Common['language'], call: Common['call'], path: string) {
   const tx = translate(language);
-  const [data, setData] = useState<PracticeStandings<Row>>();
+  const [data, setData] = useState<Result>();
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     let active = true;
-    call<PracticeStandings<Row>>(`${endpoint}/${path}`)
+    call<Result>(`${endpoint}/${path}`)
       .then(result => {
         if (active) {
           setData(result);
@@ -84,14 +85,129 @@ function PeriodPicker({
   );
 }
 
-export function ContributorBoard({ language, call, signed }: BoardProps) {
+function contributionLabels(language: Common['language']) {
+  const tx = translate(language);
+  return [
+    ['published', tx('出题', 'Authored')],
+    ['solutions', tx('题解', 'Solutions')],
+    ['discussions', tx('讨论', 'Discussions')],
+  ] as const;
+}
+
+type Problems = PracticeOverview['problems'];
+
+function ContributionDetails({
+  language,
+  call,
+  player,
+  period,
+  problems,
+}: Common & {
+  player: PracticeContributor;
+  period: Period;
+  problems: Problems;
+}) {
+  const tx = translate(language);
+  const [page, setPage] = useState(1);
+  const { data, notice } = usePracticeData<PracticeContributionPage>(
+    language,
+    call,
+    `contributors/${player.playerId}/${period}/${page}`,
+  );
+  const categories = contributionLabels(language);
+  return (
+    <div class="contributor-details" aria-live="polite">
+      {notice ||
+        (data && (
+          <>
+            {data.items.length === 0 && (
+              <p>{tx('这段时间还没有公开贡献。', 'No public contributions in this period.')}</p>
+            )}
+            {data.items.map(item => {
+              const href = `#problem-${item.taskId}`;
+              const problem = problems.find(entry => entry.id === item.taskId);
+              const date = new Date(item.createdAt);
+              return (
+                <div class="contribution-item" key={item.taskId}>
+                  <a href={href}>
+                    <span>{item.taskId}</span> <bdi>{problem?.title[language]}</bdi>
+                  </a>
+                  <div>
+                    {categories.map(([key, label]) => {
+                      const target = item[key];
+                      return (
+                        target && (
+                          <a key={key} href={target === true ? href : `${href}-${target}`}>
+                            {label}
+                          </a>
+                        )
+                      );
+                    })}
+                  </div>
+                  <time dateTime={item.createdAt} title={date.toLocaleString(language)}>
+                    {date.toLocaleDateString(language)}
+                  </time>
+                </div>
+              );
+            })}
+            {data.pages > 1 && (
+              <div class="contribution-pages">
+                <button
+                  class="community-link"
+                  aria-label={tx('上一页', 'Previous page')}
+                  disabled={data.page === 1}
+                  onClick={() => setPage(data.page - 1)}
+                >
+                  <Icon name="chevron-left" />
+                </button>
+                {data.page} / {data.pages}
+                <button
+                  class="community-link"
+                  aria-label={tx('下一页', 'Next page')}
+                  disabled={data.page === data.pages}
+                  onClick={() => setPage(data.page + 1)}
+                >
+                  <Icon name="chevron-right" />
+                </button>
+              </div>
+            )}
+          </>
+        ))}
+    </div>
+  );
+}
+
+export function ContributorBoard({ language, call, signed, problems }: BoardProps & { problems: Problems }) {
   const tx = translate(language);
   const [period, setPeriod] = useState<Period>('week');
-  const { data, notice, reload } = useStandings<PracticeContributor>(language, call, 'contributors');
+  const [expanded, setExpanded] = useState<string>();
+  const { data, notice, reload } = usePracticeData<PracticeContributors>(language, call, 'contributors');
   const rows = data?.[period] ?? [];
   const myLink = useRef<HTMLAnchorElement>(null);
   const me = rows.find(row => row.mine);
-  const ahead = me && rows.findLast(row => row.problems > me.problems);
+  const next = signed && !notice ? data?.next?.[period] : undefined;
+  const task = next && problems.find(item => item.id === next.taskId);
+  const actions = {
+    reply: {
+      icon: 'message-circle-question',
+      reason: tx('暂无回复', 'No replies yet'),
+      label: tx('查看讨论', 'Open thread'),
+      suffix: next?.kind === 'reply' ? `-${next.postId}` : '',
+    },
+    solution: {
+      icon: 'book-open',
+      reason: tx('还没有题解', 'No solution yet'),
+      label: tx('写首篇题解', 'Write a solution'),
+      suffix: '-solution',
+    },
+    challenge: {
+      icon: 'trophy',
+      reason: tx('每日挑战', 'Daily challenge'),
+      label: tx('挑战后写题解', 'Solve and share'),
+      suffix: '',
+    },
+  } as const;
+  const action = next && actions[next.kind];
   const goal = () => {
     if (!signed)
       return (
@@ -100,11 +216,17 @@ export function ContributorBoard({ language, call, signed }: BoardProps) {
         </a>
       );
     if (notice) return null;
-    if (!me) return <a href="#practice">{tx('选题参与讨论，登上贡献榜', 'Pick a problem to discuss')}</a>;
+    if (!me)
+      return next && task ? (
+        <span>{tx('参与 1 道题即可上榜', 'Contribute to one problem to join')}</span>
+      ) : (
+        <a href="#practice">{tx('选题参与讨论，登上贡献榜', 'Pick a problem to discuss')}</a>
+      );
     const jumpToRank = () => {
       myLink.current?.focus({ preventScroll: true });
       myLink.current?.scrollIntoView({ block: 'center' });
     };
+    const { ahead } = me;
     const gap = ahead && ahead.problems - me.problems;
     return (
       <span>
@@ -126,11 +248,7 @@ export function ContributorBoard({ language, call, signed }: BoardProps) {
       </span>
     );
   };
-  const categories = [
-    ['published', tx('出题', 'Authored')],
-    ['solutions', tx('题解', 'Solutions')],
-    ['discussions', tx('讨论', 'Discussions')],
-  ] as const;
+  const categories = contributionLabels(language);
   const title = tx('贡献排行榜', 'Contributor rankings');
   return (
     <section class="contributor-board">
@@ -143,10 +261,36 @@ export function ContributorBoard({ language, call, signed }: BoardProps) {
         <div class="contributor-goal" aria-live="polite">
           {goal()}
         </div>
+        {action && task && (
+          <a class="contributor-next" href={`#problem-${task.id}${action.suffix}`}>
+            <Icon name={action.icon} />
+            <span>{action.reason}</span>
+            <strong>
+              {task.id} · <bdi>{task.title[language]}</bdi>
+            </strong>
+            <span>
+              {action.label} <Icon name="arrow-right" />
+            </span>
+          </a>
+        )}
       </header>
       <div class="contributor-tools">
-        <PeriodPicker language={language} period={period} setPeriod={setPeriod} />
-        <button class="community-link" aria-label={tx('刷新排行榜', 'Refresh rankings')} onClick={reload}>
+        <PeriodPicker
+          language={language}
+          period={period}
+          setPeriod={key => {
+            if (key !== period) setExpanded(undefined);
+            setPeriod(key);
+          }}
+        />
+        <button
+          class="community-link"
+          aria-label={tx('刷新排行榜', 'Refresh rankings')}
+          onClick={() => {
+            setExpanded(undefined);
+            reload();
+          }}
+        >
           <Icon name="refresh-cw" />
         </button>
       </div>
@@ -166,39 +310,67 @@ export function ContributorBoard({ language, call, signed }: BoardProps) {
                   <th scope="col">{tx('参与题数', 'Problems')}</th>
                 </tr>
               </thead>
-              <tbody>
-                {rows.map(row => (
-                  <tr key={row.playerId} class={row.mine ? 'is-mine' : ''}>
-                    <td>
-                      {row.rank <= 3 ? (
-                        <span class="practice-medal" data-place={row.rank}>
-                          {row.rank}
-                        </span>
-                      ) : (
-                        `#${row.rank}`
-                      )}
-                    </td>
-                    <th scope="row">
-                      <a href={playerLink(row.playerId)} ref={row.mine ? myLink : undefined}>
-                        <bdi>{row.name}</bdi>
-                      </a>
-                      {row.mine && <small>{tx('我', 'You')}</small>}
-                    </th>
-                    {categories.map(([key, label]) => (
-                      <td key={key} class="contributor-stat">
-                        <span>{label} </span>
-                        {row[key]}
+              {rows.map(row => {
+                const open = expanded === row.playerId;
+                const label = tx(
+                  `${row.name} 的贡献明细，${row.problems} 题`,
+                  `Contributions by ${row.name}, ${row.problems} ${row.problems === 1 ? 'problem' : 'problems'}`,
+                );
+                return (
+                  <tbody key={row.playerId}>
+                    <tr class={row.mine ? 'is-mine' : ''}>
+                      <td>
+                        {row.rank <= 3 ? (
+                          <span class="practice-medal" data-place={row.rank}>
+                            {row.rank}
+                          </span>
+                        ) : (
+                          `#${row.rank}`
+                        )}
                       </td>
-                    ))}
-                    <td class="contributor-total">
-                      <strong>{row.problems}</strong>
-                      <span aria-hidden="true">
-                        <i style={{ width: `${(100 * row.problems) / rows[0]!.problems}%` }} />
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+                      <th scope="row">
+                        <a href={playerLink(row.playerId)} ref={row.mine ? myLink : undefined}>
+                          <bdi>{row.name}</bdi>
+                        </a>
+                        {row.mine && <small>{tx('我', 'You')}</small>}
+                      </th>
+                      {categories.map(([key, label]) => (
+                        <td key={key} class="contributor-stat">
+                          <span>{label} </span>
+                          {row[key]}
+                        </td>
+                      ))}
+                      <td class="contributor-total">
+                        <button
+                          aria-expanded={open}
+                          aria-label={label}
+                          title={label}
+                          onClick={() => setExpanded(open ? undefined : row.playerId)}
+                        >
+                          <strong>{row.problems}</strong>
+                          <Icon name={open ? 'chevron-up' : 'chevron-down'} />
+                          <span aria-hidden="true">
+                            <i style={{ width: `${(100 * row.problems) / rows[0]!.problems}%` }} />
+                          </span>
+                        </button>
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr class="contributor-expanded">
+                        <td colSpan={6}>
+                          <ContributionDetails
+                            language={language}
+                            call={call}
+                            player={row}
+                            period={period}
+                            problems={problems}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                );
+              })}
             </table>
             <p class="lesson-meta">
               {tx(
@@ -223,7 +395,7 @@ export function ContributorBoard({ language, call, signed }: BoardProps) {
 export function PracticeBoard({ language, call, signed, handle }: BoardProps) {
   const tx = translate(language);
   const [period, setPeriod] = useState<Period>('all');
-  const { data, notice } = useStandings<PracticeRank>(language, call, 'standings');
+  const { data, notice } = usePracticeData<PracticeStandings>(language, call, 'standings');
   return (
     <section class="lesson-standings">
       <div class="lesson-intro">
