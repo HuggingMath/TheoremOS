@@ -221,12 +221,11 @@ export function CommunityInsights({ language, insights, problems, showPlan }: Pr
               <div class="insights-level" key={level.difficulty} title={label}>
                 <strong>{level.difficulty}</strong>
                 <div role="img" aria-label={label}>
-                  {Array.from({ length: level.total }, (_, index) => (
-                    <i
-                      key={index}
-                      class={index < level.solved ? 'is-solved' : index < level.attempted ? 'is-tried' : undefined}
-                    />
-                  ))}
+                  {level.solved > 0 && <i class="is-solved" style={{ flex: level.solved }} />}
+                  {level.attempted > level.solved && (
+                    <i class="is-tried" style={{ flex: level.attempted - level.solved }} />
+                  )}
+                  {level.total > level.attempted && <i style={{ flex: level.total - level.attempted }} />}
                 </div>
                 <span aria-hidden="true">{counts}</span>
               </div>
