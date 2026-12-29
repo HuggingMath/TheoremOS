@@ -24249,6 +24249,41 @@ body:has(.trail-comparison[open]) {
   border-radius: 6px;
   background: var(--blue-600);
 }
+.practice-daily,
+.practice-steps,
+.practice-steps > span,
+.practice-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.practice-daily {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.practice-daily.is-complete {
+  font-weight: 600;
+  color: var(--green-600);
+}
+.practice-steps > span {
+  width: 17px;
+  height: 17px;
+  justify-content: center;
+  border: 1px dashed var(--gray-400);
+  border-radius: 50%;
+}
+.practice-steps .is-done {
+  background: var(--green-600);
+  border: none;
+  color: var(--gray-50);
+}
+.practice-steps .lucide {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
 .practice-achievements p {
   max-width: none;
   margin: 0 0 12px;
@@ -24290,6 +24325,15 @@ body:has(.trail-comparison[open]) {
 .practice-condition {
   display: block;
 }
+.practice-origin {
+  margin-top: 4px;
+  color: var(--blue-600);
+  font-variant-numeric: tabular-nums;
+}
+.practice-origin .lucide {
+  width: 13px;
+  height: 13px;
+}
 .practice-offer {
   margin-right: auto;
   font-size: 13px;
@@ -24302,6 +24346,9 @@ body:has(.trail-comparison[open]) {
 .lesson-editor .lesson-feedback:has(.practice-receipt) {
   border-color: var(--green-600);
   background: color-mix(in srgb, var(--green-600) 6%, transparent);
+}
+.practice-result {
+  scroll-margin-bottom: 16px;
 }
 .practice-receipt {
   display: grid;
@@ -24319,10 +24366,25 @@ body:has(.trail-comparison[open]) {
 }
 .practice-continue {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  margin-top: 12px;
+  gap: 10px 20px;
+  margin-top: 16px;
+}
+.practice-continue .practice-offer {
+  flex: 1 1 230px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.practice-next-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-900);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .practice-receipt.is-new .practice-daily.is-complete,
   .practice-receipt.is-new .lesson-success,
   .practice-receipt.is-new .practice-badge-wins strong {
     animation: earned-proof 360ms ease-out;
@@ -24334,7 +24396,7 @@ body:has(.trail-comparison[open]) {
     }
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 960px) {
   .practice-achievements summary > span:not(.practice-badge-count) {
     order: 1;
     flex-basis: 100%;

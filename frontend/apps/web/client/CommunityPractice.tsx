@@ -648,22 +648,14 @@ export function CommunityPractice(props: Props) {
   const eligible = problems.filter(problem => !problem.contribution?.mine && (!trackIds || trackIds.has(problem.id)));
   const completed = eligible.filter(problem => problem.solved).length;
   const progress = `${completed} / ${eligible.length}`;
-  const remaining = eligible.filter(problem => !problem.solved);
-  const next = remaining.reduce<Problem | undefined>(
-    (latest, problem) => (!latest || (problem.lastAttemptAt ?? '') > (latest.lastAttemptAt ?? '') ? problem : latest),
-    undefined,
-  );
+  const checking = new Set(attempts.filter(pending).map(item => item.taskId));
+  const available = (problem: Problem) => !problem.solved && problem.id !== problemId && !checking.has(problem.id);
   if (problemId) {
-    const available = track
-      ? remaining.filter(problem => !attempts.some(item => item.taskId === problem.id && pending(item)))
-      : remaining;
-    const availableById = track && new Map(available.map(problem => [problem.id, problem]));
-    const ordered = track?.taskIds.map(id => availableById!.get(id));
+    const byId = track && new Map(eligible.map(problem => [problem.id, problem]));
+    const ordered = track ? track.taskIds.map(id => byId!.get(id)).filter(problem => !!problem) : eligible;
+    const position = ordered.findIndex(problem => problem.id === problemId);
     const following =
-      ordered && track
-        ? (ordered.slice(track.taskIds.indexOf(problemId) + 1).find(Boolean) ??
-          ordered.find(problem => problem && problem.id !== problemId))
-        : (available.find(problem => problem.id > problemId) ?? available.find(problem => problem.id !== problemId));
+      ordered.find((problem, index) => index > position && available(problem)) ?? ordered.find(available);
     const trainingBack = track && trainingLink(track.id);
     return (
       <>
@@ -704,6 +696,12 @@ export function CommunityPractice(props: Props) {
       </>
     );
   }
+  const next = eligible
+    .filter(available)
+    .reduce<Problem | undefined>(
+      (latest, problem) => (!latest || (problem.lastAttemptAt ?? '') > (latest.lastAttemptAt ?? '') ? problem : latest),
+      undefined,
+    );
   const filters = [
     {
       label: tx('全部难度', 'All levels'),
@@ -797,6 +795,8 @@ export function CommunityPractice(props: Props) {
             {problems.some(problem => problem.lastAttemptAt) ? tx('继续练习', 'Continue') : tx('开始练习', 'Start')} ·{' '}
             {next.id} <Icon name="arrow-right" />
           </a>
+        ) : completed < eligible.length ? (
+          <span role="status">{tx('其余题目正在校验', 'Remaining proofs are being checked')}</span>
         ) : (
           problems.length > 0 && (
             <strong class="lesson-success">
@@ -968,18 +968,19 @@ function PracticeEditor({
   const editorLink = series?.link(problem.id) ?? (contestLink ? `${contestLink}-${problem.id}` : problemLink(problem));
   const nextLink = next ? (series?.link(next.id) ?? problemLink(next)) : series?.back;
   const waiting = sending || attempts.some(pending);
-  const receipt = !waiting && !error && latest?.status === 'accepted' ? rewards?.recent[latest.id] : undefined;
+  const accepted = !!rewards && !waiting && !error && latest?.status === 'accepted';
+  const receipt = accepted ? rewards.recent[latest.id] : undefined;
   const fresh = !!receipt && latest?.id === sentId;
   const feedback = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!fresh || !feedback.current) return;
     const { top, bottom } = feedback.current.getBoundingClientRect();
-    if (top <= window.innerHeight + 12 && bottom > window.innerHeight)
+    if (top <= window.innerHeight + 12 && bottom > window.innerHeight - 16)
       feedback.current.scrollIntoView({ block: 'nearest' });
   }, [fresh]);
   const nextAction = problem.solved && !review?.active && (
     <a
-      class={receipt && next ? 'button primary' : undefined}
+      class={accepted && next ? 'button primary' : undefined}
       href={
         contestLink ??
         nextLink ??
@@ -1073,7 +1074,7 @@ function PracticeEditor({
               {tx('作者自测，不计入通过人数或榜单。', 'Author tests do not count toward solves or rankings.')}
             </p>
           )}
-          {nextAction && !receipt && (
+          {nextAction && !accepted && (
             <div class="lesson-bar">
               <strong class="lesson-success">
                 <Icon name="circle-check" />
@@ -1113,16 +1114,11 @@ function PracticeEditor({
           )}
           <div class="lesson-submit">
             {!problem.solved && !problem.contribution && !contestId && (rewards || !signed) && (
-              <PracticeOffer
-                language={language}
-                rewards={rewards}
-                baseline={problem.calibration?.baseline ?? problem.difficulty}
-                retry={latest?.status === 'rejected' && !latest.interrupted}
-              />
+              <PracticeOffer language={language} rewards={rewards} problem={problem} />
             )}
             {signed ? (
               <button
-                class={receipt && next ? 'button' : 'button primary'}
+                class={accepted && next ? 'button' : 'button primary'}
                 disabled={!checker || waiting || !proof.trim()}
                 onClick={submit}
               >
@@ -1141,33 +1137,42 @@ function PracticeEditor({
               </a>
             )}
           </div>
-          <div role="status" class="lesson-feedback" ref={feedback}>
-            {error ? (
-              <p role="alert">{error}</p>
-            ) : waiting ? (
-              tx('正在等待 Lean 校验…', 'Waiting for Lean…')
-            ) : receipt && rewards ? (
-              <SolveReward language={language} rewards={rewards} receipt={receipt} fresh={fresh} />
-            ) : (
-              latest && (
-                <>
-                  <strong class={latest.status === 'accepted' ? 'lesson-success' : ''}>
-                    {attemptLabel(latest, language)}
-                  </strong>
-                  {latest.status === 'accepted' && rewards && problem.solved && (
-                    <span> · {tx('这道题的首过经验已领取', 'First-solve XP already earned')}</span>
-                  )}
-                  {latest.reason && (
-                    <pre>
-                      {latest.line && `${tx('第 ', 'Line ')}${latest.line}${tx(' 行：', ': ')}`}
-                      {localizeMessage(latest.reason)}
-                    </pre>
-                  )}
-                </>
-              )
+          <div ref={feedback} class="practice-result">
+            <div role="status" class="lesson-feedback">
+              {error ? (
+                <p role="alert">{error}</p>
+              ) : waiting ? (
+                tx('正在等待 Lean 校验…', 'Waiting for Lean…')
+              ) : receipt && rewards ? (
+                <SolveReward language={language} rewards={rewards} receipt={receipt} fresh={fresh} />
+              ) : (
+                latest && (
+                  <>
+                    <strong class={latest.status === 'accepted' ? 'lesson-success' : ''}>
+                      {attemptLabel(latest, language)}
+                    </strong>
+                    {latest.status === 'accepted' && rewards && problem.solved && (
+                      <span> · {tx('这道题的首过经验已领取', 'First-solve XP already earned')}</span>
+                    )}
+                    {latest.reason && (
+                      <pre>
+                        {latest.line && `${tx('第 ', 'Line ')}${latest.line}${tx(' 行：', ': ')}`}
+                        {localizeMessage(latest.reason)}
+                      </pre>
+                    )}
+                  </>
+                )
+              )}
+            </div>
+            {accepted && nextAction && (
+              <div class="practice-continue">
+                {next && !next.solved && !next.contribution && (
+                  <PracticeOffer language={language} rewards={rewards} problem={next} upNext />
+                )}
+                {nextAction}
+              </div>
             )}
           </div>
-          {receipt && nextAction && <div class="practice-continue">{nextAction}</div>}
         </section>
       </div>
       <PracticeHistory attempts={attempts} language={language} call={call} rewards={rewards} />

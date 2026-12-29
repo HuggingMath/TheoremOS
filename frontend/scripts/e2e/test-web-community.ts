@@ -467,13 +467,15 @@ try {
       await page.getByLabel('我的证明').fill('simp');
       await submit.click();
       await page.locator('.lesson-feedback', { hasText: '第 1 行：simp made no progress' }).waitFor();
-      await page.locator('.practice-offer', { hasText: '通过可解锁「迎难而上」' }).waitFor();
+      await page.locator('.practice-offer', { hasText: '通过即可解锁「第一份证明」「迎难而上」' }).waitFor();
       await page.getByLabel('我的证明').fill(practiceProofs.P033!);
       await submit.click();
       const receipt = page.locator('.practice-receipt');
       await receipt.getByText('通过 +30 XP').waitFor();
       await receipt.getByText('第一份证明').waitFor();
       await receipt.getByText('迎难而上').waitFor();
+      await receipt.locator('.practice-daily', { hasText: '今日首过 1 / 3' }).waitFor();
+      await page.locator('.practice-continue .practice-offer', { hasText: '通过即可升至 Lv. 2' }).waitFor();
       await page.getByRole('link', { name: /下一题/u }).waitFor();
       await page.locator('.lesson-history summary').first().click();
       await page.locator('.lesson-history pre', { hasText: 'Nat.mul_comm q' }).waitFor();
@@ -866,6 +868,7 @@ try {
     await achievements.locator('summary').click();
     await achievements.locator('.is-earned', { hasText: '第一份证明' }).waitFor();
     await achievements.getByText('还差 20 XP 升至 Lv. 2').waitFor();
+    await achievements.locator('.practice-origin[href="#problem-P033"]').waitFor();
     assert.equal(await page.locator('.training-week strong').last().innerText(), '1');
     assert.equal(await page.locator('.training-level').count(), 2);
     await page.reload();
@@ -964,6 +967,7 @@ try {
     await page.getByRole('button', { name: '提交校验' }).click();
     await page.getByRole('link', { name: /下一题 · P034/u }).click();
     await page.locator('.lesson-title', { hasText: '平方和的下界' }).waitFor();
+    await page.locator('.lesson-submit .practice-offer', { hasText: '今日达标 +20 XP' }).waitFor();
     assert.equal(new URL(page.url()).hash, `${listHash}-P034`);
     await page.getByRole('link', { name: '返回题单' }).click();
     await page.getByText('已通过 2 / 3').waitFor();
