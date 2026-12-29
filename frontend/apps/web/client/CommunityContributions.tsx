@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { practiceDifficulties } from '../communityTypes';
 import type {
   PracticeContributionPage,
@@ -28,6 +28,8 @@ const checking = (draft?: PracticeDraft) => draft?.check?.status === 'queued' ||
 
 type BoardProps = Common & { signed: boolean; handle?: string };
 type Period = 'all' | 'week';
+const boardHash = (liked: boolean, period: Period) =>
+  `#practice-contributors${liked ? '-liked' : ''}${period === 'all' ? '-all' : ''}`;
 
 function usePracticeData<Result>(language: Common['language'], call: Common['call'], path: string) {
   const tx = translate(language);
@@ -101,10 +103,12 @@ function ContributionDetails({
   call,
   player,
   period,
+  liked,
   problems,
 }: Common & {
   player: PracticeContributor;
   period: Period;
+  liked: boolean;
   problems: Problems;
 }) {
   const tx = translate(language);
@@ -112,7 +116,7 @@ function ContributionDetails({
   const { data, notice } = usePracticeData<PracticeContributionPage>(
     language,
     call,
-    `contributors/${player.playerId}/${period}/${page}`,
+    `contributors/${player.playerId}/${period}/${page}${liked ? '/liked' : ''}`,
   );
   const categories = contributionLabels(language);
   return (
@@ -121,7 +125,11 @@ function ContributionDetails({
         (data && (
           <>
             {data.items.length === 0 && (
-              <p>{tx('这段时间还没有公开贡献。', 'No public contributions in this period.')}</p>
+              <p>
+                {liked
+                  ? tx('这段时间已没有获赞的帖子。', 'No liked posts remain for this period.')
+                  : tx('这段时间还没有公开贡献。', 'No public contributions in this period.')}
+              </p>
             )}
             {data.items.map(item => {
               const href = `#problem-${item.taskId}`;
@@ -135,10 +143,20 @@ function ContributionDetails({
                   <div>
                     {categories.map(([key, label]) => {
                       const target = item[key];
+                      const likes = key !== 'published' && item.likes?.[key];
                       return (
                         target && (
                           <a key={key} href={target === true ? href : `${href}-${target}`}>
                             {label}
+                            {likes && (
+                              <span
+                                class="contribution-likes"
+                                aria-label={tx(`${likes} 个赞`, `${likes} ${likes === 1 ? 'like' : 'likes'}`)}
+                              >
+                                <Icon name="thumbs-up" />
+                                {likes}
+                              </span>
+                            )}
                           </a>
                         )
                       );
@@ -177,12 +195,20 @@ function ContributionDetails({
   );
 }
 
-export function ContributorBoard({ language, call, signed, problems }: BoardProps & { problems: Problems }) {
+export function ContributorBoard({
+  language,
+  call,
+  signed,
+  problems,
+  view = 'contributors',
+}: BoardProps & { problems: Problems; view?: string }) {
   const tx = translate(language);
-  const [period, setPeriod] = useState<Period>('week');
+  const period = view.endsWith('-all') ? 'all' : 'week';
+  const liked = view.startsWith('contributors-liked');
   const [expanded, setExpanded] = useState<string>();
   const { data, notice, reload } = usePracticeData<PracticeContributors>(language, call, 'contributors');
-  const rows = data?.[period] ?? [];
+  const rows = (liked ? data?.liked : data)?.[period] ?? [];
+  useLayoutEffect(() => setExpanded(undefined), [view]);
   const myLink = useRef<HTMLAnchorElement>(null);
   const me = rows.find(row => row.mine);
   const next = signed && !notice ? data?.next?.[period] : undefined;
@@ -208,14 +234,33 @@ export function ContributorBoard({ language, call, signed, problems }: BoardProp
     },
   } as const;
   const action = next && actions[next.kind];
+  const lead = (row: PracticeContributor) => {
+    if (row.ahead) {
+      const gap = row.ahead.problems - row.problems;
+      return liked
+        ? tx(
+            `再有 ${gap} 题获赞可并列第 ${row.ahead.rank} 名`,
+            `Likes on ${gap} more ${gap === 1 ? 'problem' : 'problems'} to tie #${row.ahead.rank}`,
+          )
+        : tx(
+            `再参与 ${gap} 道新题可并列第 ${row.ahead.rank} 名`,
+            `${gap} more ${gap === 1 ? 'problem' : 'problems'} to tie #${row.ahead.rank}`,
+          );
+    }
+    const count = `${row.problems} ${row.problems === 1 ? 'problem' : 'problems'}`;
+    return liked
+      ? tx(`${row.problems} 题获赞，位居榜首`, `Leading with likes on ${count}`)
+      : tx(`已参与 ${row.problems} 道题，位居榜首`, `Leading with ${count}`);
+  };
   const goal = () => {
     if (!signed)
       return (
-        <a href={loginHref(`/community.html?lang=${language}#practice-contributors`)}>
+        <a href={loginHref(`/community.html?lang=${language}${boardHash(liked, period)}`)}>
           {tx('登录查看我的排名', 'Sign in for your rank')}
         </a>
       );
     if (notice) return null;
+    if (!me && liked) return <span>{tx('收到他人的赞即可上榜', 'Earn a like to join the board')}</span>;
     if (!me)
       return next && task ? (
         <span>{tx('参与 1 道题即可上榜', 'Contribute to one problem to join')}</span>
@@ -226,37 +271,39 @@ export function ContributorBoard({ language, call, signed, problems }: BoardProp
       myLink.current?.focus({ preventScroll: true });
       myLink.current?.scrollIntoView({ block: 'center' });
     };
-    const { ahead } = me;
-    const gap = ahead && ahead.problems - me.problems;
     return (
       <span>
         <button type="button" onClick={jumpToRank}>
           {tx('我的排名', 'Your rank')} <strong>#{me.rank}</strong>
           <Icon name="arrow-down" />
         </button>{' '}
-        <small>
-          {ahead
-            ? tx(
-                `再参与 ${gap} 道新题可并列第 ${ahead.rank} 名`,
-                `${gap} more ${gap === 1 ? 'problem' : 'problems'} to tie #${ahead.rank}`,
-              )
-            : tx(
-                `已参与 ${me.problems} 道题，位居榜首`,
-                `Leading with ${me.problems} ${me.problems === 1 ? 'problem' : 'problems'}`,
-              )}
-        </small>
+        <small>{lead(me)}</small>
       </span>
     );
   };
-  const categories = contributionLabels(language);
-  const title = tx('贡献排行榜', 'Contributor rankings');
+  const categories = liked
+    ? ([
+        ['solutions', tx('题解', 'Solutions')],
+        ['discussions', tx('讨论', 'Discussions')],
+        ['supporters', tx('点赞人数', 'Supporters')],
+      ] as const)
+    : contributionLabels(language);
+  const detailLabel = liked ? tx('获赞明细', 'Liked posts') : tx('贡献明细', 'Contributions');
+  const title = liked ? tx('获赞排行榜', 'Most liked contributors') : tx('贡献排行榜', 'Contributor rankings');
   return (
-    <section class="contributor-board">
+    <section class="contributor-board" data-ranking={liked ? 'liked' : 'participation'}>
       <header class="contributor-summary">
-        <PracticeSeal icon="trophy" />
+        <PracticeSeal icon={liked ? 'thumbs-up' : 'trophy'} />
         <div>
           <h2>{title}</h2>
-          <p>{tx('按参与的公开题数排名，每题计一次。', 'Each public problem counts once.')}</p>
+          <p>
+            {liked
+              ? tx(
+                  '按题解或讨论获赞的题数排名，每题计一次。',
+                  'Each problem with a liked solution or discussion counts once.',
+                )
+              : tx('按参与的公开题数排名，每题计一次。', 'Each public problem counts once.')}
+          </p>
         </div>
         <div class="contributor-goal" aria-live="polite">
           {goal()}
@@ -275,12 +322,21 @@ export function ContributorBoard({ language, call, signed, problems }: BoardProp
         )}
       </header>
       <div class="contributor-tools">
+        <div class="contributor-views" role="group" aria-label={tx('榜单类型', 'Ranking type')}>
+          <a href={boardHash(false, period)} aria-current={liked ? undefined : 'page'}>
+            <Icon name="trophy" />
+            {tx('参与榜', 'Participation')}
+          </a>
+          <a href={boardHash(true, period)} aria-current={liked ? 'page' : undefined}>
+            <Icon name="thumbs-up" />
+            {tx('获赞榜', 'Most liked')}
+          </a>
+        </div>
         <PeriodPicker
           language={language}
           period={period}
           setPeriod={key => {
-            if (key !== period) setExpanded(undefined);
-            setPeriod(key);
+            location.hash = boardHash(liked, key);
           }}
         />
         <button
@@ -307,14 +363,14 @@ export function ContributorBoard({ language, call, signed, problems }: BoardProp
                       {label}
                     </th>
                   ))}
-                  <th scope="col">{tx('参与题数', 'Problems')}</th>
+                  <th scope="col">{liked ? tx('获赞题数', 'Liked problems') : tx('参与题数', 'Problems')}</th>
                 </tr>
               </thead>
               {rows.map(row => {
                 const open = expanded === row.playerId;
                 const label = tx(
-                  `${row.name} 的贡献明细，${row.problems} 题`,
-                  `Contributions by ${row.name}, ${row.problems} ${row.problems === 1 ? 'problem' : 'problems'}`,
+                  `${row.name} 的${detailLabel}，${row.problems} 题`,
+                  `${detailLabel} by ${row.name}, ${row.problems} ${row.problems === 1 ? 'problem' : 'problems'}`,
                 );
                 return (
                   <tbody key={row.playerId}>
@@ -363,6 +419,7 @@ export function ContributorBoard({ language, call, signed, problems }: BoardProp
                             call={call}
                             player={row}
                             period={period}
+                            liked={liked}
                             problems={problems}
                           />
                         </td>
@@ -373,19 +430,35 @@ export function ContributorBoard({ language, call, signed, problems }: BoardProp
               })}
             </table>
             <p class="lesson-meta">
-              {tx(
-                '出题、题解和讨论各自按题去重，回复计入讨论。参与题数相同则并列。',
-                'Each category counts distinct problems. Replies count as discussion. Equal totals share a rank.',
-              )}
+              {liked
+                ? tx(
+                    '按发帖时间筛选。题解和讨论分别按获赞题数统计，回复计入讨论。点赞人数按账号去重。',
+                    'Filtered by post date. Each category counts problems with likes. Replies count as discussion. Each supporter counts once.',
+                  )
+                : tx(
+                    '出题、题解和讨论各自按题去重，回复计入讨论。参与题数相同则并列。',
+                    'Each category counts distinct problems. Replies count as discussion. Equal totals share a rank.',
+                  )}
               {rows.length >= 50 && tx(' 显示前 50 名及本人。', ' Showing the top 50 ranks and your own.')}
             </p>
           </>
         ) : (
           <div class="community-empty">
-            <p>{tx('这段时间还没有公开贡献。', 'No public contributions in this period.')}</p>
-            <a class="community-link" href="#practice-new">
-              {tx('发布一道新题', 'Publish a problem')} <Icon name="arrow-right" />
-            </a>
+            {liked ? (
+              <>
+                <p>{tx('这段时间发布的题解和讨论还没有收到赞。', 'No posts from this period have likes yet.')}</p>
+                <a class="community-link" href={boardHash(false, period)}>
+                  {tx('查看参与榜', 'See participation')} <Icon name="arrow-right" />
+                </a>
+              </>
+            ) : (
+              <>
+                <p>{tx('这段时间还没有公开贡献。', 'No public contributions in this period.')}</p>
+                <a class="community-link" href="#practice-new">
+                  {tx('发布一道新题', 'Publish a problem')} <Icon name="arrow-right" />
+                </a>
+              </>
+            )}
           </div>
         ))}
     </section>

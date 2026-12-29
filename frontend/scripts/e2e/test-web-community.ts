@@ -522,6 +522,7 @@ try {
     await page.getByRole('button', { name: 'Post discussion' }).click();
     await page.locator('.post-body', { hasText: 'Can I induct on the number of terms?' }).waitFor();
     await page.getByText('+1 problem in the last 7 days').waitFor();
+    await page.locator('.contribution-placement', { hasText: 'New to the board' }).getByText('#1').waitFor();
     await page.getByRole('link', { name: 'View my rank' }).click();
     await page.locator('.contributor-board tr.is-mine').waitFor();
   });
@@ -580,6 +581,7 @@ try {
     assert.equal(await item.count(), 1);
     await item.getByRole('link', { name: '讨论' }).waitFor();
     await board.getByRole('button', { name: '累计' }).click();
+    await board.getByRole('button', { name: '累计', pressed: true }).waitFor();
     assert.equal(await item.count(), 0);
     await details.click();
     await item.getByRole('link', { name: '题解' }).click();
@@ -589,6 +591,30 @@ try {
     await page.locator('.member-contributions').waitFor();
     assert.match(new URL(page.url()).hash, /^#practice-player-[a-f0-9]{24}$/u);
   });
+  await visit(
+    peer,
+    'zh',
+    320,
+    '#practice-contributors',
+    'liked-contributions',
+    async page => {
+      const board = page.locator('.contributor-board');
+      await board.getByRole('link', { name: '获赞榜' }).click();
+      await board.getByRole('heading', { name: '获赞排行榜' }).waitFor();
+      await board.getByRole('button', { name: '累计' }).click();
+      await page.waitForURL(`${origin}/community.html?lang=zh#practice-contributors-liked-all`);
+      const detail = board.getByRole('button', { name: /peer 的获赞明细/u });
+      await detail.click();
+      await board.locator('.contribution-item').getByRole('link', { name: /讨论/u }).click();
+      await page.locator('.discussion-post:focus', { hasText: 'Can I induct' }).waitFor();
+      await page.goBack();
+      await board.getByRole('button', { name: '累计', pressed: true }).waitFor();
+      await detail.click();
+      await board.locator('.contribution-likes', { hasText: '1' }).waitFor();
+      assert.equal(await board.locator('tbody').count(), 1);
+    },
+    'dark',
+  );
   await visit(peer, 'en', 320, '#practice-home', 'home-inbox', async page => {
     await page.locator('.inbox-link strong', { hasText: '2' }).waitFor();
     await page.locator('.inbox-link').click();

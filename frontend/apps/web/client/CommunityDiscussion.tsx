@@ -285,6 +285,7 @@ export function PracticeDiscussion({
       setBusy(false);
     }
   };
+  const placement = thread?.weeklyRank;
   const posts = thread?.posts ?? [];
   const roots = posts.filter(post => !post.parentId).reverse();
   const replies = new Map<string, PracticePost[]>();
@@ -523,12 +524,35 @@ export function PracticeDiscussion({
           ))}
         {thread?.weeklyCredit && (
           <div class="contribution-receipt" role="status">
-            <Icon name="trophy" />
-            <strong>
-              {thread.weeklyCredit === 'new'
-                ? tx('近 7 天贡献 +1 题', '+1 problem in the last 7 days')
-                : tx('本题已计入近 7 天贡献', 'Already counted in the last 7 days')}
-            </strong>
+            <Icon name={placement ? 'trophy' : 'circle-check'} />
+            <div>
+              <strong>
+                {thread.weeklyCredit === 'new'
+                  ? tx('近 7 天贡献 +1 题', '+1 problem in the last 7 days')
+                  : tx('本题已计入近 7 天贡献', 'Already counted in the last 7 days')}
+              </strong>
+              {placement && (
+                <div class="contribution-placement">
+                  {placement.previous === undefined ? tx('新上榜', 'New to the board') : tx('参与榜', 'Participation')}
+                  <b>#{placement.rank}</b>
+                  {placement.previous && placement.previous > placement.rank && (
+                    <strong>
+                      <Icon name="arrow-up" />{' '}
+                      {tx(
+                        `上升 ${placement.previous - placement.rank} 名`,
+                        `Up ${placement.previous - placement.rank}`,
+                      )}
+                    </strong>
+                  )}
+                  <span>
+                    {tx(
+                      `已参与 ${placement.problems} 题`,
+                      `${placement.problems} ${placement.problems === 1 ? 'problem' : 'problems'}`,
+                    )}
+                  </span>
+                </div>
+              )}
+            </div>
             <a href="#practice-contributors">
               {tx('查看我的排名', 'View my rank')} <Icon name="arrow-right" />
             </a>

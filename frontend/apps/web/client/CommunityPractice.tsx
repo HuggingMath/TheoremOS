@@ -239,6 +239,7 @@ export function CommunityPractice(props: Props) {
   const showInsights = !signed || !!data.insights;
   const showPlan = !signed || !!data.plan;
   const listsView = props.view?.startsWith('lists');
+  const contributorView = props.view?.startsWith('contributors');
   const view =
     data.contributions &&
     (!contestView || data.contests) &&
@@ -247,7 +248,7 @@ export function CommunityPractice(props: Props) {
     (!virtualView || data.virtualContests) &&
     (!ratingView || data.ratings) &&
     (props.view !== 'following' || data.following) &&
-    (props.view !== 'contributors' || data.contributors) &&
+    (!contributorView || data.contributors) &&
     (!trainingView || data.training) &&
     (props.view !== 'insights' || showInsights) &&
     (props.view !== 'plan' || showPlan) &&
@@ -255,7 +256,9 @@ export function CommunityPractice(props: Props) {
     (!listsView || data.lists) &&
     ((props.view !== 'home' && props.view !== 'inbox') || data.home) &&
     (props.view !== 'library' || data.social)
-      ? props.view
+      ? contributorView
+        ? 'contributors'
+        : props.view
       : undefined;
   const current = data.problems.find(problem => problem.id === problemId);
   const track =
@@ -630,7 +633,14 @@ export function CommunityPractice(props: Props) {
     return (
       <>
         {nav}
-        <Board language={language} call={call} handle={data.handle} signed={signed} problems={data.problems} />
+        <Board
+          language={language}
+          call={call}
+          handle={data.handle}
+          signed={signed}
+          problems={data.problems}
+          view={props.view}
+        />
       </>
     );
   }
