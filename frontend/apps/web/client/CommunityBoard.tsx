@@ -219,7 +219,7 @@ const route = () => {
     practiceView:
       seriesProblem?.[1] ??
       /^#practice-(groups(?:-G[a-f0-9]{16})?)$/u.exec(location.hash)?.[1] ??
-      /^#practice-(plan|insights|review|training(?:-[a-z]+)?|lists(?:-new|-mine|-saved|-L[a-f0-9]{16}(?:-edit|-P\d{3,6})?)?|home|following|inbox|shared|board|contributors(?:-liked)?(?:-all)?|mine|library|new|edit-P\d{3,6}|ratings|player-[a-f0-9]{24}|contests|hosted|(?:(?:contest|virtual)-C[1-9]\d*|contest-H[a-f0-9]{16})(?:-P\d{3,6})?)$/u.exec(
+      /^#practice-(plan|insights|review|training(?:-[a-z]+)?|lists(?:-new|-mine|-saved|-L[a-f0-9]{16}(?:-edit|-P\d{3,6})?)?|home|following|inbox|shared|board|contributors(?:-(?:liked|solutions|discussions|published))?(?:-all)?|mine|library|new|edit-P\d{3,6}|ratings|player-[a-f0-9]{24}|contests|hosted|(?:(?:contest|virtual)-C[1-9]\d*|contest-H[a-f0-9]{16})(?:-P\d{3,6})?)$/u.exec(
         location.hash,
       )?.[1],
   };

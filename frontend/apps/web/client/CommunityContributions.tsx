@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { practiceDifficulties } from '../communityTypes';
 import type {
+  PracticeContributionFilter,
   PracticeContributionPage,
   PracticeContributors,
   PracticeContributor,
@@ -28,8 +29,93 @@ const checking = (draft?: PracticeDraft) => draft?.check?.status === 'queued' ||
 
 type BoardProps = Common & { signed: boolean; handle?: string };
 type Period = 'all' | 'week';
-const boardHash = (liked: boolean, period: Period) =>
-  `#practice-contributors${liked ? '-liked' : ''}${period === 'all' ? '-all' : ''}`;
+type Ranking = 'participation' | PracticeContributionFilter;
+const boardHash = (ranking: Ranking, period: Period) =>
+  `#practice-contributors${ranking === 'participation' ? '' : `-${ranking}`}${period === 'all' ? '-all' : ''}`;
+
+function contributionBoards(language: Common['language'], period: Period) {
+  const tx = translate(language);
+  return [
+    {
+      key: 'participation',
+      label: tx('参与榜', 'Overall'),
+      title: tx('贡献排行榜', 'Contributor rankings'),
+      detail: tx('贡献明细', 'Contributions'),
+      total: tx('参与题数', 'Problems'),
+      join: tx('参与 1 道题即可上榜', 'Contribute to one problem to join'),
+      empty: tx('这段时间还没有公开贡献。', 'No public contributions in this period.'),
+      href: '#practice',
+      action: tx('选题参与讨论', 'Pick a problem to discuss'),
+      rule: tx(
+        '每题只计一次，回复计入讨论。题数相同则并列。',
+        'Each public problem counts once. Replies count as discussion. Equal totals share a rank.',
+      ),
+    },
+    {
+      key: 'liked',
+      label: tx('获赞榜', 'Likes'),
+      title: tx('获赞排行榜', 'Most liked contributors'),
+      detail: tx('获赞明细', 'Liked posts'),
+      total: tx('获赞题数', 'Liked problems'),
+      join: tx('收到他人的赞即可上榜', 'Earn a like to join the board'),
+      empty: tx('这段时间发布的题解和讨论还没有收到赞。', 'No posts from this period have likes yet.'),
+      href: boardHash('participation', period),
+      action: tx('查看参与榜', 'See participation'),
+      rule: tx(
+        '按发帖时间筛选。同一题获赞只计一次，回复计入讨论，点赞人数按账号去重。',
+        'Each problem with a liked post counts once, by post date. Replies count as discussion. Each supporter counts once.',
+      ),
+    },
+    {
+      key: 'solutions',
+      label: tx('题解榜', 'Solutions'),
+      title: tx('题解排行榜', 'Solution authors'),
+      detail: tx('题解明细', 'Solutions'),
+      latest: tx('最新题解', 'Latest solution'),
+      total: tx('讲解题数', 'Explained'),
+      join: tx('公开发布一篇题解即可上榜', 'Publish a solution to join'),
+      empty: tx('这段时间还没有公开题解。', 'No solutions published in this period.'),
+      href: '#practice',
+      action: tx('选题写题解', 'Pick a problem to explain'),
+      rule: tx(
+        '同一题的多篇题解只计一次。题解下的回复计入讨论榜。',
+        'Multiple solutions to one problem count once. Replies count toward the discussion ranking.',
+      ),
+    },
+    {
+      key: 'discussions',
+      label: tx('讨论榜', 'Threads'),
+      title: tx('讨论排行榜', 'Discussion leaders'),
+      detail: tx('讨论明细', 'Discussions'),
+      latest: tx('最新讨论', 'Latest discussion'),
+      total: tx('讨论题数', 'Discussed'),
+      join: tx('发起讨论或回复即可上榜', 'Start a discussion or reply to join'),
+      empty: tx('这段时间还没有讨论或回复。', 'No discussions or replies in this period.'),
+      href: '#practice',
+      action: tx('选题参与讨论', 'Pick a problem to discuss'),
+      rule: tx(
+        '发起讨论、回复讨论或回复题解都算参与讨论。同一题只计一次。',
+        'Discussions and replies, including replies to solutions, count once per problem.',
+      ),
+    },
+    {
+      key: 'published',
+      label: tx('出题榜', 'Authors'),
+      title: tx('出题排行榜', 'Problem authors'),
+      detail: tx('出题明细', 'Problems published'),
+      latest: tx('最新出题', 'Latest problem'),
+      total: tx('出题数', 'Published'),
+      join: tx('发布一道新题即可上榜', 'Publish a problem to join'),
+      empty: tx('这段时间还没有新题发布。', 'No problems published in this period.'),
+      href: '#practice-new',
+      action: tx('发布一道新题', 'Publish a problem'),
+      rule: tx(
+        '按发布时间统计仍在公开的题目。草稿和已撤下的题目不计入。',
+        'Only public problems count, by publication date. Drafts and withdrawn problems are excluded.',
+      ),
+    },
+  ] as const;
+}
 
 function usePracticeData<Result>(language: Common['language'], call: Common['call'], path: string) {
   const tx = translate(language);
@@ -103,20 +189,20 @@ function ContributionDetails({
   call,
   player,
   period,
-  liked,
-  problems,
+  ranking,
+  titles,
 }: Common & {
   player: PracticeContributor;
   period: Period;
-  liked: boolean;
-  problems: Problems;
+  ranking: Ranking;
+  titles: ReadonlyMap<string, string>;
 }) {
   const tx = translate(language);
   const [page, setPage] = useState(1);
   const { data, notice } = usePracticeData<PracticeContributionPage>(
     language,
     call,
-    `contributors/${player.playerId}/${period}/${page}${liked ? '/liked' : ''}`,
+    `contributors/${player.playerId}/${period}/${page}${ranking === 'participation' ? '' : `/${ranking}`}`,
   );
   const categories = contributionLabels(language);
   return (
@@ -126,19 +212,18 @@ function ContributionDetails({
           <>
             {data.items.length === 0 && (
               <p>
-                {liked
+                {ranking === 'liked'
                   ? tx('这段时间已没有获赞的帖子。', 'No liked posts remain for this period.')
                   : tx('这段时间还没有公开贡献。', 'No public contributions in this period.')}
               </p>
             )}
             {data.items.map(item => {
               const href = `#problem-${item.taskId}`;
-              const problem = problems.find(entry => entry.id === item.taskId);
               const date = new Date(item.createdAt);
               return (
                 <div class="contribution-item" key={item.taskId}>
                   <a href={href}>
-                    <span>{item.taskId}</span> <bdi>{problem?.title[language]}</bdi>
+                    <span>{item.taskId}</span> <bdi>{titles.get(item.taskId)}</bdi>
                   </a>
                   <div>
                     {categories.map(([key, label]) => {
@@ -204,15 +289,24 @@ export function ContributorBoard({
 }: BoardProps & { problems: Problems; view?: string }) {
   const tx = translate(language);
   const period = view.endsWith('-all') ? 'all' : 'week';
-  const liked = view.startsWith('contributors-liked');
+  const boards = contributionBoards(language, period);
+  const selected = boards.find(item => item.key === view.split('-')[1]) ?? boards[0];
+  const { key: ranking, title, detail: detailLabel } = selected;
+  const liked = ranking === 'liked';
   const [expanded, setExpanded] = useState<string>();
   const { data, notice, reload } = usePracticeData<PracticeContributors>(language, call, 'contributors');
-  const rows = (liked ? data?.liked : data)?.[period] ?? [];
+  const standings = ranking === 'participation' ? data : data?.[ranking];
+  const rows = standings?.[period] ?? [];
   useLayoutEffect(() => setExpanded(undefined), [view]);
   const myLink = useRef<HTMLAnchorElement>(null);
   const me = rows.find(row => row.mine);
-  const next = signed && !notice ? data?.next?.[period] : undefined;
-  const task = next && problems.find(item => item.id === next.taskId);
+  const titles = useMemo(
+    () => new Map(problems.map(problem => [problem.id, problem.title[language]])),
+    [problems, language],
+  );
+  const suggestions = liked ? data?.next : standings?.next;
+  const next = signed && !notice ? suggestions?.[period] : undefined;
+  const task = next && titles.get(next.taskId);
   const actions = {
     reply: {
       icon: 'message-circle-question',
@@ -250,23 +344,20 @@ export function ContributorBoard({
     const count = `${row.problems} ${row.problems === 1 ? 'problem' : 'problems'}`;
     return liked
       ? tx(`${row.problems} 题获赞，位居榜首`, `Leading with likes on ${count}`)
-      : tx(`已参与 ${row.problems} 道题，位居榜首`, `Leading with ${count}`);
+      : tx(`共 ${row.problems} 题，位居榜首`, `Leading with ${count}`);
   };
   const goal = () => {
     if (!signed)
       return (
-        <a href={loginHref(`/community.html?lang=${language}${boardHash(liked, period)}`)}>
+        <a href={loginHref(`/community.html?lang=${language}${boardHash(ranking, period)}`)}>
           {tx('登录查看我的排名', 'Sign in for your rank')}
         </a>
       );
     if (notice) return null;
-    if (!me && liked) return <span>{tx('收到他人的赞即可上榜', 'Earn a like to join the board')}</span>;
-    if (!me)
-      return next && task ? (
-        <span>{tx('参与 1 道题即可上榜', 'Contribute to one problem to join')}</span>
-      ) : (
-        <a href="#practice">{tx('选题参与讨论，登上贡献榜', 'Pick a problem to discuss')}</a>
-      );
+    if (!me) {
+      if (!rows.length) return null;
+      return task || liked ? <span>{selected.join}</span> : <a href={selected.href}>{selected.join}</a>;
+    }
     const jumpToRank = () => {
       myLink.current?.focus({ preventScroll: true });
       myLink.current?.scrollIntoView({ block: 'center' });
@@ -288,10 +379,9 @@ export function ContributorBoard({
         ['supporters', tx('点赞人数', 'Supporters')],
       ] as const)
     : contributionLabels(language);
-  const detailLabel = liked ? tx('获赞明细', 'Liked posts') : tx('贡献明细', 'Contributions');
-  const title = liked ? tx('获赞排行榜', 'Most liked contributors') : tx('贡献排行榜', 'Contributor rankings');
+  const latestLabel = 'latest' in selected ? selected.latest : undefined;
   return (
-    <section class="contributor-board" data-ranking={liked ? 'liked' : 'participation'}>
+    <section class="contributor-board" data-ranking={ranking}>
       <header class="contributor-summary">
         <h2>
           <PracticeSeal />
@@ -300,33 +390,20 @@ export function ContributorBoard({
         <div class="contributor-goal" aria-live="polite">
           {goal()}
         </div>
-        {action && task && (
-          <a class="contributor-next" href={`#problem-${task.id}${action.suffix}`}>
-            <Icon name={action.icon} />
-            <span>{action.reason}</span>
-            <strong>
-              <span>{task.id}</span> <bdi>{task.title[language]}</bdi>
-            </strong>
-            <span>
-              {action.label} <Icon name="arrow-right" />
-            </span>
-          </a>
-        )}
       </header>
       <div class="contributor-tools">
         <div class="contributor-views" role="group" aria-label={tx('榜单类型', 'Ranking type')}>
-          <a href={boardHash(false, period)} aria-current={liked ? undefined : 'page'}>
-            {tx('参与榜', 'Participation')}
-          </a>
-          <a href={boardHash(true, period)} aria-current={liked ? 'page' : undefined}>
-            {tx('获赞榜', 'Most liked')}
-          </a>
+          {boards.map(({ key, label }) => (
+            <a key={key} href={boardHash(key, period)} aria-current={ranking === key ? 'page' : undefined}>
+              {label}
+            </a>
+          ))}
         </div>
         <PeriodPicker
           language={language}
           period={period}
           setPeriod={key => {
-            location.hash = boardHash(liked, key);
+            location.hash = boardHash(ranking, key);
           }}
         />
         <button
@@ -340,6 +417,18 @@ export function ContributorBoard({
           <Icon name="refresh-cw" />
         </button>
       </div>
+      {action && next && task && (
+        <a class="contributor-next" href={`#problem-${next.taskId}${action.suffix}`}>
+          <Icon name={action.icon} />
+          <span>{action.reason}</span>
+          <strong>
+            <span>{next.taskId}</span> <bdi>{task}</bdi>
+          </strong>
+          <span>
+            {action.label} <Icon name="arrow-right" />
+          </span>
+        </a>
+      )}
       {notice ||
         (rows.length ? (
           <>
@@ -348,12 +437,18 @@ export function ContributorBoard({
                 <tr>
                   <th scope="col">{tx('名次', 'Rank')}</th>
                   <th scope="col">{tx('贡献者', 'Contributor')}</th>
-                  {categories.map(([key, label]) => (
-                    <th scope="col" class="contributor-stat" key={key}>
-                      {label}
+                  {latestLabel ? (
+                    <th scope="col" class="contributor-latest">
+                      {latestLabel}
                     </th>
-                  ))}
-                  <th scope="col">{liked ? tx('获赞题数', 'Liked problems') : tx('参与题数', 'Problems')}</th>
+                  ) : (
+                    categories.map(([key, label]) => (
+                      <th scope="col" class="contributor-stat" key={key}>
+                        {label}
+                      </th>
+                    ))
+                  )}
+                  <th scope="col">{selected.total}</th>
                 </tr>
               </thead>
               {rows.map(row => {
@@ -376,12 +471,20 @@ export function ContributorBoard({
                         </a>
                         {row.mine && <small>{tx('我', 'You')}</small>}
                       </th>
-                      {categories.map(([key, label]) => (
-                        <td key={key} class="contributor-stat">
-                          <span>{label} </span>
-                          {row[key]}
+                      {row.latest ? (
+                        <td class="contributor-latest">
+                          <a href={`#problem-${row.latest.taskId}${row.latest.postId ? `-${row.latest.postId}` : ''}`}>
+                            <span>{row.latest.taskId}</span> <bdi>{titles.get(row.latest.taskId)}</bdi>
+                          </a>
                         </td>
-                      ))}
+                      ) : (
+                        categories.map(([key, label]) => (
+                          <td key={key} class="contributor-stat">
+                            <span>{label} </span>
+                            {row[key]}
+                          </td>
+                        ))
+                      )}
                       <td class="contributor-total">
                         <button
                           aria-expanded={open}
@@ -396,14 +499,14 @@ export function ContributorBoard({
                     </tr>
                     {open && (
                       <tr class="contributor-expanded">
-                        <td colSpan={6}>
+                        <td colSpan={latestLabel ? 4 : 6}>
                           <ContributionDetails
                             language={language}
                             call={call}
                             player={row}
                             period={period}
-                            liked={liked}
-                            problems={problems}
+                            ranking={ranking}
+                            titles={titles}
                           />
                         </td>
                       </tr>
@@ -413,34 +516,17 @@ export function ContributorBoard({
               })}
             </table>
             <p class="lesson-meta">
-              {liked
-                ? tx(
-                    '按发帖时间筛选。同一题获赞只计一次，回复计入讨论，点赞人数按账号去重。',
-                    'Each problem with a liked post counts once, by post date. Replies count as discussion. Each supporter counts once.',
-                  )
-                : tx(
-                    '每题只计一次，回复计入讨论。题数相同则并列。',
-                    'Each public problem counts once. Replies count as discussion. Equal totals share a rank.',
-                  )}
+              {selected.rule}
               {rows.length >= 50 && tx(' 显示前 50 名及本人。', ' Showing the top 50 ranks and your own.')}
             </p>
           </>
         ) : (
           <div class="community-empty">
-            {liked ? (
-              <>
-                <p>{tx('这段时间发布的题解和讨论还没有收到赞。', 'No posts from this period have likes yet.')}</p>
-                <a class="community-link" href={boardHash(false, period)}>
-                  {tx('查看参与榜', 'See participation')} <Icon name="arrow-right" />
-                </a>
-              </>
-            ) : (
-              <>
-                <p>{tx('这段时间还没有公开贡献。', 'No public contributions in this period.')}</p>
-                <a class="community-link" href="#practice-new">
-                  {tx('发布一道新题', 'Publish a problem')} <Icon name="arrow-right" />
-                </a>
-              </>
+            <p>{selected.empty}</p>
+            {!task && (
+              <a class="community-link" href={selected.href}>
+                {selected.action} <Icon name="arrow-right" />
+              </a>
             )}
           </div>
         ))}

@@ -285,7 +285,14 @@ export function PracticeDiscussion({
       setBusy(false);
     }
   };
-  const placement = thread?.weeklyRank;
+  const categoryRank = thread?.weeklyCategoryRank;
+  const placement = thread?.weeklyRank ?? categoryRank;
+  const boardLabel =
+    categoryRank?.category === 'solutions'
+      ? tx('题解榜', 'Solutions')
+      : categoryRank
+        ? tx('讨论榜', 'Discussions')
+        : tx('参与榜', 'Participation');
   const posts = thread?.posts ?? [];
   const roots = posts.filter(post => !post.parentId).reverse();
   const replies = new Map<string, PracticePost[]>();
@@ -527,13 +534,15 @@ export function PracticeDiscussion({
             <Icon name={placement ? 'trophy' : 'circle-check'} />
             <div>
               <strong>
-                {thread.weeklyCredit === 'new'
-                  ? tx('近 7 天贡献 +1 题', '+1 problem in the last 7 days')
-                  : tx('本题已计入近 7 天贡献', 'Already counted in the last 7 days')}
+                {categoryRank
+                  ? tx(`${boardLabel} +1 题`, `${boardLabel} · +1 problem`)
+                  : thread.weeklyCredit === 'new'
+                    ? tx('近 7 天贡献 +1 题', '+1 problem in the last 7 days')
+                    : tx('本题已计入近 7 天贡献', 'Already counted in the last 7 days')}
               </strong>
               {placement && (
                 <div class="contribution-placement">
-                  {placement.previous === undefined ? tx('新上榜', 'New to the board') : tx('参与榜', 'Participation')}
+                  {placement.previous === undefined ? tx('新上榜', 'New to the board') : boardLabel}
                   <b>#{placement.rank}</b>
                   {placement.previous && placement.previous > placement.rank && (
                     <strong>
@@ -545,15 +554,20 @@ export function PracticeDiscussion({
                     </strong>
                   )}
                   <span>
-                    {tx(
-                      `已参与 ${placement.problems} 题`,
-                      `${placement.problems} ${placement.problems === 1 ? 'problem' : 'problems'}`,
-                    )}
+                    {categoryRank
+                      ? tx(
+                          `近 7 天共 ${placement.problems} 题`,
+                          `${placement.problems} ${placement.problems === 1 ? 'problem' : 'problems'} in 7 days`,
+                        )
+                      : tx(
+                          `已参与 ${placement.problems} 题`,
+                          `${placement.problems} ${placement.problems === 1 ? 'problem' : 'problems'}`,
+                        )}
                   </span>
                 </div>
               )}
             </div>
-            <a href="#practice-contributors">
+            <a href={categoryRank ? `#practice-contributors-${categoryRank.category}` : '#practice-contributors'}>
               {tx('查看我的排名', 'View my rank')} <Icon name="arrow-right" />
             </a>
           </div>

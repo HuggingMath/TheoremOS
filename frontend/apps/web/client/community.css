@@ -24127,7 +24127,7 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
   font-size: 13px;
 }
 .contributor-next {
-  flex: 1 0 100%;
+  margin-top: 16px;
   min-width: 0;
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -24184,6 +24184,7 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
   margin-right: auto;
 }
 .contributor-views a {
+  white-space: nowrap;
   padding: 14px 1px;
   margin-bottom: -1px;
   color: var(--muted);
@@ -24298,6 +24299,23 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
   color: var(--forest);
   margin-left: 8px;
   font-weight: 500;
+}
+.contributor-latest {
+  width: 46%;
+  text-align: left;
+}
+.contributor-board .contributor-latest a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 400;
+}
+.contributor-latest span {
+  font-size: 12px;
+  color: var(--muted);
+  margin-right: 6px;
 }
 .contributor-stat {
   width: 14%;
@@ -24482,14 +24500,20 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
     border: 0;
   }
   .contributor-tools {
-    margin-top: 12px;
-    gap: 6px;
+    margin-top: 10px;
+    gap: 12px;
+    justify-content: space-between;
+    border-bottom: 0;
   }
   .contributor-views {
-    gap: 14px;
+    flex-basis: 100%;
+    justify-content: space-between;
+    gap: 4px;
+    border-bottom: 1px solid var(--rule);
   }
   .contributor-views a {
-    font-size: 14px;
+    font-size: clamp(14px, 3.8vw, 16px);
+    padding: 12px 0;
   }
   .contributor-tools .lesson-controls .button {
     padding-inline: 8px;
@@ -24513,8 +24537,16 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
   .contributor-board thead tr {
     grid-template-columns: 40px minmax(0, 1fr) auto;
   }
-  .contributor-board thead .contributor-stat {
+  .contributor-board thead :is(.contributor-stat, .contributor-latest) {
     display: none;
+  }
+  .contributor-latest {
+    grid-column: 2 / -1;
+  }
+  .contributor-board .contributor-latest a {
+    color: var(--muted);
+    font-size: 13px;
+    padding-block: 3px;
   }
   .contributor-board tbody th:nth-child(2) {
     grid-column: 2 / 4;
@@ -24562,23 +24594,13 @@ body:has(.contributor-board) #community-sections button:is(:hover, [aria-selecte
     font-size: clamp(22px, 6.8vw, 28px);
   }
   .contributor-views:lang(en) a {
-    font-size: 13px;
+    font-size: clamp(12px, 3.45vw, 15px);
   }
   .contributor-tools:lang(en) .button {
     padding-inline: 6px;
   }
 }
 @media (max-width: 400px) {
-  .contributor-tools:lang(en) .contributor-views {
-    flex: 1 0 100%;
-    gap: 24px;
-    border-bottom: 1px solid var(--rule);
-  }
-  .contributor-tools:lang(en) {
-    justify-content: space-between;
-    border-bottom: 0;
-    gap: 12px;
-  }
   .lesson-nav > div:lang(en) {
     font-size: 12px;
     column-gap: 4px;

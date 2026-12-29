@@ -544,7 +544,12 @@ try {
     await page.getByLabel('公开内容').fill('展开末项，再用归纳假设消去前面的和。');
     await page.getByRole('button', { name: '公开发布题解' }).click();
     await page.locator('.solution-post summary').waitFor();
-    await page.getByText('本题已计入近 7 天贡献').waitFor();
+    await page.getByText('题解榜 +1 题').waitFor();
+    await page.locator('.contribution-placement', { hasText: '新上榜' }).getByText('#1').waitFor();
+    assert.equal(
+      await page.getByRole('link', { name: '查看我的排名' }).getAttribute('href'),
+      '#practice-contributors-solutions',
+    );
     assert.equal(await page.locator('.solution-post .post-body').isVisible(), false);
   });
   await visit(undefined, 'zh', 390, '#problem-P033', 'discussion-guest', async page => {
@@ -615,6 +620,32 @@ try {
     },
     'dark',
   );
+  await visit(peer, 'zh', 320, '#practice-contributors-solutions', 'contribution-categories', async page => {
+    const board = page.locator('.contributor-board');
+    await board.getByRole('heading', { name: '题解排行榜' }).waitFor();
+    await board.getByRole('button', { name: /bob 的题解明细/u }).click();
+    const details = board.locator('.contribution-item');
+    await details.getByRole('link', { name: '题解' }).waitFor();
+    assert.equal(await details.getByRole('link', { name: '讨论' }).count(), 0);
+    assert.equal(await board.locator('tbody').count(), 1);
+    await board.getByRole('button', { name: '累计' }).click();
+    await board.getByRole('button', { name: '累计', pressed: true }).waitFor();
+    await board.getByRole('link', { name: '讨论榜' }).click();
+    await page.waitForURL(`${origin}/community.html?lang=zh#practice-contributors-discussions-all`);
+    await board.getByRole('button', { name: /我的排名 #1/u }).click();
+    await board.locator('tr.is-mine th a:focus').waitFor();
+    assert.deepEqual(await board.locator('tbody [data-place]').allTextContents(), ['1', '1']);
+    await board.getByRole('button', { name: /bob 的讨论明细/u }).click();
+    await details.getByRole('link', { name: '讨论' }).waitFor();
+    assert.equal(await details.getByRole('link', { name: '题解' }).count(), 0);
+    await board.getByRole('link', { name: '出题榜' }).click();
+    await board.getByText('这段时间还没有新题发布。').waitFor();
+    await page.goBack();
+    await board.getByRole('heading', { name: '讨论排行榜' }).waitFor();
+    await board.getByRole('button', { name: '累计', pressed: true }).waitFor();
+    await board.locator('tr.is-mine .contributor-latest a').click();
+    await page.locator('.discussion-post:focus', { hasText: 'Can I induct' }).waitFor();
+  });
   await visit(peer, 'en', 320, '#practice-home', 'home-inbox', async page => {
     await page.locator('.inbox-link strong', { hasText: '2' }).waitFor();
     await page.locator('.inbox-link').click();
