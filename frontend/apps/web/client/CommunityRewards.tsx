@@ -1,14 +1,18 @@
+import { useMemo, useState } from 'preact/hooks';
 import {
   firstSolveXp,
   practiceBadgeGoals,
   practiceRewardRules,
   type PracticeBadge,
+  type PracticeOverview,
+  type PracticeReceipt,
   type PracticeRewards,
 } from '../communityTypes';
+import { projectFirstSolve } from '../practiceRewards';
 import { Icon } from './ui/Icon';
 
 type Language = 'zh' | 'en';
-const { regular, advanced, advancedFrom, dailyBonus } = practiceRewardRules;
+const { regular, advanced, advancedFrom, dailyBonus, dailyGoal, goalBonus } = practiceRewardRules;
 const goals = practiceBadgeGoals;
 const badges = Object.keys(goals) as PracticeBadge[];
 
@@ -23,7 +27,7 @@ function badgeText(language: Language) {
     comeback: {
       icon: 'rotate-ccw',
       name: tx('迎难而上', 'Comeback'),
-      goal: tx('修改未通过的证明，拿下首过', 'Solve a new problem after a failed attempt'),
+      goal: tx('判错后改对，首次通过', 'Earn a first solve after a rejection'),
     },
     advanced: {
       icon: 'gauge',
@@ -59,13 +63,16 @@ function badgeText(language: Language) {
 }
 
 type Props = { language: Language; rewards: PracticeRewards };
+
 function LevelProgress({ rewards, language }: Props) {
   const { xp, level, nextLevel, levelStart } = rewards;
   const gap = nextLevel - xp;
   return (
     <span class="practice-xp">
-      <strong>Lv. {level}</strong>
-      <span>{xp} XP</span>
+      <span class="practice-metric">
+        <strong>Lv. {level}</strong>
+        <span>{xp.toLocaleString(language)} XP</span>
+      </span>
       <progress
         value={xp - levelStart}
         max={nextLevel - levelStart}
@@ -76,61 +83,189 @@ function LevelProgress({ rewards, language }: Props) {
   );
 }
 
-export function PracticeAchievements({ language, rewards }: { language: Language; rewards?: PracticeRewards }) {
+function DailyGoal({ language, rewards }: Props) {
+  const { solved, xp } = rewards.today;
+  const complete = solved >= dailyGoal;
+  const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
+  return (
+    <span class={complete ? 'practice-daily is-complete' : 'practice-daily'}>
+      <span class="practice-metric">
+        <Icon name={complete ? 'circle-check' : 'sun'} />
+        <strong>{complete ? tx('今日达标', 'Goal met') : tx('今日首过', 'Daily goal')}</strong>{' '}
+        <span>{complete ? tx(`${solved} 题`, `${solved} today`) : `${solved} / ${dailyGoal}`}</span>
+      </span>
+      <span class="practice-steps" aria-hidden="true">
+        {Array.from({ length: dailyGoal }, (_, index) => (
+          <span key={index} class={index < solved ? 'is-done' : ''} />
+        ))}
+      </span>
+      <span>
+        {complete
+          ? tx(`今日共获得 ${xp} XP`, `${xp} XP earned today`)
+          : tx(`再解 ${dailyGoal - solved} 道新题`, `${dailyGoal - solved} more for`)}
+        {!complete && <b> +{goalBonus} XP</b>}
+      </span>
+    </span>
+  );
+}
+
+function Medal({ badge, earned, icon }: { badge: PracticeBadge; earned: boolean; icon: string }) {
+  return (
+    <span class="practice-medal" data-badge={earned ? badge : undefined} aria-hidden="true">
+      <Icon name={icon} />
+    </span>
+  );
+}
+
+// The intersections of the rotated ellipses form a rosette around the level emblem.
+function LevelSeal() {
+  return (
+    <span class="practice-seal" aria-hidden="true">
+      {Array.from({ length: 15 }, (_, index) => (
+        <i key={index} style={{ transform: `rotate(${index * 12}deg)` }} />
+      ))}
+      <span>
+        <Icon name="star" />
+      </span>
+    </span>
+  );
+}
+
+type Catalog = Pick<PracticeOverview, 'problems' | 'rewards'> & { checking: ReadonlySet<string> };
+
+// Only offer a shortcut when the same preview used by the editor confirms the unlock.
+function badgeTargets({ problems, checking, rewards }: Catalog) {
+  const targets = new Map<PracticeBadge, string>();
+  if (!rewards?.today) return targets;
+  const retries = new Set(rewards.retries);
+  const possible = badges.filter(
+    key =>
+      goals[key] - rewards.progress[key] === 1 &&
+      (key !== 'comeback' || retries.size > 0) &&
+      (key !== 'sevenDays' || rewards.today.solved === 0),
+  );
+  if (possible.length === 0) return targets;
+  for (const problem of problems) {
+    if (problem.solved || problem.contribution || checking.has(problem.id)) continue;
+    const { receipt } = projectFirstSolve(rewards, problem, rewards.today.solved, retries.has(problem.id));
+    for (const key of receipt.badges) {
+      if (!targets.has(key)) targets.set(key, problem.id);
+    }
+    if (targets.size === possible.length) break;
+  }
+  return targets;
+}
+
+export function PracticeAchievements({
+  language,
+  rewards,
+  problems,
+  checking,
+  link,
+}: Catalog & {
+  language: Language;
+  link: (id: string) => string;
+}) {
+  const [open, setOpen] = useState(false);
+  const targets = useMemo(
+    () => (open ? badgeTargets({ rewards, problems, checking }) : undefined),
+    [open, rewards, problems, checking],
+  );
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const labels = badgeText(language);
-  const count = badges.filter(key => rewards?.progress[key] === goals[key]).length;
+  const earned = (badge: PracticeBadge) => rewards?.progress[badge] === goals[badge];
+  const count = badges.filter(earned).length;
   return (
-    <details class="practice-achievements">
-      <summary>
-        <strong>
-          <Icon name="star" />
-          {tx('解题成就', 'Achievements')}
-        </strong>
-        {rewards ? (
-          <LevelProgress rewards={rewards} language={language} />
-        ) : (
-          <span>
-            {tx('登录后每通过一道新题即可积累经验、解锁徽章', 'Sign in to earn XP and unlock badges as you solve.')}
+    <details class="practice-achievements" onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary class={rewards?.today ? 'practice-overview' : 'practice-overview is-guest'}>
+        <span class="practice-rank">
+          <LevelSeal />
+          {rewards ? (
+            <LevelProgress rewards={rewards} language={language} />
+          ) : (
+            <span class="practice-invite">
+              <strong>{tx('解锁你的第一枚徽章', 'Earn your first badge')}</strong>
+              {tx('登录后解出新题，积累经验并升级。', 'Sign in and solve new problems to earn XP and level up.')}
+            </span>
+          )}
+        </span>
+        {rewards?.today && <DailyGoal language={language} rewards={rewards} />}
+        <span class="practice-collection">
+          <span class="practice-metric">
+            <strong>{tx('解题成就', 'Achievements')}</strong>
+            <span>{rewards ? `${count} / ${badges.length}` : tx('查看徽章', 'View badges')}</span>
+            <Icon name="chevron-down" />
           </span>
-        )}
-        <span class="practice-badge-count">
-          {rewards
-            ? tx(`徽章 ${count} / ${badges.length}`, `${count} / ${badges.length} badges`)
-            : tx('查看徽章', 'View badges')}
-          <Icon name="chevron-down" />
+          <span class="practice-medals" aria-hidden="true">
+            {badges.map(key => (
+              <Medal key={key} badge={key} icon={labels[key].icon} earned={earned(key)} />
+            ))}
+          </span>
         </span>
       </summary>
-      <p>
-        {tx(
-          `每道内置题首次通过获得 ${regular} XP，初始难度 ${advancedFrom} 的题获得 ${advanced} XP。每天首道新题额外获得 ${dailyBonus} XP，按提交时间（北京时间）结算。`,
-          `Earn ${regular} XP for each new built-in problem, or ${advanced} XP for an initial difficulty of ${advancedFrom}. Your first new solve each day adds ${dailyBonus} XP, based on submission time (UTC+8).`,
-        )}
-        {rewards?.bonusClaimed && <strong> {tx('今日加成已领取', 'Daily bonus earned')}</strong>}
-      </p>
       <ul>
         {badges.map(key => {
           const { icon, name, goal } = labels[key];
           const value = rewards?.progress[key];
-          const earned = value === goals[key];
+          const unlock = rewards?.unlocked?.[key];
+          const target = targets?.get(key);
+          const inProgress = !earned(key) && value !== undefined && goals[key] > 1;
           return (
-            <li key={key} class={earned ? 'is-earned' : ''}>
-              <span class="practice-medal">
-                <Icon name={icon} />
-              </span>
-              <span>
-                <strong>{name}</strong>
-                {earned ? (
-                  <span class="practice-unlocked"> {tx('已解锁', 'Earned')}</span>
+            <li key={key} class={earned(key) ? 'is-earned' : ''}>
+              <Medal badge={key} icon={icon} earned={earned(key)} />
+              <span class="practice-badge-info">
+                <strong>
+                  {name}
+                  {earned(key) && (
+                    <span class="practice-unlocked" title={tx('已解锁', 'Earned')}>
+                      <Icon name="circle-check" />
+                      <span class="sr-only">{tx('已解锁', 'Earned')}</span>
+                    </span>
+                  )}
+                </strong>
+                <span>{goal}</span>
+                {target ? (
+                  <a class="practice-challenge" href={link(target)}>
+                    {inProgress && (
+                      <span>
+                        {value}/{goals[key]}
+                      </span>
+                    )}
+                    <span class="sr-only">{name} · </span>
+                    {tx(`挑战 ${target}`, `Try ${target}`)}
+                    <Icon name="arrow-right" />
+                  </a>
                 ) : (
-                  value !== undefined && goals[key] > 1 && ` · ${value}/${goals[key]}`
+                  inProgress && (
+                    <span class="practice-badge-progress">
+                      <progress aria-label={name} value={value} max={goals[key]} />
+                      {value}/{goals[key]}
+                    </span>
+                  )
                 )}
-                <span class="practice-condition">{goal}</span>
+                {unlock && (
+                  <a class="practice-origin" href={link(unlock.taskId)}>
+                    <span class="sr-only">{tx(`解锁「${name}」的题目`, `Problem that earned ${name}`)} </span>
+                    <span>
+                      {unlock.taskId} <Icon name="arrow-up-right" />
+                    </span>
+                    <time dateTime={unlock.date}>{unlock.date}</time>
+                  </a>
+                )}
               </span>
             </li>
           );
         })}
       </ul>
+      <p>
+        {tx(
+          `内置题首过 +${regular} XP，初始难度 ${advancedFrom} 的题 +${advanced} XP。每天第 1 道新题额外 +${dailyBonus} XP，第 ${dailyGoal} 道额外 +${goalBonus} XP。按提交时的北京时间结算。`,
+          `Earn ${regular} XP for a new built-in solve, or ${advanced} XP at an initial difficulty of ${advancedFrom}. Daily bonuses are ${dailyBonus} XP for your first and ${goalBonus} XP for reaching ${dailyGoal}, based on submission time (UTC+8).`,
+        )}
+        {rewards?.today && rewards.today.solved > 0 && rewards.today.solved < dailyGoal && (
+          <strong> {tx(`今日已获得 ${rewards.today.xp} XP`, `${rewards.today.xp} XP earned today`)}</strong>
+        )}
+      </p>
     </details>
   );
 }
@@ -138,36 +273,36 @@ export function PracticeAchievements({ language, rewards }: { language: Language
 export function PracticeOffer({
   language,
   rewards,
-  baseline,
-  retry,
+  problem,
+  upNext,
 }: {
   language: Language;
   rewards?: PracticeRewards;
-  baseline: number;
-  retry: boolean;
+  problem: PracticeOverview['problems'][number];
+  upNext?: boolean;
 }) {
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
-  const base = firstSolveXp(baseline);
-  const bonus = rewards?.bonusClaimed ? 0 : dailyBonus;
-  let milestone: string | undefined;
-  if (rewards) {
-    const { progress, xp, nextLevel, level } = rewards;
+  const base = firstSolveXp(problem.calibration?.baseline ?? problem.difficulty);
+  const preview = rewards?.today && projectFirstSolve(rewards, problem).receipt;
+  const milestones: string[] = [];
+  if (preview?.levelUp) milestones.push(tx(`升至 Lv. ${preview.levelUp}`, `reach Lv. ${preview.levelUp}`));
+  if (preview?.badges.length) {
     const labels = badgeText(language);
-    if (xp + base + bonus >= nextLevel) {
-      milestone = tx(`通过即可升至 Lv. ${level + 1}`, `Solve to reach Lv. ${level + 1}`);
-    } else {
-      let badge: PracticeBadge | undefined;
-      if (retry && !progress.comeback) badge = 'comeback';
-      else if (!progress.first) badge = 'first';
-      else if (baseline >= advancedFrom && !progress.advanced) badge = 'advanced';
-      if (badge) milestone = tx(`通过可解锁「${labels[badge].name}」`, `Solve to unlock “${labels[badge].name}”`);
-    }
+    const names = preview.badges.map(key => labels[key].name).join(tx('」「', ', '));
+    milestones.push(tx(`解锁「${names}」`, `unlock ${names}`));
   }
   return (
     <span class="practice-offer">
-      {tx('首次通过', 'First solve')} +{base} XP
-      {bonus > 0 && tx(` · 今日首道新题 +${bonus} XP`, ` · First new solve today +${bonus} XP`)}
-      {milestone && <strong>{milestone}</strong>}
+      {upNext && <span class="practice-next-title">{problem.title[language]}</span>}
+      {tx('首次通过', 'First solve')} <b>+{base} XP</b>
+      {!rewards?.bonusClaimed && tx(` · 今日首道新题 +${dailyBonus} XP`, ` · First new solve today +${dailyBonus} XP`)}
+      {preview?.goalBonus && tx(` · 今日达标 +${goalBonus} XP`, ` · Daily goal +${goalBonus} XP`)}
+      {milestones.length > 0 && (
+        <strong>
+          {tx('通过即可', 'Solve to ')}
+          {milestones.join(tx('并', ' and '))}
+        </strong>
+      )}
     </span>
   );
 }
@@ -178,45 +313,47 @@ export function SolveReward({
   receipt,
   fresh,
 }: Props & {
-  receipt: PracticeRewards['recent'][string];
+  receipt: PracticeReceipt;
   fresh: boolean;
 }) {
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const labels = badgeText(language);
-  const base = receipt.xp - (receipt.dailyBonus ? dailyBonus : 0);
+  const bonus = receipt.dailyBonus ? dailyBonus : receipt.goalBonus ? goalBonus : 0;
   return (
     <div class={fresh ? 'practice-receipt is-new' : 'practice-receipt'}>
       <div class="practice-gain">
         <strong class="lesson-success">
           <Icon name="circle-check" />
-          {tx('通过', 'Accepted')} +{receipt.xp} XP
+          {tx('通过', 'Accepted')} <span>+{receipt.xp} XP</span>
         </strong>
         {receipt.levelUp && (
-          <strong>
+          <strong class="practice-level-up">
+            <Icon name="arrow-up" />
             {tx('升至', 'Level up to')} Lv. {receipt.levelUp}
           </strong>
         )}
       </div>
-      {receipt.dailyBonus && (
+      {bonus > 0 && (
         <div>
-          {tx(
-            `首次通过 +${base} XP · 当日首道新题 +${dailyBonus} XP`,
-            `First solve +${base} XP · Daily bonus +${dailyBonus} XP`,
-          )}
+          {tx('首次通过', 'First solve')} +{receipt.xp - bonus} XP ·{' '}
+          {receipt.goalBonus ? tx('每日目标达成', 'Daily goal reached') : tx('当日首道新题', 'Daily bonus')} +{bonus} XP
         </div>
       )}
       {receipt.badges.length > 0 && (
         <div class="practice-badge-wins">
-          {tx('解锁徽章', 'Badges earned')}
+          <span>{tx('解锁徽章', 'Badges earned')}</span>
           {receipt.badges.map(key => (
             <strong key={key}>
-              <Icon name={labels[key].icon} />
-              {labels[key].name}
+              <Medal badge={key} icon={labels[key].icon} earned />
+              <span>{labels[key].name}</span>
             </strong>
           ))}
         </div>
       )}
-      <LevelProgress language={language} rewards={rewards} />
+      <div class="practice-progress">
+        <LevelProgress language={language} rewards={rewards} />
+        {fresh && rewards.today && <DailyGoal language={language} rewards={rewards} />}
+      </div>
     </div>
   );
 }
