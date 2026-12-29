@@ -1,10 +1,12 @@
 import type { PracticeOverview, PracticeTraining } from '../communityTypes';
 import { loginHref } from '../shared';
 import { Icon } from './ui/Icon';
+import { PracticeAchievements } from './CommunityRewards';
 
 type Props = {
   language: 'zh' | 'en';
   training: PracticeTraining;
+  rewards?: PracticeOverview['rewards'];
   showInsights: boolean;
   showPlan: boolean;
   trackId?: string;
@@ -13,7 +15,16 @@ type Props = {
 };
 export const trainingLink = (target: string) => `#practice-training-${target}`;
 
-export function CommunityTraining({ language, training, showInsights, showPlan, trackId, problems, attempts }: Props) {
+export function CommunityTraining({
+  language,
+  training,
+  rewards,
+  showInsights,
+  showPlan,
+  trackId,
+  problems,
+  attempts,
+}: Props) {
   const tx = (zh: string, en: string) => (language === 'zh' ? zh : en);
   const { stats, next, daily, date } = training;
   const indexed = new Map(problems.map(problem => [problem.id, problem]));
@@ -80,6 +91,7 @@ export function CommunityTraining({ language, training, showInsights, showPlan, 
           )}
         </div>
       </div>
+      <PracticeAchievements rewards={rewards} language={language} />
       <div class="training-picks">
         <section>
           <h3>
