@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   practiceCalibrationRules,
+  type PracticeRewards,
   type PracticeAttempt,
   type PracticeOverview,
   type PracticeRefresh,
@@ -17,6 +18,7 @@ import { PracticeDiscussion, PersonalLibrary } from './CommunityDiscussion';
 import { CommunityHome, CommunityInbox, usePracticeInbox } from './CommunityHome';
 import { CommunityTraining, trainingLink } from './CommunityTraining';
 import { CommunityInsights } from './CommunityInsights';
+import { PracticeAchievements, PracticeOffer, SolveReward } from './CommunityRewards';
 import { CommunityPlan } from './CommunityPlan';
 import { CommunityLists } from './CommunityLists';
 import { CommunityReview, type ReviewSession } from './CommunityReview';
@@ -398,6 +400,7 @@ export function CommunityPractice(props: Props) {
         series={series}
         attempts={attempts.filter(attempt => attempt.taskId === problem.id)}
         submitted={submitted}
+        rewards={problem.contribution ? undefined : data.rewards}
       />
     );
     return (
@@ -506,6 +509,7 @@ export function CommunityPractice(props: Props) {
         <CommunityTraining
           language={language}
           training={data.training}
+          rewards={data.rewards}
           showInsights={showInsights}
           showPlan={showPlan}
           problems={data.problems}
@@ -802,6 +806,7 @@ export function CommunityPractice(props: Props) {
           )
         )}
       </div>
+      {!shared && <PracticeAchievements rewards={data.rewards} language={language} />}
       <div class="lesson-filters" ref={filtersRef}>
         <label>
           <Icon name="search" />
@@ -907,7 +912,7 @@ export function CommunityPractice(props: Props) {
           )}
         </p>
       )}
-      <PracticeHistory attempts={attempts} call={call} language={language} />
+      <PracticeHistory attempts={attempts} call={call} language={language} rewards={data.rewards} />
     </>
   );
 }
@@ -922,6 +927,7 @@ function PracticeEditor({
   call,
   checker,
   submitted,
+  rewards,
   contestId,
   virtual,
 }: Props & {
@@ -932,10 +938,12 @@ function PracticeEditor({
   next?: Problem;
   attempts: PracticeAttempt[];
   submitted: (attempt: PracticeAttempt) => void;
+  rewards?: PracticeRewards;
 }) {
   const tx = translate(language);
   const signed = Boolean(session.account) || session.auth === 'none';
   const review = series?.review;
+  const [sentId, setSentId] = useState<string>();
   const key = virtual
     ? `theoremos.virtual.${contestId}.${problem.digest}.`
     : contestId?.startsWith('H')
@@ -960,6 +968,36 @@ function PracticeEditor({
   const editorLink = series?.link(problem.id) ?? (contestLink ? `${contestLink}-${problem.id}` : problemLink(problem));
   const nextLink = next ? (series?.link(next.id) ?? problemLink(next)) : series?.back;
   const waiting = sending || attempts.some(pending);
+  const receipt = !waiting && !error && latest?.status === 'accepted' ? rewards?.recent[latest.id] : undefined;
+  const fresh = !!receipt && latest?.id === sentId;
+  const feedback = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!fresh || !feedback.current) return;
+    const { top, bottom } = feedback.current.getBoundingClientRect();
+    if (top <= window.innerHeight + 12 && bottom > window.innerHeight)
+      feedback.current.scrollIntoView({ block: 'nearest' });
+  }, [fresh]);
+  const nextAction = problem.solved && !review?.active && (
+    <a
+      class={receipt && next ? 'button primary' : undefined}
+      href={
+        contestLink ??
+        nextLink ??
+        (problem.contribution && !problem.contribution.featured ? '#practice-shared' : '#practice')
+      }
+    >
+      {contestId
+        ? virtual
+          ? tx('返回虚拟赛', 'Virtual contest overview')
+          : contestId.startsWith('H')
+            ? tx('返回自办赛', 'Contest overview')
+            : tx('返回周赛', 'Contest overview')
+        : next
+          ? `${tx('下一题', 'Next')} · ${next.id}`
+          : (series?.label ?? tx('返回题库', 'All problems'))}
+      <Icon name="arrow-right" />
+    </a>
+  );
   useLayoutEffect(() => {
     try {
       if (proof) sessionStorage.setItem(draft, proof);
@@ -984,6 +1022,7 @@ function PracticeEditor({
           proof,
         },
       );
+      setSentId(result.submission.id);
       submitted(result.submission);
     } catch (failure) {
       setError(message(failure));
@@ -1034,30 +1073,13 @@ function PracticeEditor({
               {tx('作者自测，不计入通过人数或榜单。', 'Author tests do not count toward solves or rankings.')}
             </p>
           )}
-          {problem.solved && !review?.active && (
+          {nextAction && !receipt && (
             <div class="lesson-bar">
               <strong class="lesson-success">
                 <Icon name="circle-check" />
                 {tx('已通过', 'Solved')}
               </strong>
-              <a
-                href={
-                  contestLink ??
-                  nextLink ??
-                  (problem.contribution && !problem.contribution.featured ? '#practice-shared' : '#practice')
-                }
-              >
-                {contestId
-                  ? virtual
-                    ? tx('返回虚拟赛', 'Virtual contest overview')
-                    : contestId.startsWith('H')
-                      ? tx('返回自办赛', 'Contest overview')
-                      : tx('返回周赛', 'Contest overview')
-                  : next
-                    ? `${tx('下一题', 'Next')} · ${next.id}`
-                    : (series?.label ?? tx('返回题库', 'All problems'))}
-                <Icon name="arrow-right" />
-              </a>
+              {nextAction}
             </div>
           )}
         </section>
@@ -1090,8 +1112,20 @@ function PracticeEditor({
             </p>
           )}
           <div class="lesson-submit">
+            {!problem.solved && !problem.contribution && !contestId && (rewards || !signed) && (
+              <PracticeOffer
+                language={language}
+                rewards={rewards}
+                baseline={problem.calibration?.baseline ?? problem.difficulty}
+                retry={latest?.status === 'rejected' && !latest.interrupted}
+              />
+            )}
             {signed ? (
-              <button class="button primary" disabled={!checker || waiting || !proof.trim()} onClick={submit}>
+              <button
+                class={receipt && next ? 'button' : 'button primary'}
+                disabled={!checker || waiting || !proof.trim()}
+                onClick={submit}
+              >
                 <Icon name="shield-check" />
                 {waiting
                   ? tx('等待校验…', 'Checking…')
@@ -1107,17 +1141,22 @@ function PracticeEditor({
               </a>
             )}
           </div>
-          <div role="status" class="lesson-feedback">
+          <div role="status" class="lesson-feedback" ref={feedback}>
             {error ? (
               <p role="alert">{error}</p>
             ) : waiting ? (
               tx('正在等待 Lean 校验…', 'Waiting for Lean…')
+            ) : receipt && rewards ? (
+              <SolveReward language={language} rewards={rewards} receipt={receipt} fresh={fresh} />
             ) : (
               latest && (
                 <>
                   <strong class={latest.status === 'accepted' ? 'lesson-success' : ''}>
                     {attemptLabel(latest, language)}
                   </strong>
+                  {latest.status === 'accepted' && rewards && problem.solved && (
+                    <span> · {tx('这道题的首过经验已领取', 'First-solve XP already earned')}</span>
+                  )}
                   {latest.reason && (
                     <pre>
                       {latest.line && `${tx('第 ', 'Line ')}${latest.line}${tx(' 行：', ': ')}`}
@@ -1128,9 +1167,10 @@ function PracticeEditor({
               )
             )}
           </div>
+          {receipt && nextAction && <div class="practice-continue">{nextAction}</div>}
         </section>
       </div>
-      <PracticeHistory attempts={attempts} language={language} call={call} />
+      <PracticeHistory attempts={attempts} language={language} call={call} rewards={rewards} />
     </>
   );
 }
@@ -1146,7 +1186,8 @@ function PracticeHistory({
   attempts,
   language,
   call,
-}: Pick<Props, 'language' | 'call'> & { attempts: PracticeAttempt[] }) {
+  rewards,
+}: Pick<Props, 'language' | 'call'> & { attempts: PracticeAttempt[]; rewards?: PracticeRewards }) {
   const tx = translate(language);
   const [sources, setSources] = useState<Record<string, string>>({});
   if (!attempts.length) return null;
@@ -1172,6 +1213,7 @@ function PracticeHistory({
           <summary>
             <span>{item.taskId}</span>{' '}
             <strong class={item.status === 'accepted' ? 'lesson-success' : ''}>{attemptLabel(item, language)}</strong>{' '}
+            {rewards?.recent[item.id] && <span class="lesson-success">+{rewards.recent[item.id]!.xp} XP</span>}{' '}
             <time dateTime={item.submittedAt}>{new Date(item.submittedAt).toLocaleString(language)}</time>
           </summary>
           {item.reason && <pre>{localizeMessage(item.reason)}</pre>}
