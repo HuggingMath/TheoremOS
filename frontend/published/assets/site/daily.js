@@ -1,4 +1,4 @@
-import { dailyQuestions } from './daily-questions.js';
+import { dailyQuestions } from './daily-questions.js?v=lean1';
 
 const section = document.getElementById('daily');
 const shortcut = document.querySelector('.daily-link');
@@ -12,7 +12,8 @@ const hintButton = section.querySelector('[aria-controls="daily-hint"]');
 const hint = section.querySelector('#daily-hint');
 const options = section.querySelector('.daily-options');
 const feedback = section.querySelector('.daily-feedback');
-const practice = section.querySelector('.text-link');
+const code = section.querySelector('#daily-code');
+const copyButton = section.querySelector('.daily-copy');
 
 const english = document.documentElement.lang.startsWith('en');
 const t = (zh, en) => english ? en : zh;
@@ -20,7 +21,7 @@ const questions = dailyQuestions(english);
 const dayLength = 86400000;
 const beijingOffset = 8 * 3600000;
 const firstDay = Date.UTC(2026, 11, 31) / dayLength;
-const storageKey = 'theoremos.daily.solved.v1';
+const storageKey = 'theoremos.daily.lean.v1';
 const dateFormat = new Intl.DateTimeFormat(document.documentElement.lang, {
   month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
 });
@@ -35,6 +36,8 @@ let today = currentDay();
 let selected = today;
 let persistent = true;
 let solved = new Set();
+// Partial proofs last only as long as the page. Persist solved dates only.
+const started = new Set();
 let timer;
 
 function saveProgress() {
@@ -93,38 +96,82 @@ function showHint(open) {
   hintButton.textContent = open ? t('收起提示', 'Hide hint') : t('查看提示', 'Show hint');
 }
 
-function showSolution(question) {
-  for (const button of options.children) {
-    button.disabled = true;
-    button.classList.remove('is-wrong');
-  }
-  options.children[question.answer].classList.add('is-correct');
-  hintButton.hidden = true;
-  hint.hidden = true;
-  const label = document.createElement('strong');
-  label.textContent = t('答对了！', 'Correct! ');
-  feedback.replaceChildren(label, question.proof);
-  practice.hidden = false;
+function renderProof(question, completed) {
+  code.replaceChildren();
+  const source = 'import Mathlib\n\n' + question.code;
+  const tokens = source.split(/(⟦[12]⟧|\b(?:import|open|example|by|have|obtain|exact|refine|intro|fun|calc|induction|with|rw)\b)/);
+  tokens.forEach((token, index) => {
+    if (index % 2 === 0) {
+      code.append(token);
+    } else if (token.startsWith('⟦')) {
+      const gap = Number(token[1]) - 1;
+      const step = question.steps[gap];
+      const mark = document.createElement('mark');
+      mark.textContent = gap < completed ? step.choices[step.answer] : token;
+      mark.classList.toggle('is-filled', gap < completed);
+      if (gap === completed) mark.setAttribute('aria-current', 'step');
+      code.append(mark);
+    } else {
+      const keyword = document.createElement('span');
+      keyword.textContent = token;
+      code.append(keyword);
+    }
+  });
 }
 
-function answer(question, index) {
+function answer(question, stepIndex, index) {
   if (currentDay() !== today) {
     sync();
     return;
   }
-  if (index !== question.answer) {
+  if (index !== question.steps[stepIndex].answer) {
     const button = options.children[index];
     button.classList.add('is-wrong');
     button.disabled = true;
-    feedback.textContent = t('再想一想，可以重选。', 'Try another answer.');
     showHint(true);
+    feedback.textContent = t('这段代码不适用，再试一次。', 'This code does not fit. Try again.');
     return;
   }
-  readProgress();
-  solved.add(selected);
-  saveProgress();
-  updateCalendar();
-  showSolution(question);
+  if (stepIndex === 0) {
+    started.add(selected);
+  } else {
+    started.delete(selected);
+    readProgress();
+    solved.add(selected);
+    saveProgress();
+    updateCalendar();
+  }
+  renderStep(question);
+  (options.firstElementChild || copyButton).focus({ preventScroll: true });
+}
+
+function renderStep(question) {
+  const complete = solved.has(selected);
+  const stepIndex = started.has(selected) ? 1 : 0;
+  renderProof(question, complete ? question.steps.length : stepIndex);
+  options.replaceChildren();
+  options.hidden = complete;
+  hintButton.hidden = complete;
+  showHint(false);
+  copyButton.hidden = !complete;
+  copyButton.textContent = t('复制完整证明', 'Copy full proof');
+  feedback.replaceChildren();
+  if (complete) {
+    prompt.textContent = t('证明完成 · 已用 Lean 4.37.1 验证', 'Proof complete · Verified with Lean 4.37.1');
+    feedback.textContent = question.proof;
+    return;
+  }
+
+  const step = question.steps[stepIndex];
+  prompt.textContent = t(`填入第 ${stepIndex + 1} 空（共 2 空）`, `Fill gap ${stepIndex + 1} of 2`);
+  hint.textContent = step.hint;
+  step.choices.forEach((choice, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = choice;
+    button.addEventListener('click', () => answer(question, stepIndex, index));
+    options.append(button);
+  });
 }
 
 function selectDay(day) {
@@ -135,24 +182,21 @@ function selectDay(day) {
   date.dateTime = stamp.toISOString().slice(0, 10);
   date.textContent = dateFormat.format(stamp);
   title.textContent = question.title;
-  prompt.textContent = question.prompt;
-  hint.textContent = question.hint;
-  hintButton.hidden = false;
-  showHint(false);
-  feedback.replaceChildren();
-  practice.hidden = true;
-  options.replaceChildren();
-  options.classList.toggle('long-choices', question.choices.some(choice => choice.length > 9));
-  question.choices.forEach((choice, i) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = choice;
-    button.addEventListener('click', () => answer(question, i));
-    options.append(button);
-  });
-  if (solved.has(day)) showSolution(question);
+  renderStep(question);
   updateCalendar();
 }
+
+copyButton.addEventListener('click', async () => {
+  const day = selected;
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    if (day === selected) copyButton.textContent = t('已复制', 'Copied');
+  } catch {
+    if (day !== selected) return;
+    window.getSelection().selectAllChildren(code);
+    copyButton.textContent = t('代码已选中，请手动复制', 'Code selected. Copy manually.');
+  }
+});
 
 function sync() {
   const nextDay = currentDay();
@@ -161,11 +205,14 @@ function sync() {
   if (changed) {
     if (selected === today || selected < nextDay - 6 || selected > nextDay) selected = nextDay;
     today = nextDay;
+    for (const day of started) {
+      if (day < today - 6 || day > today) started.delete(day);
+    }
     solved = new Set([...solved].filter(day => day >= today - 6 && day <= today));
   }
   readProgress();
   if (changed || !days.childElementCount) buildCalendar();
-  if (changed || !options.childElementCount || wasSolved !== solved.has(selected)) selectDay(selected);
+  if (changed || !code.childElementCount || wasSolved !== solved.has(selected)) selectDay(selected);
   else updateCalendar();
   clearTimeout(timer);
   timer = setTimeout(sync, (today + 1) * dayLength - beijingOffset - Date.now() + 20);

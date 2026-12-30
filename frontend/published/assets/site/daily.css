@@ -19,7 +19,8 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(340px, 38%) minmax(0, 1fr);
+  --gutter: clamp(22px, 3vw, 40px);
+  grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr);
   border: var(--rule);
   border-radius: 14px;
   background: #fffefa;
@@ -27,6 +28,7 @@
   text-align: left;
   font: 400 16px/1.7 var(--sans);
 }
+.daily + .hero-parallax-media { margin-top: 32px; }
 .daily button {
   padding: 0;
   border: 0;
@@ -39,13 +41,19 @@
 .daily button:disabled { cursor: default; }
 .daily button:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
 .daily button:active:not(:disabled) { scale: .98; }
-.daily-calendar {
-  padding: 34px clamp(24px, 3vw, 40px);
-  border-right: var(--rule);
-  border-radius: 14px 0 0 14px;
+.daily-heading, .daily-calendar {
+  padding-block: 22px;
+  border-bottom: var(--rule);
   background: #f3f0e7;
   color: var(--muted);
   font-size: 14px;
+}
+.daily-heading { padding-inline: var(--gutter); border-radius: 14px 0 0; }
+.daily-calendar {
+  display: grid;
+  align-content: center;
+  padding-right: var(--gutter);
+  border-radius: 0 14px 0 0;
 }
 .daily #daily-title {
   margin: 0 0 8px;
@@ -57,7 +65,7 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
-  margin-block: 24px 16px;
+  margin-bottom: 8px;
 }
 .daily-days button {
   position: relative;
@@ -82,61 +90,86 @@
   border-bottom: 2px solid currentColor;
   transform: rotate(-45deg);
 }
-.daily-progress { font-size: 13px; }
-.daily-problem { min-width: 0; padding: 22px clamp(28px, 4vw, 56px) 32px; container-type: inline-size; }
-.daily-tools {
+.daily-progress { font-size: 13px; text-align: center; }
+.daily-problem, .daily-answer { min-width: 0; padding-block: 20px 32px; }
+.daily-problem { padding-inline: var(--gutter); }
+.daily-answer { padding-right: var(--gutter); }
+.daily-caption, .daily-tools {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  gap: 8px;
-  color: var(--rust);
-  font-size: 14px;
+  margin-bottom: 10px;
+  gap: 4px 12px;
 }
-.daily-tools button { min-height: 44px; color: var(--muted); }
+.daily-caption { flex-wrap: wrap; }
+.daily #daily-question { font: 600 clamp(22px, 2vw, 27px)/1.4 var(--serif); }
+.daily time { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.daily-problem pre {
+  margin: 0;
+  padding: 20px 22px;
+  background: var(--tool);
+  color: var(--tool-ink);
+  border-radius: 9px;
+  font: 14px/1.7 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
+}
+#daily-code span { color: var(--syntax-keyword); }
+#daily-code mark {
+  padding-inline: .25em;
+  border-radius: 4px;
+  color: var(--tool-ink);
+  background: #514c43;
+  white-space: nowrap;
+}
+#daily-code [aria-current] { color: var(--tool); background: var(--syntax-type); font-weight: 600; }
+#daily-code .is-filled { padding: 0; color: var(--tool-green); background: transparent; white-space: inherit; }
+.daily-tools { color: var(--rust); font-weight: 500; }
+.daily-tools button { color: var(--muted); font: 400 14px/1.5 var(--sans); min-height: 44px; white-space: nowrap; }
 .daily-tools button::before { content: '+ '; }
 .daily-tools button[aria-expanded="true"]::before { content: '− '; }
-.daily #daily-question {
-  margin: 4px 0 10px;
-  font: 600 clamp(23px, 2vw, 28px)/1.4 var(--serif);
-  text-wrap: balance;
-}
-#daily-prompt, .daily-feedback, #daily-hint { text-wrap: pretty; overflow-wrap: anywhere; }
+.daily-feedback, #daily-hint { text-wrap: pretty; overflow-wrap: anywhere; }
 #daily-hint {
-  margin-top: 14px;
+  margin-bottom: 14px;
   padding-left: 12px;
   border-left: 2px solid var(--rust);
   color: var(--muted);
   font-size: 15px;
 }
-.daily-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.daily-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .daily-options button {
-  min-height: 48px;
-  padding: 10px 8px;
+  min-height: 52px;
+  padding: 12px 16px;
   border: var(--rule);
   border-radius: 8px;
   background: #fffefa;
-  font-weight: 500;
-  line-height: 1.45;
+  font: 14px/1.5 var(--mono);
+  font-variant-ligatures: none;
+  text-align: left;
   overflow-wrap: anywhere;
 }
-.daily-options button:disabled { color: var(--muted); }
-.daily-options .is-wrong:disabled { color: var(--rust); background: #fbefe9; text-decoration: line-through; }
-.daily-options .is-correct:disabled { background: #e9efdf; color: #364d20; border-color: #697d51; }
-.daily-options .is-correct::before { content: '✓ '; }
-.daily-feedback:not(:empty) { margin-top: 16px; font-size: 15px; }
-.daily-feedback strong { color: #425b2e; }
-.daily-problem .text-link { margin-top: 8px; font-size: 14px; color: var(--rust); }
+.daily-options .is-wrong { color: var(--rust); background: #fbefe9; text-decoration: line-through; }
+.daily-feedback:not(:empty) { font-size: 15px; }
+.daily-options:not([hidden]) + .daily-feedback:not(:empty) { margin-top: 12px; color: var(--rust); }
+.daily .daily-copy {
+  margin-top: 16px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+}
 @media (hover: hover) {
+  .daily-copy:hover { background: var(--rust); }
   .daily-days button[aria-pressed="false"]:hover { background: #e7e2d6; }
   .daily-tools button:hover { color: var(--rust); }
   .daily-options button:enabled:hover { color: var(--rust); border-color: var(--rust); background: #fbf5ee; }
 }
 @media (max-width: 1320px) {
   .daily-link span { display: none; }
-}
-@container (max-width: 460px) {
-  .daily-options.long-choices { grid-template-columns: 1fr; }
 }
 @media (min-width: 901px) and (max-width: 1250px) {
   .site-header :is(.header-inner, .desktop-nav, .header-actions) { gap: 14px; }
@@ -152,22 +185,24 @@
   .site-header .header-actions { gap: 6px; }
 }
 @media (max-width: 840px) {
-  .daily { grid-template-columns: minmax(0, 1fr); width: min(100%, 540px); margin-inline: auto; }
-  .daily-calendar { padding: 22px 24px 16px; border: 0; border-bottom: var(--rule); border-radius: 14px 14px 0 0; }
-  .daily-days { margin-block: 14px 10px; }
-  .daily-problem { padding: 12px 24px 24px; }
+  .daily { grid-template-columns: minmax(0, 1fr); width: min(100%, 600px); margin-inline: auto; }
+  .daily-heading { padding-block: 20px 14px; border: 0; border-radius: 14px 14px 0 0; }
+  .daily-calendar { padding: 0 var(--gutter) 12px; border-radius: 0; }
+  .daily-problem { padding-block: 14px 0; }
+  .daily-answer { padding: 8px var(--gutter) 24px; }
+  .daily-tools { margin-bottom: 4px; }
 }
 @media (max-width: 600px) {
   .daily-link { font-size: 14px; }
-  .daily-calendar { padding: 18px 16px 12px; }
+  .daily { --gutter: 15px; }
+  .daily + .hero-parallax-media { margin-top: 12px; }
   .daily #daily-title { font-size: 24px; margin-bottom: 4px; }
   .daily-days { gap: 2px; }
   .daily-days button { padding-block: 6px 14px; font-size: 16px; }
   .daily-days span { font-size: 11px; margin-bottom: 3px; }
-  .daily-problem { padding: 8px 16px 20px; font-size: 15px; }
-  .daily #daily-question { font-size: 22px; }
-  .daily-options { margin-top: 16px; gap: 8px; }
-  .daily-options button { padding: 8px 4px; }
+  .daily-problem pre { padding: 14px 12px; font-size: 12.5px; line-height: 1.6; }
+  .daily-answer { font-size: 15px; }
+  .daily-options button { min-height: 46px; padding: 10px 12px; font-size: 13px; }
 }
 @media (max-width: 380px) {
   .site-header .brand { gap: 5px; font-size: 19px; }
