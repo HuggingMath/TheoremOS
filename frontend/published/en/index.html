@@ -26,8 +26,8 @@
   <link rel="stylesheet" href="../assets/site/hero-parallax.css">
   <link rel="stylesheet" href="../assets/site/cantor.css">
   <script src="../assets/site/cantor.js" defer></script>
-  <link rel="stylesheet" href="../assets/site/daily.css">
-  <script type="module" src="../assets/site/daily.js"></script>
+  <link rel="stylesheet" href="../assets/site/daily.css?v=lean1">
+  <script type="module" src="../assets/site/daily.js?v=lean1"></script>
 </head>
 <body class="landing-page">
   <header class="site-header nav">
@@ -85,23 +85,31 @@
           </div>
         </section>
         <section id="daily" class="daily" aria-labelledby="daily-title" tabindex="-1" hidden>
+          <div class="daily-heading">
+            <h2 id="daily-title">Daily Lean challenge</h2>
+            <p>Fill in two missing pieces of a Lean proof using Mathlib.</p>
+            <p>Pick a date to catch up. New proof at midnight in Beijing (UTC+8).</p>
+          </div>
           <div class="daily-calendar">
-            <h2 id="daily-title">Daily challenge</h2>
-            <p>Pick a date to catch up. New puzzle at midnight in Beijing (UTC+8).</p>
             <div class="daily-days" role="group" aria-label="Choose a challenge from the past seven days"></div>
             <p class="daily-progress"></p>
           </div>
           <div class="daily-problem">
-            <div class="daily-tools">
+            <div class="daily-caption">
+              <h3 id="daily-question" aria-live="polite"></h3>
               <time></time>
+            </div>
+            <pre><code id="daily-code"></code></pre>
+          </div>
+          <div class="daily-answer">
+            <div class="daily-tools">
+              <p id="daily-prompt" aria-live="polite"></p>
               <button type="button" aria-controls="daily-hint" aria-expanded="false">Show hint</button>
             </div>
-            <h3 id="daily-question" aria-live="polite"></h3>
-            <p id="daily-prompt"></p>
             <p id="daily-hint" hidden></p>
-            <div class="daily-options" role="group" aria-labelledby="daily-question" aria-describedby="daily-prompt"></div>
+            <div class="daily-options" role="group" aria-labelledby="daily-question daily-prompt"></div>
             <div class="daily-feedback" role="status" aria-atomic="true"></div>
-            <a class="text-link" href="https://app.huggingmath.com/set-steps.html?lang=en" hidden>Practise a set proof in Lean<i data-lucide="arrow-up-right"></i></a>
+            <button type="button" class="daily-copy" hidden>Copy full proof</button>
           </div>
         </section>
       </div>
