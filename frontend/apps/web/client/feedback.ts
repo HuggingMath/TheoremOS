@@ -2,7 +2,7 @@ import { locale } from '../i18n';
 
 /** The public product site: home page, early-access request, privacy page and feedback form. */
 export const siteUrl = 'https://theoremos.huggingmath.com/';
-const sitePage = (page: string) => new URL(locale === 'en' ? `en/${page}` : page, siteUrl).href;
+export const sitePage = (page: string) => new URL(locale === 'en' ? `en/${page}` : page, siteUrl).href;
 
 /** Points static links marked `data-site="page#anchor"` at the site page in the interface language. */
 export function localizeSiteLinks(root: ParentNode = document) {
