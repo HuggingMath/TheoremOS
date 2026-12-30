@@ -2355,6 +2355,98 @@ body[data-chat-empty='true'] .chat-settings-fields {
   gap: 8px 10px;
   margin: 14px auto 0;
 }
+.workbench-announcements {
+  max-width: 560px;
+  margin: 18px auto 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--gray-700);
+  scroll-margin-block: 16px;
+}
+.workbench-announcements :is(a, button),
+.announcement-headline > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.announcement-headline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-wrap: balance;
+}
+.workbench-announcements svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.workbench-announcements button {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+}
+.announcement-headline > span,
+#more-announcements :is(a, button) {
+  color: var(--blue-700);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.announcement-headline > button {
+  color: var(--muted);
+  font-size: 12px;
+}
+.announcement-headline > :is(a, button),
+#more-announcements > div > :is(a, button) {
+  min-height: 36px;
+}
+.workbench-announcements :is(a, button):hover,
+#more-announcements p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#more-announcements {
+  margin-top: 4px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+#more-announcements > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 16px;
+  padding-block: 14px;
+}
+#more-announcements > div + div {
+  border-top: 1px solid var(--line);
+}
+#more-announcements strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+#more-announcements p {
+  margin: 3px 0 0;
+}
+@container (max-width: 520px) {
+  .announcement-headline {
+    gap: 8px;
+    font-size: 12px;
+  }
+  .announcement-headline > :is(a, button),
+  #more-announcements > div > :is(a, button) {
+    min-height: 44px;
+  }
+  #more-announcements > div {
+    flex-direction: column;
+    align-items: start;
+    padding-block: 12px 2px;
+  }
+}
 .chat-examples {
   margin: 0;
   text-align: center;

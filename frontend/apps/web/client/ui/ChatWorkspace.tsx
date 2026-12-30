@@ -45,6 +45,7 @@ import { AttemptReview } from '../attemptReview';
 import { ThinkingProcess } from './ThinkingProcess';
 import { BackgroundReview } from '../backgroundReview';
 import { FirstResearchStart } from './FirstResearchStart';
+import { WorkbenchAnnouncements } from './WorkbenchAnnouncements';
 import type { ChatAnswer } from '../chatAnswer';
 import { chatMathematicsSummary, type ChatMathematics } from '../chatMathematics';
 import {
@@ -2323,6 +2324,12 @@ function ChatComposer(props: ChatComposerProps) {
             </details>
           )}
         </div>
+      )}
+      {props.newProblem && props.home && !props.editedProblem && (
+        <WorkbenchAnnouncements
+          onFirstExample={props.input.trim() || props.submitting ? undefined : props.home.onFirstExample}
+          onConfigure={props.submitting ? undefined : props.home.onConfigure}
+        />
       )}
       {props.problemDrafts && (props.problemDrafts.account || props.problemDrafts.target) && (
         <div key={props.problemDrafts.owner}>
