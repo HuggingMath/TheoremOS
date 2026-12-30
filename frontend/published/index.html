@@ -8,7 +8,7 @@
   <meta name="description" content="TheoremOS 数学研究与 Lean 证明工作台：输入自然语言、TeX 或单文件 Lean 草稿，核对陈述、探索证明，查看源码与独立验收记录。目前为白名单内测，平台免费，需自备模型 API Key。">
   <meta name="theme-color" content="#faf9f5">
   <meta property="og:title" content="TheoremOS | 从原题到 Lean 证明">
-  <meta property="og:description" content="TheoremOS 数学研究与 Lean 证明工作台：输入自然语言、TeX 或单文件 Lean 草稿，核对陈述、探索证明，查看源码与独立验收记录。目前为白名单内测，平台免费，需自备模型 API Key。">
+  <meta property="og:description" content="只差一个点，为什么总是对不上？免登录试试康托尔对角线挑战，再跟着 TheoremOS 用 Lean 证明康托尔定理。">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:image" content="https://theoremos.huggingmath.com/assets/social-preview.png?v=cantor">
@@ -24,6 +24,8 @@
   <link rel="stylesheet" href="assets/site/smooth-scroll.css">
   <link rel="stylesheet" href="assets/site/scroll-effects.css">
   <link rel="stylesheet" href="assets/site/hero-parallax.css">
+  <link rel="stylesheet" href="assets/site/cantor.css">
+  <script src="assets/site/cantor.js" defer></script>
 </head>
 <body class="landing-page landing-refined landing-product-first">
   <header class="site-header nav">
@@ -38,7 +40,7 @@
   <main id="main" tabindex="-1">
     <section class="hero landing-section" id="workbench-preview" tabindex="-1" aria-labelledby="hero-title" data-enter>
       <div class="hero-parallax-background" aria-hidden="true"></div>
-      <div class="wrap hero-product-layout">
+      <div class="wrap hero-product-layout cantor-layout">
         <div class="hero-parallax-title">
         <div class="hero-text"><div class="hero-copy">
           <p class="hero-category">数学研究与 Lean 证明工作台 · 无需安装 Lean</p>
@@ -46,7 +48,11 @@
           <div class="hero-details">
             <p class="hero-description">写下数学题，让 TheoremOS 尝试用 Lean 证明。已有 Lean 代码？在<a href="https://app.huggingmath.com/?mode=proof&amp;lang=zh">「读证明」</a>里导入代码，逐步对照讲解。</p>
             <div class="hero-actions"><a class="button button-dark" href="#start" data-umami-event="request-access-hero">申请内测<i data-lucide="arrow-up-right"></i></a><a class="button button-outline" href="https://app.huggingmath.com/" data-umami-event="open-workbench-hero">已有资格？打开工作台</a></div>
-            <div class="hero-meta"><p class="hero-practice"><a class="text-link" href="https://app.huggingmath.com/guide.html?lang=zh">查看使用说明<i data-lucide="arrow-up-right"></i></a></p><p class="hero-practice"><a class="text-link" data-research-practice href="https://app.huggingmath.com/practice.html?lang=zh">练习证明康托尔定理<i data-lucide="arrow-up-right"></i></a></p><p class="hero-terms">白名单内测期间平台免费，自备模型 API Key。</p></div>
+            <div class="hero-meta">
+              <p class="hero-practice"><a class="text-link" href="#cantor" data-umami-event="cantor-hero">免登录体验对角线挑战<i data-lucide="arrow-down-right"></i></a></p>
+              <p class="hero-practice"><a class="text-link" href="https://app.huggingmath.com/guide.html?lang=zh">查看使用说明<i data-lucide="arrow-up-right"></i></a></p>
+              <p class="hero-terms">白名单内测期间平台免费，自备模型 API Key。</p>
+            </div>
           </div>
           <p class="qq-group" id="qq-group">
             <span><a href="https://qm.qq.com/cgi-bin/qm/qr?k=GTOQHNSqq4254NCkaaZuY7GpJoaVn1Gs&amp;jump_from=webapi&amp;authKey=LOZ0r0JbganedMnzUN354sBwlOziAcbTpMw454rfxHu7Voj6/xuGd41w7v352O6W" target="_blank" rel="noreferrer">加入中文 QQ 群</a> <strong>1138210859</strong></span>
@@ -57,6 +63,26 @@
           </p>
         </div></div>
         </div>
+        <section class="cantor" id="cantor" aria-labelledby="cantor-title" tabindex="-1">
+          <div class="cantor-top">
+            <p>康托尔对角线挑战</p>
+            <button type="button" data-shuffle hidden>换一张表 <span aria-hidden="true">↻</span></button>
+          </div>
+          <h2 id="cantor-title">你能复制最后一行吗？</h2>
+          <p id="cantor-task">点击圆点，试着排出和 D 一样的图案。</p>
+          <table aria-labelledby="cantor-title" aria-describedby="cantor-task cantor-keys" hidden></table>
+          <p class="cantor-keys" id="cantor-keys">方向键移动，空格键切换圆点。</p>
+          <p class="cantor-hint" role="status"></p>
+          <div class="cantor-footer">
+            <details>
+              <summary>如果有无穷多行呢？</summary>
+              <p>每一行代表一个集合，实心点表示它包含这一列的数。把对角线上的点逐个反转，就得到了集合 D。</p>
+              <p class="cantor-formula"><i>D</i> = { <i>i</i> ∣ <i>i</i> ∉ <i>A</i><sub>i</sub> }</p>
+              <p>第 i 行和 D 在第 i 列一定不同。即使把行和列都延伸到无穷，表里依然找不到 D。所以，按自然数编号的清单列不完自然数集的所有子集。</p>
+            </details>
+            <a class="text-link" data-research-practice data-umami-event="cantor-practice" href="https://app.huggingmath.com/practice.html?lang=zh">用 Lean 证明康托尔定理<i data-lucide="arrow-up-right"></i></a>
+          </div>
+        </section>
         <div class="hero-parallax-media">
         <div class="proof-stage hero-proof" id="hero-proof" data-hero-proof data-proof-current="4" data-proof-playing="false" role="group" aria-labelledby="hero-proof-title">
           <div class="proof-window">

@@ -1,0 +1,186 @@
+/* The interactive example shares the introduction with the workbench links. */
+.hero .cantor-layout {
+  display: grid;
+  align-items: start;
+  gap: 40px;
+}
+
+.cantor-layout .hero-parallax-media { grid-column: 1 / -1; }
+.cantor-layout .cantor { position: relative; z-index: 1; }
+
+@media (min-width: 1000px) {
+  .hero .cantor-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: 1160px;
+    column-gap: clamp(40px, 5vw, 80px);
+  }
+  .cantor-layout .hero-copy { text-align: left; }
+  .cantor-layout .hero-parallax-title { padding-top: 24px; }
+  .cantor-layout .hero-category, .cantor-layout .hero-copy > .qq-group { justify-self: start; }
+  .cantor-layout .hero-details { align-items: flex-start; }
+  .cantor-layout .hero-meta, .cantor-layout .hero-actions { justify-content: flex-start; }
+  .cantor-layout .hero-meta { row-gap: 0; }
+  .cantor-layout .hero-description { max-width: 26em; text-wrap: pretty; }
+  .cantor-layout .hero-copy .hero-terms { margin-top: 6px; }
+  html:lang(en) .cantor-layout #hero-title { font-size: clamp(48px, 4.8vw, 68px); }
+}
+
+.cantor {
+  --rust: #a94425;
+  --paper: #fffefa;
+  --rule: 1px solid var(--line, #d9d5cb);
+  width: min(100%, 540px);
+  min-width: 0;
+  margin-inline: auto;
+  padding: 18px clamp(24px, 2.8vw, 44px) 16px;
+  background: var(--paper);
+  border: var(--rule);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px -20px rgb(80 48 15 / 20%);
+  text-align: left;
+  font: 400 15px/1.6 var(--sans);
+}
+
+.cantor-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--rust);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cantor button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cantor-top button {
+  min-height: 44px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.cantor-top span { font: 19px/1 var(--sans); vertical-align: -1px; }
+.cantor #cantor-title {
+  margin: 6px 0 8px;
+  font: 600 clamp(26px, 2.4vw, 34px)/1.3 var(--serif);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+#cantor-task { color: var(--muted); text-wrap: pretty; }
+.cantor table {
+  table-layout: fixed;
+  border-spacing: 0;
+  border-collapse: collapse;
+  width: min(100%, 360px);
+  margin: 14px auto 8px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cantor th, .cantor td { padding: 0; text-align: center; font-weight: 400; }
+.cantor thead th { height: 30px; }
+.cantor [scope="row"] { font: italic 17px Georgia, serif; }
+.cantor .is-current th, .cantor tfoot th { color: var(--rust); font-weight: bold; }
+.cantor tr.is-current { background: #faf1e8; }
+.cantor tr.is-current th { border-radius: 8px 0 0 8px; }
+.cantor tr.is-current td:last-child { border-radius: 0 8px 8px 0; }
+.cantor td button, .cantor tfoot td {
+  height: 44px;
+  color: #33332f;
+}
+.cantor td button { display: grid; place-items: center; width: 100%; }
+.cantor td .on-diagonal {
+  color: var(--rust);
+  background: linear-gradient(to top right, transparent calc(50% - 1px), #e6b6a1 50%, transparent calc(50% + 1px));
+}
+
+.cantor td button::before, .cantor tfoot td::before {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  margin: auto;
+  border: 1.5px solid #a6a49b;
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.cantor td .on-diagonal::before, .cantor tfoot td::before { border: 2px solid currentColor; }
+.cantor [aria-pressed="true"]::before, .cantor td.is-solid::before {
+  background: currentColor;
+  border-color: currentColor;
+}
+
+.cantor .is-current .on-diagonal::before, .cantor tfoot .is-current::before {
+  outline: 1.5px solid var(--rust);
+  outline-offset: 4px;
+}
+.cantor tfoot { border-top: var(--rule); }
+.cantor tfoot td { height: 54px; font-size: 0; color: var(--rust); }
+.cantor .cantor-hint { color: var(--rust); text-align: center; font-size: 14px; text-wrap: balance; }
+.cantor-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: var(--rule);
+}
+.cantor-footer details { grid-area: 1 / 1 / 2 / -1; }
+.cantor-footer summary, .cantor-footer .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.cantor-footer summary { list-style: none; }
+.cantor-footer summary::-webkit-details-marker { display: none; }
+.cantor-footer summary::before { content: '+'; font-size: 20px; font-weight: 300; }
+.cantor-footer [open] summary::before { content: '−'; }
+.cantor-footer .text-link { grid-area: 1 / 2; color: var(--rust); }
+.cantor-footer p { margin: 8px 0; text-wrap: pretty; }
+.cantor-footer .cantor-formula { font: 21px/1.6 Georgia, serif; text-align: center; }
+.cantor button:focus-visible, .cantor summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.cantor table:not(:has(:focus-visible)) + .cantor-keys { display: none; }
+.cantor-keys { font-size: 13px; color: var(--muted); text-align: center; }
+
+@media (hover: hover) {
+  .cantor td button:hover::before { transform: scale(1.25); border-color: currentColor; }
+  .cantor-top button:hover, .cantor-footer summary:hover { color: var(--rust); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cantor td button::before, .cantor tfoot td::before { transition: transform .16s ease-out, background-color .16s ease-out; }
+}
+@media (max-width: 600px) {
+  .hero .cantor-layout { row-gap: 24px; }
+  .cantor { padding: 10px 16px; }
+  .cantor #cantor-title { margin-top: 0; font-size: 24px; }
+  .cantor table { margin-top: 8px; }
+  .cantor .cantor-hint { min-height: 3.2em; }
+  .cantor-footer { margin-top: 8px; padding-top: 4px; }
+  .cantor-footer summary, .cantor-footer .text-link { font-size: 13px; gap: 4px; }
+}
+@media (max-width: 389px) {
+  .cantor-footer { display: block; }
+}
+@media (forced-colors: active) {
+  .cantor td button::before, .cantor tfoot td::before {
+    forced-color-adjust: none;
+    color: CanvasText;
+    border-color: CanvasText;
+    --paper: Canvas;
+  }
+}
