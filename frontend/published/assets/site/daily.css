@@ -1,0 +1,180 @@
+/* Daily problem and the seven most recent Beijing calendar dates. */
+.daily-link:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--accent);
+  white-space: nowrap;
+  font-weight: 500;
+}
+.daily-link span { white-space: pre; }
+.daily [hidden], .daily[hidden], .daily-link[hidden] { display: none; }
+
+.daily {
+  --rust: #a34326;
+  --rule: 1px solid #d9d5cb;
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(340px, 38%) minmax(0, 1fr);
+  border: var(--rule);
+  border-radius: 14px;
+  background: #fffefa;
+  color: var(--ink);
+  text-align: left;
+  font: 400 16px/1.7 var(--sans);
+}
+.daily button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.daily button:disabled { cursor: default; }
+.daily button:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
+.daily button:active:not(:disabled) { scale: .98; }
+.daily-calendar {
+  padding: 34px clamp(24px, 3vw, 40px);
+  border-right: var(--rule);
+  border-radius: 14px 0 0 14px;
+  background: #f3f0e7;
+  color: var(--muted);
+  font-size: 14px;
+}
+.daily #daily-title {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font: 600 clamp(27px, 2.6vw, 36px)/1.3 var(--serif);
+  letter-spacing: -.02em;
+}
+.daily-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-block: 24px 16px;
+}
+.daily-days button {
+  position: relative;
+  padding-block: 8px 14px;
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.daily-days span { display: block; margin-bottom: 5px; font-size: 12px; }
+.daily-days [aria-current] { color: var(--rust); font-weight: 600; }
+.daily-days [aria-pressed="true"] { color: #fffefa; background: var(--ink); }
+.daily-days .is-solved::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 4px);
+  bottom: 7px;
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+.daily-progress { font-size: 13px; }
+.daily-problem { min-width: 0; padding: 22px clamp(28px, 4vw, 56px) 32px; container-type: inline-size; }
+.daily-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 8px;
+  color: var(--rust);
+  font-size: 14px;
+}
+.daily-tools button { min-height: 44px; color: var(--muted); }
+.daily-tools button::before { content: '+ '; }
+.daily-tools button[aria-expanded="true"]::before { content: '− '; }
+.daily #daily-question {
+  margin: 4px 0 10px;
+  font: 600 clamp(23px, 2vw, 28px)/1.4 var(--serif);
+  text-wrap: balance;
+}
+#daily-prompt, .daily-feedback, #daily-hint { text-wrap: pretty; overflow-wrap: anywhere; }
+#daily-hint {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--rust);
+  color: var(--muted);
+  font-size: 15px;
+}
+.daily-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.daily-options button {
+  min-height: 48px;
+  padding: 10px 8px;
+  border: var(--rule);
+  border-radius: 8px;
+  background: #fffefa;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.daily-options button:disabled { color: var(--muted); }
+.daily-options .is-wrong:disabled { color: var(--rust); background: #fbefe9; text-decoration: line-through; }
+.daily-options .is-correct:disabled { background: #e9efdf; color: #364d20; border-color: #697d51; }
+.daily-options .is-correct::before { content: '✓ '; }
+.daily-feedback:not(:empty) { margin-top: 16px; font-size: 15px; }
+.daily-feedback strong { color: #425b2e; }
+.daily-problem .text-link { margin-top: 8px; font-size: 14px; color: var(--rust); }
+@media (hover: hover) {
+  .daily-days button[aria-pressed="false"]:hover { background: #e7e2d6; }
+  .daily-tools button:hover { color: var(--rust); }
+  .daily-options button:enabled:hover { color: var(--rust); border-color: var(--rust); background: #fbf5ee; }
+}
+@media (max-width: 1320px) {
+  .daily-link span { display: none; }
+}
+@container (max-width: 460px) {
+  .daily-options.long-choices { grid-template-columns: 1fr; }
+}
+@media (min-width: 901px) and (max-width: 1250px) {
+  .site-header :is(.header-inner, .desktop-nav, .header-actions) { gap: 14px; }
+  html:lang(en) .site-header :is(.desktop-nav, .header-actions) { font-size: 14px; }
+}
+@media (min-width: 901px) and (max-width: 1020px) {
+  .site-header :is(.header-inner, .desktop-nav, .header-actions) { gap: 10px; }
+  html:lang(en) .site-header .brand { font-size: 20px; }
+  html:lang(en) .site-header .nav-start { padding-inline: 12px; }
+  html:lang(en) .site-header .nav-start svg { display: none; }
+}
+@media (min-width: 601px) and (max-width: 680px) {
+  .site-header .header-actions { gap: 6px; }
+}
+@media (max-width: 840px) {
+  .daily { grid-template-columns: minmax(0, 1fr); width: min(100%, 540px); margin-inline: auto; }
+  .daily-calendar { padding: 22px 24px 16px; border: 0; border-bottom: var(--rule); border-radius: 14px 14px 0 0; }
+  .daily-days { margin-block: 14px 10px; }
+  .daily-problem { padding: 12px 24px 24px; }
+}
+@media (max-width: 600px) {
+  .daily-link { font-size: 14px; }
+  .daily-calendar { padding: 18px 16px 12px; }
+  .daily #daily-title { font-size: 24px; margin-bottom: 4px; }
+  .daily-days { gap: 2px; }
+  .daily-days button { padding-block: 6px 14px; font-size: 16px; }
+  .daily-days span { font-size: 11px; margin-bottom: 3px; }
+  .daily-problem { padding: 8px 16px 20px; font-size: 15px; }
+  .daily #daily-question { font-size: 22px; }
+  .daily-options { margin-top: 16px; gap: 8px; }
+  .daily-options button { padding: 8px 4px; }
+}
+@media (max-width: 380px) {
+  .site-header .brand { gap: 5px; font-size: 19px; }
+  .site-header .header-inner { gap: 4px; }
+  .site-header .header-actions { gap: 0; }
+  .daily-link { font-size: 13px; }
+}
+@media (forced-colors: active) {
+  .daily-days [aria-pressed="true"] { outline: 2px solid Highlight; }
+}

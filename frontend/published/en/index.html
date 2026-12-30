@@ -26,6 +26,8 @@
   <link rel="stylesheet" href="../assets/site/hero-parallax.css">
   <link rel="stylesheet" href="../assets/site/cantor.css">
   <script src="../assets/site/cantor.js" defer></script>
+  <link rel="stylesheet" href="../assets/site/daily.css">
+  <script type="module" src="../assets/site/daily.js"></script>
 </head>
 <body class="landing-page">
   <header class="site-header nav">
@@ -33,7 +35,10 @@
     <a class="skip-link" href="#main">Skip to content</a>
       <a class="brand" href="index.html" aria-label="TheoremOS home"><img src="../assets/mark.svg" alt="" width="31" height="31"><span class="brand-wordmark" aria-hidden="true"><span class="brand-letter">T</span><span class="brand-letter">h</span><span class="brand-letter">e</span><span class="brand-letter">o</span><span class="brand-letter">r</span><span class="brand-letter">e</span><span class="brand-letter">m</span><span class="brand-os"><span class="brand-letter">O</span><span class="brand-letter">S</span></span></span></a>
       <nav class="desktop-nav" aria-label="Main navigation"><a href="#workbench-preview">Workbench</a><a href="#demo">Replay</a><a href="#proofs">Proof archive</a><a href="#research-system">Research</a><a href="initiative.html">Initiative</a><a href="https://huggingmath.com/">Community</a></nav>
-      <div class="header-actions"><a class="lang-link" href="../index.html" hreflang="zh-CN" lang="zh-CN" aria-label="中文版">中文</a><a class="nav-start" href="#start" data-umami-event="request-access-nav">Request access<i data-lucide="arrow-up-right"></i></a><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-nav"><i data-lucide="menu"></i><i data-lucide="x"></i></button></div>
+      <div class="header-actions">
+        <a class="daily-link" href="#daily" aria-label="Daily challenge" hidden>Daily<span> challenge</span></a>
+        <a class="lang-link" href="../index.html" hreflang="zh-CN" lang="zh-CN" aria-label="中文版">中文</a><a class="nav-start" href="#start" data-umami-event="request-access-nav">Request access<i data-lucide="arrow-up-right"></i></a><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-nav"><i data-lucide="menu"></i><i data-lucide="x"></i></button>
+      </div>
     </div>
     <nav class="mobile-nav wrap" id="mobile-nav" aria-label="Mobile navigation" hidden><a href="#start">Request access<i data-lucide="arrow-down-right"></i></a><a href="https://huggingmath.com/">HuggingMath community<i data-lucide="arrow-up-right"></i></a><a href="#workbench-preview">Research workbench<i data-lucide="arrow-down-right"></i></a><a href="#demo">Verification replay<i data-lucide="arrow-down-right"></i></a><a href="#proofs">Proofs<i data-lucide="arrow-down-right"></i></a><a href="#research-system">Advanced research<i data-lucide="arrow-down-right"></i></a><a href="#components">Research components<i data-lucide="arrow-down-right"></i></a><a href="archive.html">Proof archive<i data-lucide="arrow-up-right"></i></a><a href="initiative.html">Initiative<i data-lucide="arrow-up-right"></i></a><a href="feedback.html">Feedback<i data-lucide="arrow-up-right"></i></a><a href="https://github.com/HuggingMath/TheoremOS" target="_blank" rel="noreferrer">GitHub<i data-lucide="arrow-up-right"></i></a><a href="https://github.com/HuggingMath/theorem-os-harness" target="_blank" rel="noreferrer">Workbench &amp; CLI<i data-lucide="arrow-up-right"></i></a><a href="https://westlakenlp.com/" target="_blank" rel="noreferrer">WestlakeNLP<i data-lucide="arrow-up-right"></i></a></nav>
   </header>
@@ -77,6 +82,26 @@
               <p>Row i and D always differ in column i. Even if the rows and columns go on forever, D is still missing. No list indexed by the natural numbers can contain every subset of the natural numbers.</p>
             </details>
             <a class="text-link" data-research-practice data-umami-event="cantor-practice" href="https://app.huggingmath.com/practice.html?lang=en">Try the Lean proof<i data-lucide="arrow-up-right"></i></a>
+          </div>
+        </section>
+        <section id="daily" class="daily" aria-labelledby="daily-title" tabindex="-1" hidden>
+          <div class="daily-calendar">
+            <h2 id="daily-title">Daily challenge</h2>
+            <p>Pick a date to catch up. New puzzle at midnight in Beijing (UTC+8).</p>
+            <div class="daily-days" role="group" aria-label="Choose a challenge from the past seven days"></div>
+            <p class="daily-progress"></p>
+          </div>
+          <div class="daily-problem">
+            <div class="daily-tools">
+              <time></time>
+              <button type="button" aria-controls="daily-hint" aria-expanded="false">Show hint</button>
+            </div>
+            <h3 id="daily-question" aria-live="polite"></h3>
+            <p id="daily-prompt"></p>
+            <p id="daily-hint" hidden></p>
+            <div class="daily-options" role="group" aria-labelledby="daily-question" aria-describedby="daily-prompt"></div>
+            <div class="daily-feedback" role="status" aria-atomic="true"></div>
+            <a class="text-link" href="https://app.huggingmath.com/set-steps.html?lang=en" hidden>Practise a set proof in Lean<i data-lucide="arrow-up-right"></i></a>
           </div>
         </section>
       </div>
