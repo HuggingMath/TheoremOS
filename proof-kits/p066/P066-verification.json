@@ -1,0 +1,56 @@
+{
+  "problem": "P066",
+  "direction": "disprove",
+  "scope": "Local reproduction of both QEDRank checks in Debian WSL. Pending LPBench review.",
+  "submission": "Submission/P066_DISPROVE.lean",
+  "submission_sha256": "9b91204bef70b824361a2e12149a700867f84c874b0455ea80d8cfb061fc44a9",
+  "statement_sha256": "9b6c8c84a9b4b6e65f92ec3a2f66bbdbd189515a23a52fc5e50726e6495a6da9",
+  "project_lean": "4.34.1",
+  "versions": {
+    "lp-bench": "936e0c03280192c57d6ece614363eb6987470efb",
+    "QEDRank": "94930d8d9263ef7f05959de187ce8a4e65704fd6",
+    "comparator": "19e111e2141cf333c7daff0f64c5f24acc91dd2e",
+    "landrun": "811cfff51ceaf3d9843708aa6d22e9b84ccac8b4",
+    "lean4export": "cacf989bd75f608700820f6afc595f32e7a99a4d"
+  },
+  "check_proof": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "Submission/P066_DISPROVE.lean"
+    ],
+    "lines": 1602,
+    "nonblank_lines": 1599,
+    "proof_lines": 1584,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "compile_seconds": 20.3
+  },
+  "comparator": {
+    "exit_code": 0,
+    "config": {
+      "challenge_module": "ProofBench.PROBLEMS.P066.P066_DISPROVE",
+      "solution_module": "Submission.P066_DISPROVE",
+      "theorem_names": [
+        "P066_disprove"
+      ],
+      "permitted_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "output": [
+      "Building ProofBench.PROBLEMS.P066.P066_DISPROVE",
+      "Exporting #[Nat, String, String.mk, Char, Quot, Quot.mk, Quot.lift, Quot.ind, P066_disprove, propext, Classical.choice, Quot.sound, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce] from ProofBench.PROBLEMS.P066.P066_DISPROVE",
+      "Building Submission.P066_DISPROVE",
+      "Exporting #[Nat, String, String.mk, Char, Quot, Quot.mk, Quot.lift, Quot.ind, P066_disprove, propext, Classical.choice, Quot.sound, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce] from Submission.P066_DISPROVE",
+      "Running Lean default kernel on solution.",
+      "Lean default kernel accepts the solution",
+      "Your solution is okay!"
+    ]
+  }
+}
