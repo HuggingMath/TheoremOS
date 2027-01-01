@@ -1,6 +1,6 @@
 # Can one set of voters reproduce every choice a graph tangle makes?
 
-[中文](README.zh-CN.md) · [Read the Lean proof](Submission/P066_DISPROVE.lean) · [Inspect the local verification record](P066-verification.json)
+[中文](README.zh-CN.md) · [Read the Lean proof](Submission/P066_DISPROVE.lean) · [Inspect the local verification record](P066-verification.json) · [Read the three-page proof guide (PDF)](P066-note.pdf)
 
 **Some tangles defeat every fixed set of voters.** On December 18, 2026, GPT-6.3 Astra running in TheoremOS generated a 1,602-line Lean 4 proof of the negation supplied with LPBench P066, the Tangle-Decider Conjecture. We restored the benchmark import path on line one. Both the QEDRank proof check and the pinned comparator passed locally. The [LPBench catalogue](https://lp-bench.github.io/problems.html) still lists P066 as open at the time of writing. We welcome independent review.
 

@@ -1,6 +1,6 @@
 # 一组固定的顶点，能用多数票复现图缠结的每次选择吗？
 
-[English](README.md) · [阅读 Lean 反证](Submission/P066_DISPROVE.lean) · [本地核验回执](P066-verification.json)
+[English](README.md) · [阅读 Lean 反证](Submission/P066_DISPROVE.lean) · [本地核验回执](P066-verification.json) · [三页英文证明导读（PDF）](P066-note.pdf)
 
 **有些图缠结做不到。** 2026 年 12 月 18 日，GPT-6.3 Astra 在 TheoremOS 中生成了 1,602 行 Lean 4 反证，证明了 LPBench P066 给出的否定命题。团队将首行导入路径还原为题库路径，在本地运行 QEDRank 的证明检查和比较器，两项均通过。发布时，[LPBench 公开题表](https://lp-bench.github.io/problems.html)仍将此题列为开放问题。欢迎独立复核。
 

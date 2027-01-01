@@ -1,0 +1,107 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,top=23mm,bottom=24mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{122B46}
+\definecolor{accent}{HTML}{006D70}
+\usepackage[colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={A graph tangle with no vertex-set decider}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{ink}TheoremOS\quad /\quad Graph theory}
+\fancyhead[R]{\sffamily\small\color{accent}LPBench P066}
+\fancyfoot[L]{\sffamily\footnotesize\color{ink}Technical note\quad /\quad 1 January 2027}
+\fancyfoot[R]{\sffamily\footnotesize\thepage\quad /\quad 3}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\raggedbottom
+\newcommand{\head}[1]{\par\vspace{5pt}{\large\bfseries\sffamily\color{ink}#1}\par\nopagebreak}
+\newcommand{\src}[2]{\href{https://github.com/HuggingMath/TheoremOS/blob/954a74703db0409452344b7c44b6e8ebb23a16a9/proof-kits/p066/Submission/P066_DISPROVE.lean\#L#1}{#2}}
+\newcommand{\proofpage}[1]{{\LARGE\bfseries\color{ink}#1\par}\vspace{2pt}}
+\begin{document}
+\proofpage{A graph tangle with no vertex-set decider}
+{\color{accent}\sffamily A reading guide to the Lean proof of \texttt{P066\_disprove}}
+
+A graph tangle chooses one side of each low-order separation. Can one choose a fixed set of vertices, after seeing all those choices, so that a strict majority reproduces every choice? The Lean proof gives a negative answer. Its key counting step uses six simultaneous tests. Auxiliary vertices can help individual tests, but their total contribution across the six is nonpositive.
+
+\head{The statement}
+A separation $(A,B)$ of a finite simple graph $G$ covers its vertex set and has no edge from $A\setminus B$ to $B\setminus A$. Its order is $|A\cap B|$. A tangle $\tau$ of order $k$ selects exactly one orientation of every separation of order below $k$, with $B$ the chosen side. For any three selections, repetitions allowed, the union of the three induced subgraphs $G[A_i]$ must miss a vertex or an edge of $G$.
+
+\textbf{Theorem (LPBench P066, negative direction).} There exist $G,k,\tau$ as above such that
+\[
+  \forall X\subseteq V(G)\quad\exists (A,B)\in\tau\quad |A\cap X|\ge |B\cap X|.
+\]
+A tie defeats $X$. The witnessing separation may depend on $X$. Vertices in $A\cap B$ cancel, so a decider would give a strict advantage to $B\setminus A$ over $A\setminus B$ on every selection. The \href{https://lp-bench.github.io/problems.html}{benchmark entry for P066} attributes the question to Diestel, Hundertmark and Lemanczyk. Elbracht, Kneip and Teegen proved the version allowing nonnegative integer weights. Here every vertex has weight zero or one.
+
+\head{From a decider to six simultaneous tests}
+Assume every tangle has a decider. Take a finite universe $U$ and a nonempty finite family of groups of six rows $(A_i,B_i)$ of subsets of $U$. These are auxiliary sets. Each row has disjoint entries and $|A_i|+2|B_i|=4000$. Within a group the $A_i$ are pairwise disjoint and the $B_i$ are either all equal or pairwise disjoint. Across all distinct rows, equal $A_i$ require intersecting $B_i$.
+
+The \src{1077}{\texttt{clauses} lemma} then gives one set $Y\subseteq U$ for which every group has a row satisfying
+\[
+  A_i\cap Y\ne\varnothing\qquad\text{or}\qquad B_i\not\subseteq Y. \tag{1}
+\]
+To see the mechanism, add a private copy of $B_i$ for each row. In the enlarged universe $C$, put $P_i=A_i\cup B_i^{\rm private}$ and $N_i=B_i$. The graph construction on page 2 yields $X_C\subseteq C$ with some row in each group satisfying $|P_i\cap X_C|>|N_i\cap X_C|$. Set $Y=X_C\cap U$. If (1) failed in that row, the negative side would score $|B_i|$ and the private copies could at best tie it.
+
+\head{Why the width condition matters}
+For distinct rows $i,j$ the construction needs the strict bound
+\[
+ |P_i\cap P_j|+|N_i\cup N_j|<4000. \tag{2}
+\]
+Private copies never coincide across rows. Write $a_i=|A_i|$. The left side is at most
+$\min(a_i,a_j)+4000-(a_i+a_j)/2$. Equality at $4000$ would require equal sizes, identical $A$ sets and disjoint $B$ sets, which the row conditions exclude. This explains the use of distinct tags on page 3. The \src{1146}{overlap bound} enters the case of two full stars on page 2.
+
+{\footnotesize\sffamily \href{https://github.com/lp-bench/lp-bench/blob/936e0c03280192c57d6ece614363eb6987470efb/ProofBench/Mathlib_Problems/Combinatorics/SimpleGraph/Tangle.lean}{Tangle definitions}\quad /\quad \src{15}{Formal statement}\quad /\quad \src{1197}{Projection to the original universe}}
+\newpage
+\proofpage{How the graph enforces the tests}
+Let $I$ index the rows. Put both directed arcs between every two distinct rows in each group, giving a set $E$ of arcs. Every index has five incoming and five outgoing arcs. Set
+\[
+ M=|C|+1,\qquad k=|C|+|E|M-(10M+4000)+1.
+\]
+\head{Signed coordinates and adjacency}
+Each vertex has a sign $+, -, 0$ at every index. Join distinct vertices precisely when they have no opposite nonzero signs in any coordinate. The \src{788}{formal construction} uses three kinds of vertices.
+
+\begin{tabular}{@{}p{.235\linewidth}p{.705\linewidth}@{}}\toprule
+\textbf{Vertex} & \textbf{Signs}\\\midrule
+Ordinary $x\in C$ & Positive on rows with $x\in P_i$, negative where $x\in N_i$, zero elsewhere.\\[3pt]
+$M$ copies per arc & A copy of $i\to j$ is positive at $i$, negative at $j$, zero elsewhere. Unused ordered pairs get all negative signs.\\[3pt]
+$3k$ twins per $S\subseteq I$ & Positive on $S$ and negative elsewhere if $S$ meets each group in at most three rows. Otherwise all signs are negative.\\\bottomrule
+\end{tabular}
+
+At coordinate $i$, place negative and positive vertices on opposite sides and zeros in the separator. This is a separation by adjacency. Exactly $4000$ ordinary vertices and $10M$ genuine arc copies have nonzero sign. All twins and unused copies have nonzero sign too. The separator therefore has size $k-1$.
+
+\head{Extending these choices to a tangle}
+For a side $B$, mark each arc with a copy in $B\setminus A$. Choose $B$ if it marks all five arcs leaving some index or marks at least ten arcs. The following is a guide to the formal lemmas proving this rule works.
+
+\textbf{Existence.} At least $10M+4000$ ordinary vertices and genuine arc copies combined lie outside any separator of order below $k$. Since $|C|<M$, the two sides together mark at least ten arcs. Arcs on opposite sides must conflict, meaning the head of one equals the tail of the other. If both sets are nonempty, \src{34}{\texttt{arcBound}} bounds their total by ten and forces a full outgoing star at equality.
+
+\textbf{Consistency.} The \src{334}{\texttt{arcVotes}} argument gives at least $3k$ common vertices in any three chosen sides. A marked arc $i\to j$ forces the side to contain every twin positive at $i$ and negative at $j$. For three large sets without stars, \src{170}{\texttt{rainbow}} selects mutually compatible arcs, so the label of their tails supplies $3k$ twins. A star at $i$ forces all twins positive at $i$ into the chosen side. With one star and two large star-free sets, discard arcs ending at $i$ from the latter two. Each retains at least five arcs. If every cross-pair conflicted, \texttt{arcBound} would force a star. The tails of a compatible pair together with $i$ thus supply a common label.
+
+With stars at $i,j$, a third star works by the same label rule. For a large third side, the \src{502}{two-index bound} supplies at least $3k$ twins positive at both indices in that side. The exceptional configuration would put all ten arcs into $i,j$ and require at least $4000$ ordinary vertices outside the separator, all in $(P_i\cap P_j)\cup N_i\cup N_j$, contradicting (2).
+
+The three separators cover fewer than $3k$ vertices. A common vertex thus escapes all three small sides. Choosing both orientations would force $3k$ vertices into one separator.
+
+\textbf{Summation.} Each coordinate separation chooses its positive side by the outgoing star rule. Sum a decider's six strict margins in one group. Each genuine arc copy contributes zero in total. A twin is positive at most three times, and unused copies only subtract. Thus the ordinary vertices alone have positive total margin, proving the required \src{1019}{strict win in some row}.
+\newpage
+\proofpage{A finite family that defeats every candidate}
+Take $3999$ roots $R$ and $24{,}000$ anchors $Z$ in six blocks of $4000$. Give each anchor $z$ a distinct tag $(a_z,b_z)\in\{0,\ldots,200\}^2$, possible since $201^2>24{,}000$. For each $S\subseteq R$, create $2000$ distinct cells indexed by $S$. Write $U_n$ for the pool of cells with $|S|=n$. For $n=2,4$, write $D_S$ for the first $2000-n/2$ cells indexed by $S$. Different indices give disjoint blocks.
+
+\head{The row family}
+Include a special group whose six rows pair the six anchor blocks with the empty set. Also take every ordered group of six rows from the following table satisfying the within-group disjointness and equality conditions on page 1. Each row has $A\cap B=\varnothing$.
+
+\begin{tabular}{@{}p{.17\linewidth}p{.46\linewidth}p{.29\linewidth}@{}}\toprule
+\textbf{Row} & $A$ & $B$\\\midrule
+Root & $\varnothing$ & Any $2000$ roots\\[3pt]
+Cell & $S\subseteq R$ of size $2$ or $4$ & $D_S$\\[3pt]
+Anchor & Any $3998$ elements with exactly $a_z$ roots and $b_z$ elements of $U_2$ & $\{z\}$\\\bottomrule
+\end{tabular}
+
+All rows have width $|A|+2|B|=4000$. Equal $A$ sets in distinct rows force intersecting $B$ sets. Indeed, any two $2000$-subsets of $3999$ roots intersect. A cell row determines its block, and the two counts in an anchor row determine the anchor. The special rows have distinct $A$ sets of size $4000$.
+
+\head{Why no set $Y$ passes every group}
+\textbf{1. Force an anchor and exclude roots.} By (1) the special group forces $z\in Z\cap Y$. If $Y$ contained $2000$ roots, six repetitions of the corresponding root row would all fail (1). Thus at least $2000$ roots lie outside $Y$.
+
+\textbf{2. Force omissions in both pools.} Fix $n=2$ or $4$. Choose six disjoint sets of $300$ omitted roots. If each contained an $n$-subset $S$ with $D_S\subseteq Y$, those six cell rows would all fail (1). So one set of $300$ roots has a missing cell for every $n$-subset. Distinct subsets give distinct omissions. Hence
+\[
+ |U_n\setminus Y|\geq \binom{300}{n}\geq 24{,}000.
+\]
+\textbf{3. Use the tag.} Write $(a,b)$ for the tag of $z$. Outside $Y$, form six disjoint sets, each with $a$ roots, $b$ cells from $U_2$ and $3998-a-b$ from $U_4$. The supplies suffice since $6a,6b\le1200$ and $6\cdot3998<24{,}000$. Pair each with $\{z\}$. In all six rows the left set misses $Y$ and the right set lies inside $Y$. This contradicts (1). \hfill$\square$
+
+\smallskip\hrule\smallskip
+{\footnotesize \textbf{Provenance.} GPT-6.3 Astra generated the Lean proof through TheoremOS on 18 December 2026. The team restored the benchmark import and ran QEDRank locally. The proof compiles with Lean 4.34.1 using \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. This AI-assisted exposition summarizes the graph lemmas. \href{https://lp-bench.github.io/problems.html}{LPBench} listed P066 as open on 1 January 2027.\par
+\sffamily \src{1317}{Rows}\quad /\quad \src{1469}{Counting}\quad /\quad \href{https://github.com/HuggingMath/TheoremOS/tree/954a74703db0409452344b7c44b6e8ebb23a16a9/proof-kits/p066}{Proof and local record}\quad /\quad \href{https://gist.github.com/LikC1606/eafa45c1059d0dffba20535e2c2be7fd}{Replay script}\quad /\quad \href{https://github.com/HuggingMath/theorem-os-harness/discussions/178}{Discussion}}
+\end{document}

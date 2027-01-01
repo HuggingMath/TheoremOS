@@ -27,7 +27,7 @@
 
 <br>
 
-**Research update · [Can a fixed set of voters represent every graph tangle?](proof-kits/p066/README.md)** TheoremOS and GPT-6.3 Astra produced a Lean disproof of LPBench P066. Read the proof and local verification record.
+**Research update · [Can a fixed set of voters represent every graph tangle?](proof-kits/p066/README.md)** TheoremOS and GPT-6.3 Astra produced a Lean disproof of LPBench P066. Read the proof and local verification record. · [Read the three-page proof guide (PDF)](proof-kits/p066/P066-note.pdf)
 
 **You steer the mathematics; Lean's kernel is the judge.** Submit natural language, TeX, or partial Lean 4 files — review formalized statements via blind back-translation before spending search budget, decompose into helper lemmas, and accept only independently kernel-verified proofs.
 
