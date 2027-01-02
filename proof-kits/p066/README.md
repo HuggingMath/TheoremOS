@@ -14,6 +14,10 @@ Pick a set X of vertices once. Each selected vertex votes for every side it belo
 
 The proof establishes that there is a finite graph with a tangle for which every possible list of voters ties or picks the wrong side on at least one separation.
 
+## Try a six-point puzzle
+
+How many arrows can you draw if every red arrow has to join every blue arrow end to end? [Open the Python notebook](six-points.ipynb) or [run it in Colab](https://colab.research.google.com/github/HuggingMath/TheoremOS/blob/main/proof-kits/p066/six-points.ipynb). Choose the red arrows, enumerate the best drawings, then forbid reverse arrows and see what breaks. This experiment explores the six-point case of [arcBound](Submission/P066_DISPROVE.lean#L34). The full proof uses Lean.
+
 ## Three places to start reading
 
 1. [Line 15](Submission/P066_DISPROVE.lean#L15) states the negated conjecture. The votes argument cancels the overlap.

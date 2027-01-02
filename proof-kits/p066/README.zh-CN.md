@@ -14,6 +14,12 @@
 
 难点在于所有分离都要用同一份名单。反证说明，存在一张图和一个缠结，无论名单怎么选，总有一次分离会平票或选错边。
 
+## 动手试一道六点图小题
+
+六个点之间，任意一支红箭头和一支蓝箭头都要能首尾相接，最多能画多少支？先挑红箭头，再用 Python 枚举所有最优画法。禁止反向箭头后，答案会变吗？实验对应 [Lean 第 34 行的 arcBound 引理](Submission/P066_DISPROVE.lean#L34)在六个点上的情形。
+
+[查看英文笔记本](six-points.ipynb) · [在 Colab 中运行](https://colab.research.google.com/github/HuggingMath/TheoremOS/blob/main/proof-kits/p066/six-points.ipynb)
+
 ## 读证明时可以先看这三处
 
 1. [第 15 行](Submission/P066_DISPROVE.lean#L15)写出原题的否定。接下来的 votes 把两边共有的选票消去。
